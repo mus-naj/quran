@@ -252,6 +252,6 @@ export class RootsComponent {
         this.ayat = QuranRoots.ayatFor(forms, all_ayat);
         this.selectedCount = forms.reduce((sum, form) => sum + form.count, 0);
         this.shown = pageSize;
-        this.searchHref = forms.length ? QuranRoots.searchLink(forms) : '';
+        this.searchHref = forms.length ? QuranRoots.searchLink(forms, this.selected?.root, this.submitted) : '';
     }
 }

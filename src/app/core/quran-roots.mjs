@@ -295,10 +295,13 @@ var QuranRoots = (function () {
     }
 
     // A link to the main search page matching any of the forms as whole words (exact vowelling).
-    function searchLink(forms) {
+    // With a root, the search page opens in its root mode and shows that root's words.
+    function searchLink(forms, root, word) {
         var tokens = forms.map(function (f) { return '(?<= )' + f.text + '(?= )'; });
         var query = tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
-        return '#!/search?s=' + encodeURIComponent(query);
+        return '#!/search?s=' + encodeURIComponent(query) +
+            (root ? '&root=' + encodeURIComponent(root) : '') +
+            (root && word ? '&w=' + encodeURIComponent(word) : '');
     }
 
     var indexPromise = null, modelPromise = null;

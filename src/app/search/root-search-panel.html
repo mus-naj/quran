@@ -1,0 +1,142 @@
+<section class="root-search-panel" aria-labelledby="root-search-title">
+    <h2 id="root-search-title">ابحث بالجذر</h2>
+    <p class="field-hint">
+        اكتب جذراً مثل «ر ح م» أو أي كلمة، ولو لم ترد في القرآن. تظهر كل الآيات التي فيها كلمة من هذا الجذر، ويمكنك
+        اختيار الكلمات التي تريدها.
+    </p>
+    <form class="root-search-form" (ngSubmit)="find()">
+        <label for="root-search-input">الكلمة أو الجذر</label>
+        <div>
+            <input
+                id="root-search-input"
+                name="rootWord"
+                type="text"
+                [(ngModel)]="input"
+                maxlength="60"
+                placeholder="مثل: ر ح م، يعلمون، مكتبة"
+                autocomplete="off"
+            />
+            <button type="submit" class="search-button" [disabled]="!ready || !input.trim()">بحث</button>
+        </div>
+    </form>
+    <div class="root-search-examples">
+        <span>أمثلة</span>
+        @for (example of examples; track example) {
+            <button type="button" (click)="tryExample(example)">{{ example }}</button>
+        }
+    </div>
+    @if (error) {
+        <p class="field-hint root-search-error" role="alert">
+            {{ error }} <button type="button" (click)="loadIndex()">إعادة المحاولة</button>
+        </p>
+    } @else if (!ready) {
+        <p class="field-hint" role="status">يجري تحميل فهرس الجذور…</p>
+    }
+
+    @if (word) {
+        <div class="root-search-choices" aria-live="polite">
+            @if (modelLoading) {
+                <p class="field-hint">الكلمة غير موجودة في القرآن بهذا الرسم؛ يجري تقدير جذرها على جهازك…</p>
+            } @else if (modelError) {
+                <p class="field-hint root-search-error">{{ modelError }}</p>
+            } @else if (!candidates.length) {
+                <p class="field-hint">لم يُعثر على جذر قرآني لهذه الكلمة.</p>
+            }
+
+            @if (vowellings.length > 1) {
+                <div class="roots-vowellings">
+                    <span>للكلمة أكثر من تشكيل في القرآن؛ اختر ما تقصده:</span>
+                    <div>
+                        @for (vowelling of vowellings; track $index) {
+                            <button
+                                type="button"
+                                (click)="chooseVowelling(vowelling)"
+                                [title]="vowelling.spellings.join('، ')"
+                                [class.active]="chosenVowelling === vowelling"
+                                [attr.aria-pressed]="chosenVowelling === vowelling"
+                            >
+                                <strong>{{ vowelling.text }}</strong>
+                                <small>{{ vowelling.lemma }} · جذر {{ vowelling.root }} · {{ vowelling.count }} موضعاً</small>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (showCandidates) {
+                <div class="roots-candidates">
+                    <span>{{ candidates.length > 1 ? 'الجذور المحتملة' : 'الجذر المقترح' }}</span>
+                    @for (candidate of candidates; track candidate.rootId) {
+                        <button
+                            type="button"
+                            (click)="choose(candidate)"
+                            [class.active]="selected?.rootId === candidate.rootId"
+                            [attr.aria-pressed]="selected?.rootId === candidate.rootId"
+                        >
+                            <strong>{{ candidate.root }}</strong>
+                            <small>{{ sourceLabel(candidate) }}</small>
+                        </button>
+                    }
+                </div>
+            }
+            @if (selected?.source === 'model') {
+                <p class="roots-note">
+                    هذا تقدير من النموذج لأن الكلمة لم ترد في القرآن بهذا الرسم. تحقق من الجذر أو اختر جذراً آخر.
+                </p>
+            }
+
+            @if (details; as root) {
+                <div class="root-search-words">
+                    <p>
+                        <strong>الجذر «{{ root.letters }}»</strong>: {{ root.lemmas.length }} من الكلمات، المحدد
+                        {{ selectedCount }} موضعاً.
+                        <button type="button" (click)="setAll(true)">كل الكلمات</button>
+                        <button type="button" (click)="setAll(false)">إلغاء التحديد</button>
+                    </p>
+                    <ul class="root-search-lemmas" aria-label="كلمات الجذر">
+                        @for (group of root.lemmas; track $index) {
+                            <li [class.some]="lemmaState(group) === 'some'">
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        [checked]="lemmaState(group) === 'all'"
+                                        [indeterminate]="lemmaState(group) === 'some'"
+                                        (change)="setForms(group.forms, lemmaState(group) !== 'all')"
+                                    />
+                                    <strong>{{ group.lemma }}</strong>
+                                    <small>{{ group.count }}</small>
+                                </label>
+                                @if (group.forms.length > 1) {
+                                    <button
+                                        type="button"
+                                        class="root-search-forms-toggle"
+                                        [attr.aria-expanded]="openLemma === group"
+                                        [attr.aria-label]="'صيغ ' + group.lemma"
+                                        (click)="toggleLemma(group)"
+                                    >
+                                        الصيغ ({{ group.forms.length }})
+                                    </button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (openLemma; as group) {
+                        <div class="roots-forms root-search-forms" [attr.aria-label]="'صيغ ' + group.lemma">
+                            @for (form of group.forms; track form.id) {
+                                <label
+                                    [class.off]="!isChecked(form)"
+                                    [class.chosen]="chosenVowelling?.formIndexes?.includes(form.id)"
+                                >
+                                    <input type="checkbox" [checked]="isChecked(form)" (change)="setForms([form], !isChecked(form))" />
+                                    <span>{{ form.text }}</span>
+                                    <small>{{ form.count }}</small>
+                                </label>
+                            }
+                        </div>
+                    }
+                    <a class="root-search-page-link" [href]="rootPageHref">تفاصيل الجذر في صفحة البحث بالجذر ←</a>
+                </div>
+            }
+        </div>
+    }
+</section>

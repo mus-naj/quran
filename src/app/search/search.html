@@ -6,6 +6,15 @@
             <p class="description">اكتب كلمة أو جزءاً منها. أضف الحركات التي تريد مطابقتها، واترك الباقي دون تشكيل.</p>
             <a class="questions-entry-link" href="#!/questions">لديك سؤال؟ اقرأ الآيات المرتبطة به ←</a>
         </div>
+        <div class="search-mode" role="group" aria-label="طريقة البحث">
+            <span>طريقة البحث</span>
+            <button type="button" [class.active]="!showRootPanel" [attr.aria-pressed]="!showRootPanel" (click)="setMode(false)">
+                بالكلمات والحروف
+            </button>
+            <button type="button" [class.active]="showRootPanel" [attr.aria-pressed]="showRootPanel" (click)="setMode(true)">
+                بالجذر
+            </button>
+        </div>
         <details class="search-library">
             <summary>
                 مكتبة أبحاثي <span>({{ vm.libraryEntries.length }})</span>
@@ -148,21 +157,29 @@
                 <p>لا توجد أبحاث في هذه المجموعة.</p>
             }
         </details>
-        @if (vm.savedQueryOnly) {
+        @if (vm.savedQueryOnly && !showRootPanel) {
             <div class="saved-query-note" role="status">
                 <strong>نتائج بحث محفوظ بصيغة متقدمة</strong>
                 <p>يعمل هذا الرابط كما هو. لإنشاء بحث مختلف باستخدام الأجزاء، ابدأ بحثاً جديداً.</p>
                 <button type="button" (click)="vm.startNewQuery()">ابدأ بحثاً جديداً</button>
             </div>
         }
-        <quran-search-assistant [applyProposal]="applyAssistantProposal"></quran-search-assistant>
-        @if (vm.assistantUndo) {
+        @if (showRootPanel) {
+            <quran-root-search-panel
+                [current]="vm.rootSearch"
+                [currentQuery]="vm.userSearchQuery"
+                (search)="runRootSearch($event)"
+            ></quran-root-search-panel>
+        } @else {
+            <quran-search-assistant [applyProposal]="applyAssistantProposal"></quran-search-assistant>
+        }
+        @if (vm.assistantUndo && !showRootPanel) {
             <p class="assistant-undo">
                 أُضيف اقتراح المساعد إلى المحرر.
                 <button type="button" (click)="vm.undoAssistantProposal()">التراجع إلى الأجزاء السابقة</button>
             </p>
         }
-        @if (!vm.savedQueryOnly) {
+        @if (!vm.savedQueryOnly && !showRootPanel) {
             <form class="query-builder" (ngSubmit)="vm.searchButtonClicked()" novalidate>
                 <div class="builder-heading">
                     <h2 id="builder-title">ماذا تريد أن تجد؟</h2>
@@ -902,7 +919,7 @@
             }
         </div>
 
-        @if (!vm.savedQueryOnly) {
+        @if (!vm.savedQueryOnly && !showRootPanel) {
             <div class="search-options">
                 <label>
                     <input
