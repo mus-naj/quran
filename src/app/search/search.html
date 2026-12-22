@@ -1193,39 +1193,45 @@
                 </ul>
             </div>
 
-            <div class="pagination pull-right">
-                <ul>
-                    <li [class.disabled]="vm.currentPage === 0">
-                        <a
-                            href=""
-                            [attr.aria-disabled]="vm.currentPage === 0"
-                            (click)="$event.preventDefault(); vm.prevPage()"
-                            >« السابق</a
-                        >
-                    </li>
-                    @for (n of vm.range(vm.pagedItems.length); track n) {
-                        <li
-                            [class.active]="n === vm.currentPage"
-                            [class.show]="n - 5 < vm.currentPage && n + 5 > vm.currentPage"
-                        >
+            @if (vm.pagedItems.length > 1) {
+                <nav class="pagination pull-right" aria-label="صفحات النتائج">
+                    <p class="pagination-status" aria-live="polite">
+                        الصفحة {{ vm.currentPage + 1 }} من {{ vm.pagedItems.length }}
+                    </p>
+                    <ul>
+                        <li [class.disabled]="vm.currentPage === 0">
                             <a
                                 href=""
-                                [attr.aria-current]="n === vm.currentPage ? 'page' : null"
-                                (click)="$event.preventDefault(); vm.setPage(n)"
-                                >{{ n + 1 }}</a
+                                [attr.aria-disabled]="vm.currentPage === 0"
+                                (click)="$event.preventDefault(); vm.prevPage()"
+                                >« السابق</a
                             >
                         </li>
-                    }
-                    <li [class.disabled]="vm.currentPage === vm.pagedItems.length - 1">
-                        <a
-                            href=""
-                            [attr.aria-disabled]="vm.currentPage === vm.pagedItems.length - 1"
-                            (click)="$event.preventDefault(); vm.nextPage()"
-                            >التالي »</a
-                        >
-                    </li>
-                </ul>
-            </div>
+                        @for (n of vm.range(vm.pagedItems.length); track n) {
+                            <li
+                                [class.active]="n === vm.currentPage"
+                                [class.show]="n - 5 < vm.currentPage && n + 5 > vm.currentPage"
+                            >
+                                <a
+                                    href=""
+                                    [attr.aria-label]="'الصفحة ' + (n + 1)"
+                                    [attr.aria-current]="n === vm.currentPage ? 'page' : null"
+                                    (click)="$event.preventDefault(); vm.setPage(n)"
+                                    >{{ n + 1 }}</a
+                                >
+                            </li>
+                        }
+                        <li [class.disabled]="vm.currentPage === vm.pagedItems.length - 1">
+                            <a
+                                href=""
+                                [attr.aria-disabled]="vm.currentPage === vm.pagedItems.length - 1"
+                                (click)="$event.preventDefault(); vm.nextPage()"
+                                >التالي »</a
+                            >
+                        </li>
+                    </ul>
+                </nav>
+            }
         </section>
     }
 </div>

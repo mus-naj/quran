@@ -23,6 +23,8 @@ deployedSearch.hash = '!/search';
         assert.equal(await page.locator('#data-list > li').count(), 20);
         const href = await firstAyah.getAttribute('href');
         const q = page.url();
+        const pageStatus = page.locator('.pagination-status');
+        assert.match(await pageStatus.innerText(), /^الصفحة 1 من \d+$/);
         await page.getByRole('link', { name: 'التالي »', exact: true }).click();
         await page.waitForFunction(
             () =>
@@ -30,7 +32,7 @@ deployedSearch.hash = '!/search';
                 '2',
         );
         assert.notEqual(await firstAyah.getAttribute('href'), href);
-        await page.locator('.pagination').getByRole('link', { name: '3', exact: true }).click();
+        await page.locator('.pagination').getByRole('link', { name: 'الصفحة 3', exact: true }).click();
         await page.waitForFunction(
             () =>
                 document.querySelector('.pagination [aria-current=page]')?.textContent.trim() ===
@@ -43,6 +45,7 @@ deployedSearch.hash = '!/search';
                 document.querySelector('.pagination [aria-current=page]')?.textContent.trim() ===
                 '2',
         );
+        assert.match(await pageStatus.innerText(), /^الصفحة 2 من \d+$/);
 
         const sidebar = page.locator('#main-container section.left');
         const suwar = sidebar.locator('.filter').nth(1);
@@ -150,6 +153,13 @@ deployedSearch.hash = '!/search';
         await page.waitForFunction(() => document.querySelector('.block-text')?.value === 'رحمة');
         await firstAyah.waitFor();
         assert.match(await firstAyah.getAttribute('href'), /id=2#ayah-/);
+
+        await query.fill('زنجبيلا');
+        await page.locator('.primary-search').click();
+        await page.waitForFunction(
+            () => document.querySelectorAll('#data-list > li').length === 1,
+        );
+        assert.equal(await page.locator('.pagination').count(), 0, 'One page needs no paging');
         assert.deepEqual(errors, []);
         console.log(
             'Search UI passed paging, filters, context, cross-ayah, current and legacy links, library, mobile layout, and scrolling.',

@@ -417,6 +417,14 @@ body {
     direction: ltr;
 }
 
+.pagination-status {
+    direction: rtl;
+    margin: 10px 0 6px;
+    color: #555;
+    font-size: .875em;
+    text-align: center;
+}
+
 .pagination a {
     display: inline-block;
     border-radius: 8px;
