@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { toLatin } from '../core/numerals.mjs';
 import { QuranQueryBuilder } from '../core/quran-engine.mjs';
 import {
     type PlannerManifest,
@@ -177,7 +178,7 @@ export class SearchAssistantComponent {
         const current = ++this.generation;
         this.patch({ status: 'thinking', proposal: null, message: 'جار فهم الطلب…' });
         try {
-            const proposal = await this.planner.propose(text);
+            const proposal = await this.planner.propose(toLatin(text));
             if (!this.isCurrent(current)) return;
             if (
                 proposal.status !== 'suggestion' ||

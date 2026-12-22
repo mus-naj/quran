@@ -1,3 +1,5 @@
+import { toLatin } from './numerals.mjs';
+
 // Match the written Quran text on complete Arabic words, preserving supplied vowel marks.
 var QuranQuestionForms = (function () {
     'use strict';
@@ -211,14 +213,8 @@ var QuranExtractive = (function () {
     var speechVerb = /^(?:[وف])?قال(?:ت)?$/;
     var evidenceLimit = 12;
 
-    function digits(text) {
-        return text.replace(/[٠-٩۰-۹]/gu, function (digit) {
-            return String(digit.charCodeAt(0) - (digit <= '٩' ? 0x660 : 0x6f0));
-        });
-    }
-
     function fold(text) {
-        return digits(text.normalize('NFKC'))
+        return toLatin(text.normalize('NFKC'))
             .replace(/[\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/gu, '')
             .replace(/[أإآٱ]/gu, 'ا')
             .replace(/ى/gu, 'ي')
@@ -607,16 +603,8 @@ var QuranQuestions = (function () {
             .split(' '),
     );
 
-    function digits(text) {
-        return text.replace(/[٠-٩۰-۹]/g, function (character) {
-            return String(
-                character.charCodeAt(0) - (character <= '٩' ? 0x660 : 0x6f0),
-            );
-        });
-    }
-
     function normalize(text) {
-        return digits(text.normalize('NFKC'))
+        return toLatin(text.normalize('NFKC'))
             .replace(
                 /[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/g,
                 '',
@@ -704,7 +692,7 @@ var QuranQuestions = (function () {
         });
 
         function reference(question) {
-            var direct = digits(question)
+            var direct = toLatin(question)
                 .trim()
                 .match(
                     /^(\d{1,3})\s*[:：]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?$/,
@@ -935,29 +923,11 @@ var QuranQuestions = (function () {
         };
     }
 
-    function mergeRanks(semantic, lexical) {
-        var scores = new Map();
-        [semantic, lexical].forEach(function (ranking) {
-            Array.from(new Set(ranking)).forEach(function (ref, index) {
-                scores.set(ref, (scores.get(ref) || 0) + 1 / (60 + index + 1));
-            });
-        });
-        return Array.from(scores)
-            .sort(function (left, right) {
-                return right[1] - left[1];
-            })
-            .slice(0, 12)
-            .map(function (entry) {
-                return entry[0];
-            });
-    }
-
     return {
         normalize: normalize,
         createCorpus: createCorpus,
         createCatalog: createCatalog,
         constraints: constraints,
-        mergeRanks: mergeRanks,
     };
 })();
 

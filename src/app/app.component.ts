@@ -13,6 +13,7 @@ import { checkRelease, refreshRelease, releaseVersion } from './core/release';
                     <li><a href="#!/surah">تصفح القرآن الكريم</a></li>
                     <li><a href="#!/search">البحث في القرآن</a></li>
                     <li><a href="#!/questions">أسئلة من القرآن</a></li>
+                    <li><a href="#!/roots">البحث بالجذر</a></li>
                     <li><a href="#!/statistics">إحصاءات السور</a></li>
                     <li><a href="#!/search-features">مميزات البحث</a></li>
                 </ul>

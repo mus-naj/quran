@@ -1,6 +1,6 @@
 # Root finder and root search (البحث بالجذر)
 
-Page: `#!/roots` (`view/roots.html`, `js/quran-roots.js`). Everything runs in the browser; nothing is sent to a server.
+Page: `#!/roots` (`src/app/roots/`, `src/app/core/quran-roots.mjs`). Everything runs in the browser; nothing is sent to a server.
 
 ## How a search works
 

@@ -11,6 +11,7 @@ const routes: Routes = [
     { path: 'search', loadComponent: () => import('./app/search/search.component').then(module => module.SearchComponent) },
     { path: 'surah', loadComponent: () => import('./app/reader/reader.component').then(module => module.ReaderComponent) },
     { path: 'questions', loadComponent: () => import('./app/questions/questions.component').then(module => module.QuestionsComponent) },
+    { path: 'roots', loadComponent: () => import('./app/roots/roots.component').then(module => module.RootsComponent) },
     { path: 'statistics', loadComponent: () => import('./app/statistics/statistics.component').then(module => module.StatisticsComponent) },
     { path: 'search-features', loadComponent: () => import('./app/help/help.component').then(module => module.HelpComponent) },
     { path: '', pathMatch: 'full', redirectTo: 'search' },

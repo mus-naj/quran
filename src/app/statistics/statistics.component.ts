@@ -2,6 +2,8 @@ import { DecimalPipe, DOCUMENT } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { NumberDigitsDirective } from '../core/number-digits.directive';
+import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar, QuranResults, QuranSearchLink } from '../core/quran-engine.mjs';
 import { LetterChartDirective, VerseChartDirective, WordChartDirective } from './statistics-charts';
@@ -35,7 +37,7 @@ interface ViewState {
 @Component({
     selector: 'app-statistics',
     standalone: true,
-    imports: [DecimalPipe, FormsModule, WordChartDirective, LetterChartDirective, VerseChartDirective],
+    imports: [DecimalPipe, FormsModule, NumberDigitsDirective, WordChartDirective, LetterChartDirective, VerseChartDirective],
     templateUrl: './statistics.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -229,7 +231,7 @@ export class StatisticsComponent {
     }
 
     private applyState(state: Record<string, unknown>): void {
-        let id = Number(state['id']);
+        let id = Number(toLatin(state['id']));
         if (!Number.isInteger(id) || id < 1 || id > this.suwar.length) id = 1;
         const marks: Marks = state['marks'] === 'keep' ? 'keep' : 'ignore';
         const changed = this.viewState.id !== id || this.viewState.marks !== marks;
@@ -239,7 +241,7 @@ export class StatisticsComponent {
         this.viewState = {
             id, marks, tab, start, end,
             word: typeof state['word'] === 'string' ? state['word'] : null,
-            ayah: Number(state['ayah']) || start,
+            ayah: Number(toLatin(state['ayah'])) || start,
             metric: state['metric'] === 'letters' ? 'letters' : 'words',
             letter: typeof state['letter'] === 'string' ? state['letter'] : null,
         };

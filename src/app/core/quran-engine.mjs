@@ -1,5 +1,6 @@
 import { all_ayat, all_suwar } from '../../generated/corpus.mjs';
 import { QuranQueryBuilder } from '../../generated/query-builder.mjs';
+import { toLatin } from './numerals.mjs';
 
 const FATHATAN = "\u064B"; // ً
 const DAMMATAN = "\u064C"; // ٌ
@@ -80,6 +81,9 @@ function addAfterEachLetter(add_str, str) {
 }
 
 function getRegexPatternForString(text, config) {
+    // Digits of other scripts act like 0-9. Bare Arabic digits keep their own handling below.
+    text = text.replace(/\{[\p{Nd},]+\}/gu, toLatin)
+        .replace(/(?![٠-٩])\p{Nd}/gu, toLatin);
     // Protect per-block boundaries from whitespace and letter expansion.
     // Expand them after the remaining search language has been translated.
     text = text.replace(/\(\?<= \)/g, '\uE002').replace(/\(\?= \)/g, '\uE003');

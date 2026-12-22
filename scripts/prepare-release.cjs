@@ -7,7 +7,7 @@ const { execFileSync } = require('node:child_process');
 const repo = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(repo, file));
 const hash = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
-const modelIndex = 'models/quran-questions-e5-v1/manifest.json';
+const modelIndex = 'models/quran-questions-e5-v3/manifest.json';
 if (JSON.parse(read(modelIndex)).quranSourceSha256 !== hash(read('js/data.js'))) {
     throw new Error('The questions index uses a different Quran corpus. Rebuild it with ml/quran-questions/build_index.py.');
 }
@@ -25,7 +25,8 @@ const inputs = [
     ...sources('src'), 'style.css', 'angular.json', 'tsconfig.json', 'tsconfig.app.json',
     'package.json', 'package-lock.json', 'scripts/generate-quran-modules.cjs',
     'js/data.js', 'js/query-builder.js', 'js/quran-retrieval-worker.mjs', 'js/release.js',
-    'data/quran-questions.json', 'models/planner.json', modelIndex
+    'data/quran-questions.json', 'models/planner.json', modelIndex,
+    'data/quran-roots.json', 'models/quran-roots-v1/model.json', 'models/quran-roots-v1/weights.bin'
 ].sort();
 for (const file of inputs) fingerprint.update(file).update(read(file));
 const sourceHash = fingerprint.digest('hex');

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar } from '../core/quran-engine.mjs';
 import { QuranQuestions } from '../core/quran-questions.mjs';
@@ -32,12 +33,6 @@ const chapterNames = new Map(
         QuranQuestions.normalize(surah.title),
     ]),
 );
-
-function latinDigits(text: string): string {
-    return text.replace(/[٠-٩۰-۹]/gu, (digit) =>
-        String(digit.charCodeAt(0) - (digit <= '٩' ? 0x660 : 0x6f0)),
-    );
-}
 
 @Component({
     selector: 'quran-reader',
@@ -67,7 +62,7 @@ export class ReaderComponent {
     get filteredSuwar(): Surah[] {
         const text = this.searchText.trim();
         const name = QuranQuestions.normalize(text);
-        const number = latinDigits(this.searchNumber.trim());
+        const number = toLatin(this.searchNumber.trim());
         return chapters.filter(
             (surah) =>
                 (!text ||
@@ -101,7 +96,7 @@ export class ReaderComponent {
 
     private readLocation(): void {
         const raw = this.location.read()['id'];
-        const id = raw ? latinDigits(raw) : '1';
+        const id = raw ? toLatin(raw) : '1';
         const current = /^\d{1,3}$/.test(id)
             ? chapters[Number(id) - 1]
             : undefined;

@@ -1,0 +1,137 @@
+<main class="questions-page roots-page" dir="rtl">
+    <header class="questions-heading">
+        <h1>البحث بالجذر</h1>
+        <p>اكتب جذراً أو أي كلمة، ولو لم ترد في القرآن، لتعرض كل كلمات الجذر في القرآن والآيات التي وردت فيها.</p>
+    </header>
+
+    <section class="questions-composer" aria-labelledby="roots-input-label">
+        <form (ngSubmit)="find()">
+            <label id="roots-input-label" for="roots-input">الكلمة أو الجذر</label>
+            <div class="questions-input-row">
+                <input id="roots-input" name="word" type="text" [(ngModel)]="input" maxlength="60"
+                       placeholder="مثل: مكتبة، يعلمون، ر ح م" autocomplete="off" required>
+                <button type="submit" class="questions-primary" [disabled]="!ready || !input.trim()">اعرض الجذر</button>
+            </div>
+        </form>
+        <div class="questions-examples">
+            <span>أمثلة</span>
+            @for (example of examples; track example) {
+                <button type="button" (click)="tryExample(example)">{{example}}</button>
+            }
+        </div>
+        @if (error) {
+            <div class="questions-catalog-error">
+                <p class="questions-state questions-error" role="alert">{{error}}</p>
+                <button type="button" (click)="loadIndex()">إعادة المحاولة</button>
+            </div>
+        } @else if (!ready) {
+            <p class="questions-state" role="status">يجري تحميل فهرس الجذور…</p>
+        }
+    </section>
+
+    @if (submitted) {
+        <section class="roots-results" aria-live="polite">
+            @if (modelLoading) {
+                <p class="questions-state">الكلمة غير موجودة في القرآن بهذا الرسم؛ يجري تشغيل نموذج استخراج الجذر على جهازك…</p>
+            } @else if (modelError) {
+                <p class="questions-state questions-error">{{modelError}}</p>
+            } @else if (!candidates.length) {
+                <p class="questions-state">لم يُعثر على جذر قرآني لهذه الكلمة.</p>
+            }
+
+            @if (vowellings.length > 1) {
+                <div class="roots-vowellings">
+                    <span>للكلمة أكثر من تشكيل في القرآن؛ اختر ما تقصده:</span>
+                    <div>
+                        @for (vowelling of vowellings; track $index) {
+                            <button type="button" (click)="chooseVowelling(vowelling)" [title]="vowelling.spellings.join('، ')"
+                                    [class.active]="chosenVowelling === vowelling" [attr.aria-pressed]="chosenVowelling === vowelling">
+                                <strong>{{vowelling.text}}</strong>
+                                <small>{{vowelling.lemma}} · جذر {{vowelling.root}} · {{vowelling.count}} موضعاً</small>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (showCandidates) {
+                <div class="roots-candidates">
+                    <span>{{candidates.length > 1 ? 'الجذور المحتملة' : 'الجذر المقترح'}}</span>
+                    @for (candidate of candidates; track candidate.rootId) {
+                        <button type="button" (click)="choose(candidate)" [class.active]="selected?.rootId === candidate.rootId"
+                                [attr.aria-pressed]="selected?.rootId === candidate.rootId">
+                            <strong>{{candidate.root}}</strong>
+                            <small>{{sourceLabel(candidate)}}</small>
+                        </button>
+                    }
+                </div>
+            }
+            @if (selected?.source === 'model') {
+                <p class="roots-note">هذا تقدير من النموذج لأن الكلمة لم ترد في القرآن بهذا الرسم. تحقق من الجذر أو اختر جذراً آخر من الاقتراحات.</p>
+            }
+
+            @if (details; as root) {
+                <section class="roots-summary">
+                    <h2>الجذر «{{root.letters}}»</h2>
+                    <p>
+                        {{selected?.occurrences}} موضعاً، {{root.lemmas.length}} من الكلمات الأصلية (المداخل).
+                        المحدد الآن: {{selectedCount}} موضعاً في {{ayat.length}} آية.
+                    </p>
+                    <div class="roots-actions">
+                        <button type="button" (click)="setAll(true)">تحديد كل الصيغ</button>
+                        <button type="button" (click)="setAll(false)">إلغاء التحديد</button>
+                        @if (searchHref) {
+                            <a class="roots-search-link" [href]="searchHref">ابحث عن الصيغ المحددة في صفحة البحث ←</a>
+                        }
+                    </div>
+                </section>
+
+                <section class="roots-lemmas" aria-label="كلمات الجذر">
+                    @for (group of root.lemmas; track $index) {
+                        <article class="roots-lemma">
+                            <header>
+                                <label>
+                                    <input type="checkbox" [checked]="lemmaChecked(group)" (change)="setForms(group.forms, !lemmaChecked(group))">
+                                    <strong>{{group.lemma}}</strong>
+                                </label>
+                                <small>{{group.posLabel}} · {{group.count}} موضعاً</small>
+                            </header>
+                            <div class="roots-forms">
+                                @for (form of visibleForms(group); track form.id) {
+                                    <label [class.off]="!isChecked(form)" [class.chosen]="chosenVowelling?.formIndexes?.includes(form.id)">
+                                        <input type="checkbox" [checked]="isChecked(form)" (change)="setForms([form], !isChecked(form))">
+                                        <span>{{form.text}}</span>
+                                        <small>{{form.count}}</small>
+                                    </label>
+                                }
+                            </div>
+                            @if (group.forms.length > formLimit) {
+                                <button type="button" class="roots-toggle" [attr.aria-expanded]="!!group.expanded"
+                                        (click)="group.expanded = !group.expanded">
+                                    {{group.expanded ? 'صيغ أقل' : 'كل الصيغ (' + group.forms.length + ')'}}
+                                </button>
+                            }
+                        </article>
+                    }
+                </section>
+
+                <section class="roots-ayat" aria-label="الآيات">
+                    <h2>الآيات</h2>
+                    @for (ayah of ayat.slice(0, shown); track ayah.index) {
+                        <figure class="questions-ayah">
+                            <blockquote>@for (part of ayah.parts; track $index) {<span [class.roots-mark]="part.mark">{{part.text}}</span>}</blockquote>
+                            <figcaption>
+                                <a [href]="ayah.href"><span>{{suraName(ayah.sura)}} {{ayah.verse}}</span> <span aria-hidden="true">←</span></a>
+                            </figcaption>
+                        </figure>
+                    } @empty {
+                        <p class="questions-state">حدد صيغة واحدة على الأقل لعرض آياتها.</p>
+                    }
+                    @if (ayat.length > shown) {
+                        <button type="button" class="roots-more" (click)="showMore()">عرض المزيد (بقي {{ayat.length - shown}})</button>
+                    }
+                </section>
+            }
+        </section>
+    }
+</main>

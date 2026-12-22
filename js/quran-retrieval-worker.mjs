@@ -4,7 +4,7 @@ import {
     pipeline,
 } from "../models/runtime/04bc735bf80374db/vendor/transformers.js";
 
-const directory = new URL("../models/quran-questions-e5-v1/", import.meta.url);
+const directory = new URL("../models/quran-questions-e5-v3/", import.meta.url);
 const verseReference = /^[1-9]\d{0,2}:[1-9]\d{0,2}$/;
 const modelFiles = [
     "config.json",
@@ -173,7 +173,8 @@ function rank(questionVector, { refs, vectors, dimensions }, candidates) {
     };
     if (candidates) candidates.forEach(append);
     else for (let index = 0; index < refs.length; index++) append(index);
-    return results.sort((a, b) => b.score - a.score).slice(0, 12);
+    // The page combines these candidates with its keyword rankings.
+    return results.sort((a, b) => b.score - a.score).slice(0, 60);
 }
 
 let index;
@@ -181,11 +182,16 @@ let queue = Promise.resolve();
 self.addEventListener("message", ({ data }) => {
     if (!Number.isSafeInteger(data?.id)) return;
     const { id, question, candidateRefs } = data;
+    // Optional related Quranic words supplied by the page's concept list.
+    const expansion = typeof data.expansion === "string" ? data.expansion : "";
     queue = queue.then(async () => {
         try {
             if (typeof question !== "string" || question.trim().length > 320)
                 throw new Error("اكتب سؤالًا لا يتجاوز ٣٢٠ حرفًا.");
+            if (expansion.length > 400)
+                throw new Error("Invalid query expansion");
             const query = normalize(question);
+            const related = normalize(expansion);
             if (!/[\u0621-\u064A\u0671-\u06D3]/u.test(query))
                 throw new Error("اكتب السؤال بالعربية.");
             if (
@@ -217,7 +223,8 @@ self.addEventListener("message", ({ data }) => {
                 self.postMessage({ id, results: [] });
                 return;
             }
-            const embedding = await ready.model("query: " + query, {
+            const text = "query: " + query + (related ? " " + related : "");
+            const embedding = await ready.model(text, {
                 pooling: "mean",
                 normalize: true,
             });

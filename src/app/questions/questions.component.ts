@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar, QuranSearchLink } from '../core/quran-engine.mjs';
 import { QuranExtractive, QuranQuestions } from '../core/quran-questions.mjs';
+import { QuranRetrieval } from '../core/quran-retrieval.mjs';
 import { releaseVersion } from '../core/release';
 
 interface Verse {
@@ -49,11 +51,13 @@ interface WorkerReply {
 }
 
 type RetrievalStatus = 'idle' | 'loading' | 'searching' | 'ready';
+type RefIndex = { search(question: string): string[] };
 type Corpus = ReturnType<typeof QuranQuestions.createCorpus>;
 
-const modelManifest = 'models/quran-questions-e5-v1/manifest.json';
+const modelPath = 'models/quran-questions-e5-v3/';
 const catalogPath = 'data/quran-questions.json';
 const pageSize = 6;
+const suggestionLimit = 36;
 
 @Component({
     selector: 'quran-questions',
@@ -74,6 +78,8 @@ export class QuestionsComponent {
     private corpus?: Corpus;
     private catalog?: ReturnType<typeof QuranQuestions.createCatalog>;
     private extractive?: ReturnType<typeof QuranExtractive.create>;
+    private verseIndex?: RefIndex;
+    private tafsirIndex?: Promise<RefIndex | null>;
     private worker?: Worker;
     private workerTimer?: ReturnType<typeof setTimeout>;
     private queryId = 0;
@@ -244,6 +250,7 @@ export class QuestionsComponent {
             this.change.markForCheck();
         };
 
+        const tafsirIndex = (this.tafsirIndex ??= this.loadTafsirIndex());
         try {
             const workerUrl =
                 'js/quran-retrieval-worker.mjs?v=' +
@@ -266,7 +273,12 @@ export class QuestionsComponent {
                     if (this.retrieval.progress === 100)
                         this.retrieval.status = 'searching';
                 } else if (Array.isArray(data.results)) {
-                    this.showSemanticResults(data.results);
+                    const results = data.results;
+                    void tafsirIndex.then((index) => {
+                        if (id !== this.queryId) return;
+                        this.showSemanticResults(results, index);
+                        this.change.markForCheck();
+                    });
                 } else {
                     fail();
                     return;
@@ -276,7 +288,8 @@ export class QuestionsComponent {
             this.workerTimer = setTimeout(fail, 120_000);
             worker.postMessage({
                 id,
-                question: this.submitted,
+                question: toLatin(this.submitted),
+                expansion: QuranRetrieval.expansion(this.submitted),
                 ...(this.candidateRefs
                     ? { candidateRefs: [...this.candidateRefs] }
                     : {}),
@@ -286,10 +299,22 @@ export class QuestionsComponent {
         }
     }
 
+    // Optional: without it the page combines the meaning ranking with the verse words only.
+    private async loadTafsirIndex(): Promise<RefIndex | null> {
+        try {
+            const response = await fetch(modelPath + 'tafsir-terms.json', { signal: this.manifestRequest.signal });
+            if (!response.ok) throw new Error('Tafsir term index is unavailable');
+            return QuranRetrieval.createTermIndex(await response.json(), all_ayat);
+        } catch {
+            this.tafsirIndex = undefined;
+            return null;
+        }
+    }
+
     private async describeSemantic(): Promise<void> {
         const signal = this.manifestRequest.signal;
         try {
-            const response = await fetch(modelManifest, { signal });
+            const response = await fetch(modelPath + 'manifest.json', { signal });
             if (!response.ok) return;
             const info = await response.json();
             if (
@@ -426,6 +451,7 @@ export class QuestionsComponent {
 
     private showSemanticResults(
         results: Array<{ ref: string; score: number }>,
+        tafsirIndex: RefIndex | null,
     ): void {
         const corpus = this.corpus;
         if (!corpus) return;
@@ -433,20 +459,17 @@ export class QuestionsComponent {
         this.workerTimer = undefined;
         this.retrieval.status = 'ready';
         this.retrieval.progress = null;
-        const semantic = results
-            .map((row) => row.ref)
-            .filter(
-                (ref) =>
-                    corpus.verse(ref) &&
-                    (!this.candidateRefs || this.candidateRefs.has(ref)),
-            );
-        const words = corpus
-            .search(this.submitted, this.candidateRefs, true)
-            .slice(0, 12)
-            .map((verse: Verse) => verse.ref);
-        this.semanticResults = QuranQuestions.mergeRanks(semantic, words).map(
-            corpus.verse,
-        );
+        const allowed = (ref: string) =>
+            !!corpus.verse(ref) &&
+            (!this.candidateRefs || this.candidateRefs.has(ref));
+        const verseIndex = (this.verseIndex ??= QuranRetrieval.createVerseIndex(all_ayat) as RefIndex);
+        // A verse found by several rankings rises above one found by a single ranking.
+        this.semanticResults = QuranRetrieval.fuse(
+            verseIndex.search(this.submitted).filter(allowed),
+            [...new Set(results.map((row) => row.ref))].filter(allowed),
+            suggestionLimit,
+            (tafsirIndex?.search(this.submitted) ?? []).filter(allowed),
+        ).map(corpus.verse);
         this.canSwitchResults = true;
         this.showingSemantic = false;
         this.candidatesOpen = true;

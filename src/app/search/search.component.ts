@@ -8,13 +8,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { SearchAssistantComponent } from '../assistant/search-assistant.component';
+import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
 import { createSearchState } from './search-state.mjs';
 
 @Component({
     selector: 'quran-search',
     standalone: true,
-    imports: [FormsModule, SearchAssistantComponent],
+    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent],
     templateUrl: './search.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
