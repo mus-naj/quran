@@ -62,14 +62,14 @@ myApp.controller('SurahStatisticsController', function ($scope, $location, $wind
         if (!$scope.activeWord) $scope.viewState.word = null;
     }
     function applyState(state) {
-        var id = Number(state.id);
+        var id = Number(QuranNumerals.toLatin(state.id));
         if (!Number.isInteger(id) || id < 1 || id > 114) id = 1;
         var marks = state.marks === 'keep' ? 'keep' : 'ignore';
         if (!$scope.stats || $scope.viewState.id !== id || $scope.viewState.marks !== marks) {
             $scope.stats = QuranSurahStats.calculate(all_ayat, id, marks);
             $scope.wordOptions.filter=''; $scope.wordOptions.once=false; $scope.wordOptions.limit=20;
         }
-        $scope.viewState = {id:id, marks:marks, tab:['words','letters','lengths'].includes(state.tab) ? state.tab : 'words', word:typeof state.word === 'string' ? state.word : null, ayah:Number(state.ayah) || null, metric:state.metric === 'letters' ? 'letters':'words', start:state.start, end:state.end, letter:typeof state.letter === 'string' ? state.letter:null};
+        $scope.viewState = {id:id, marks:marks, tab:['words','letters','lengths'].includes(state.tab) ? state.tab : 'words', word:typeof state.word === 'string' ? state.word : null, ayah:Number(QuranNumerals.toLatin(state.ayah)) || null, metric:state.metric === 'letters' ? 'letters':'words', start:state.start, end:state.end, letter:typeof state.letter === 'string' ? state.letter:null};
         $scope.wordOptions.filter=typeof state.filter === 'string' ? state.filter.slice(0,100) : '';
         $scope.wordOptions.once=state.once === true;
         $scope.wordOptions.sort=state.sort === 'alphabetical' ? 'alphabetical' : 'frequency';

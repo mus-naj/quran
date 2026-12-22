@@ -119,16 +119,8 @@ var QuranQuestions = (function () {
         'الكرم: أنفقوا',
     ];
 
-    function digits(text) {
-        return text.replace(/[٠-٩۰-۹]/g, function (character) {
-            return String(
-                character.charCodeAt(0) - (character <= '٩' ? 0x660 : 0x6f0),
-            );
-        });
-    }
-
     function normalize(text) {
-        return digits(text.normalize('NFKC'))
+        return QuranNumerals.toLatin(text.normalize('NFKC'))
             .replace(
                 /[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/g,
                 '',
@@ -391,7 +383,7 @@ var QuranQuestions = (function () {
         });
 
         function reference(question) {
-            var direct = digits(question)
+            var direct = QuranNumerals.toLatin(question)
                 .trim()
                 .match(
                     /^(\d{1,3})\s*[:：]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?$/,
@@ -818,7 +810,7 @@ myApp.controller(
                 };
                 worker.postMessage({
                     id: id,
-                    question: vm.submitted,
+                    question: QuranNumerals.toLatin(vm.submitted),
                     expansion: QuranQuestions.expansion(vm.submitted),
                 });
                 timeout = $timeout(failed, 120000);

@@ -152,6 +152,13 @@ describe("Arabic assistant panel", function () {
         expect(apply).toHaveBeenCalled();
         expect(panel.assistant.proposal).toBeNull();
     });
+    it("hands the planner digits of any script as 0-9 and keeps the typed text", function () {
+        ready();
+        panel.assistant.text = "اجمع ३ كلمات بعد «ولكن»";
+        panel.askAssistant();
+        expect(instance.propose).toHaveBeenCalledWith("اجمع 3 كلمات بعد «ولكن»");
+        expect(panel.assistant.text).toBe("اجمع ३ كلمات بعد «ولكن»");
+    });
     it("discards proposals when the request changes during inference", function () {
         ready();
         panel.assistant.text = "ابحث عن «نور»";

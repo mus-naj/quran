@@ -80,6 +80,9 @@ function addAfterEachLetter(add_str, str) {
 }
 
 function getRegexPatternForString(text, config) {
+    // Digits of other scripts act like 0-9. Bare Arabic digits keep their own handling below.
+    text = text.replace(/\{[\p{Nd},]+\}/gu, QuranNumerals.toLatin)
+        .replace(/(?![٠-٩])\p{Nd}/gu, QuranNumerals.toLatin);
     // Protect per-block boundaries from whitespace and letter expansion.
     // Expand them after the remaining search language has been translated.
     text = text.replace(/\(\?<= \)/g, '\uE002').replace(/\(\?= \)/g, '\uE003');
@@ -569,7 +572,7 @@ myApp.controller('SurahCtrl', function ($scope, $http, $routeParams, $location, 
     $scope.$watch('selected_surah', function (surah) {
         $scope.ayat_surah = all_ayat.filter(item => item.sura_id === surah.order);
     });
-    var selected_surah_id = ($location.search()["id"] || "1") - 1;
+    var selected_surah_id = (QuranNumerals.toLatin($location.search()["id"]) || "1") - 1;
     $scope.selected_surah = all_suwar[selected_surah_id];
     $scope.searchText = "";
     $scope.searchNumber = "";
@@ -593,10 +596,11 @@ myApp.controller('SurahCtrl', function ($scope, $http, $routeParams, $location, 
 
     $scope.$watch('searchNumber', function() {
         $scope.filteredSuwar = all_suwar.filter(function(surah) {
-            if ($scope.searchNumber.trim() == "" || isNaN($scope.searchNumber)) {
+            var searchNumber = QuranNumerals.toLatin($scope.searchNumber);
+            if (searchNumber.trim() == "" || isNaN(searchNumber)) {
                 return true;
             }
-            var number = parseInt($scope.searchNumber);
+            var number = parseInt(searchNumber);
             return number > 0 && surah.order == number;
         });
     });

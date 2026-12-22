@@ -205,7 +205,7 @@ myApp.directive(
                     state.status = "thinking";
                     state.proposal = null;
                     state.message = "جار فهم الطلب…";
-                    $q.when(planner.propose(text))
+                    $q.when(planner.propose(QuranNumerals.toLatin(text)))
                         .then(function (proposal) {
                             if (destroyed || current !== generation) return;
                             if (
