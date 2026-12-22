@@ -295,10 +295,14 @@ var QuranRoots = (function () {
     }
 
     // A link to the main search page matching any of the forms as whole words (exact vowelling).
-    function searchLink(forms) {
+    // With a root, the search page opens it as a «كلمات من جذر» part that the user can combine with others.
+    function searchLink(forms, root, word, lemmas) {
         var tokens = forms.map(function (f) { return '(?<= )' + f.text + '(?= )'; });
         var query = tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
-        return '#!/search?s=' + encodeURIComponent(query);
+        var link = '#!/search?s=' + encodeURIComponent(query);
+        if (!root) return link;
+        var block = {type: 'root', value: word || Array.from(root).join(' '), root: root, lemmas: lemmas || [], query: query};
+        return link + '&qb=' + encodeURIComponent(JSON.stringify([block]));
     }
 
     var indexPromise = null, modelPromise = null;

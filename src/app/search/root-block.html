@@ -1,0 +1,92 @@
+<div class="root-block">
+    <label class="block-field">
+        <span>الجذر أو أي كلمة</span>
+        <input
+            type="text"
+            class="block-text"
+            [ngModel]="block.value"
+            (ngModelChange)="typed($event)"
+            [ngModelOptions]="{ standalone: true }"
+            maxlength="60"
+            placeholder="مثلاً: ر ح م، يعلمون، مكتبة"
+            [attr.aria-describedby]="'block-hint-' + block.id"
+            autocomplete="off"
+        />
+    </label>
+    @if (error) {
+        <p class="field-hint root-block-error" role="alert">
+            {{ error }} <button type="button" (click)="loadIndex()">إعادة المحاولة</button>
+        </p>
+    } @else if (!ready) {
+        <p class="field-hint" role="status">يجري تحميل فهرس الجذور…</p>
+    } @else if (block.value.trim()) {
+        <div class="root-block-result" aria-live="polite">
+            @if (modelLoading) {
+                <p class="field-hint">الكلمة غير موجودة في القرآن بهذا الرسم؛ يجري تقدير جذرها على جهازك…</p>
+            } @else if (!candidates.length) {
+                <p class="field-hint">لم يُعثر على جذر قرآني لهذه الكلمة.</p>
+            }
+            @if (vowellings.length > 1) {
+                <div class="roots-vowellings">
+                    <span>للكلمة أكثر من تشكيل في القرآن؛ اختر ما تقصده، أو اترك كل كلمات الجذر:</span>
+                    <div>
+                        @for (vowelling of vowellings; track $index) {
+                            <button
+                                type="button"
+                                (click)="chooseVowelling(vowelling)"
+                                [title]="vowelling.spellings.join('، ')"
+                                [class.active]="isChosen(vowelling)"
+                                [attr.aria-pressed]="isChosen(vowelling)"
+                            >
+                                <strong>{{ vowelling.text }}</strong>
+                                <small>{{ vowelling.lemma }} · جذر {{ vowelling.root }} · {{ vowelling.count }} موضعاً</small>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            @if (showCandidates) {
+                <div class="roots-candidates">
+                    <span>{{ candidates.length > 1 ? 'الجذور المحتملة' : 'الجذر المقترح' }}</span>
+                    @for (candidate of candidates; track candidate.rootId) {
+                        <button
+                            type="button"
+                            (click)="pick(candidate)"
+                            [class.active]="selected?.rootId === candidate.rootId"
+                            [attr.aria-pressed]="selected?.rootId === candidate.rootId"
+                        >
+                            <strong>{{ candidate.root }}</strong>
+                            <small>{{ sourceLabel(candidate) }}</small>
+                        </button>
+                    }
+                </div>
+            }
+            @if (details; as root) {
+                <details class="root-block-words">
+                    <summary>
+                        الجذر «{{ root.letters }}»: {{ checkedCount }} من
+                        {{ root.lemmas.length }} كلمات، {{ selectedCount }} موضعاً
+                        @if (selected?.source === 'model') {
+                            <span class="root-block-guess">(تقدير، تحقق منه)</span>
+                        }
+                    </summary>
+                    <div class="root-block-actions">
+                        <button type="button" (click)="setAll(true)">كل الكلمات</button>
+                        <button type="button" (click)="setAll(false)">إلغاء التحديد</button>
+                    </div>
+                    <ul class="root-block-lemmas" aria-label="كلمات الجذر">
+                        @for (group of root.lemmas; track $index) {
+                            <li>
+                                <label [title]="formsTitle(group)">
+                                    <input type="checkbox" [checked]="isChecked(group)" (change)="toggle(group)" />
+                                    <strong>{{ group.lemma }}</strong>
+                                    <small>{{ group.count }}</small>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+        </div>
+    }
+</div>
