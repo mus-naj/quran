@@ -991,3 +991,35 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(merged.total).toBe(original.total);
     });
 });
+
+describe('Root search on the search page', function () {
+    const query = '(?:(?<= )عِلْمٍ(?= )|(?<= )عِلْمًا(?= ))';
+
+    it('searches for the chosen forms and keeps the root in the link', function () {
+        const location = createLocation();
+        const vm = initState(location);
+        vm.runRootSearch(query, 'علم', 'علم');
+        expect(vm.isSearchDone).toBe(true);
+        expect(vm.foundAyat.length).toBeGreaterThan(0);
+        expect(vm.rootSearch).toEqual({ root: 'علم', word: 'علم' });
+        const saved = QuranSearchLink.parameters(location.read());
+        expect(saved).toEqual(jasmine.objectContaining({ s: query, root: 'علم', w: 'علم' }));
+        vm.destroy();
+    });
+
+    it('restores a root search from its link and leaves it for a new query', function () {
+        const location = createLocation({ q: QuranSearchLink.encode({ s: query, root: 'علم' }) });
+        const vm = initState(location);
+        expect(vm.rootSearch).toEqual({ root: 'علم', word: '' });
+        expect(vm.userSearchQuery).toBe(query);
+        vm.startNewQuery();
+        expect(vm.rootSearch).toBeNull();
+        vm.destroy();
+    });
+
+    it('treats a word search as a word search', function () {
+        const vm = initState(createLocation({ s: 'علم' }));
+        expect(vm.rootSearch).toBeNull();
+        vm.destroy();
+    });
+});
