@@ -214,6 +214,20 @@
                                                 autocomplete="off"
                                             />
                                         </label>
+                                        <label class="root-words-toggle">
+                                            <input
+                                                type="checkbox"
+                                                [checked]="false"
+                                                [disabled]="!vm.canUseRootWords(block)"
+                                                (change)="vm.setRootWords(block, true)"
+                                            />
+                                            <span>كل كلمات الجذر</span>
+                                            <small>{{
+                                                vm.canUseRootWords(block)
+                                                    ? 'تشمل كل كلمات جذر «' + block.value.trim() + '» في القرآن، مثل يغفر وغفور واستغفر'
+                                                    : 'لكلمة واحدة: تشمل كل كلمات جذرها في القرآن'
+                                            }}</small>
+                                        </label>
                                         <label class="block-field text-match-field">
                                             <span>مطابقة هذا الجزء</span>
                                             <select
@@ -234,6 +248,13 @@
                                             {{ vm.textMatchHint(block) }}
                                         </p>
                                     </div>
+                                }
+                                @if (block.type === 'root') {
+                                    <quran-root-block
+                                        [block]="block"
+                                        (changed)="vm.builderChanged()"
+                                        (plainWord)="vm.setRootWords(block, false)"
+                                    ></quran-root-block>
                                 }
                                 @if (block.type === 'alternatives' || block.type === 'exclude') {
                                     <div class="choice-controls">
@@ -792,6 +813,7 @@
                 </div>
                 <div class="search-tools" aria-label="أدوات الكلمات والعبارات">
                     <button type="button" (click)="vm.addBlock('alternatives')">ابحث عن أحد الخيارات</button>
+                    <button type="button" (click)="vm.addBlock('root')">ابحث بكلمات جذر</button>
                     <button type="button" (click)="vm.addBlock('exclude')">أضف شرط استبعاد</button>
                     <button type="button" (click)="vm.addBlock('symbol')">ابحث بعلامة قرآنية</button>
                     <button type="button" (click)="vm.addBlock('context')">اكتشف كلمات قبل عبارة أو بعدها</button>

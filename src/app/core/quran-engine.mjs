@@ -178,14 +178,84 @@ function getRegexPatternForString(text, config) {
 
 // Versioned base64url keeps browser copying and chat linkification from
 // decoding Arabic, spaces or structured query JSON into the visible URL.
+/*
+ * The search page's parts: the query builder's parts plus «كلمات من جذر».
+ * js/query-builder.js stays byte-for-byte unchanged (the search assistant's model is bound to its hash),
+ * so a root part compiles here: the root panel stores the whole-word alternatives of the chosen words
+ * in block.query, and compile() puts them where a placeholder word stands.
+ */
+var QuranSearchBlocks = (function () {
+    var rootType = {value: 'root', label: 'كلمات من جذر', hint: 'اكتب جذراً مثل «ر ح م» أو أي كلمة، فتطابق كل كلمات هذا الجذر في القرآن كلماتٍ كاملة. يمكنك اختيار ما تريد من كلماته.'};
+    var types = QuranQueryBuilder.types.slice();
+    types.splice(types.findIndex(function (type) { return type.value === 'alternatives'; }) + 1, 0, rootType);
+    // Whole-word alternatives of fully vowelled Quran words, exactly as the root panel writes them.
+    var rootWord = '\\(\\?<= \\)[\\u0621-\\u063A\\u0641-\\u065F\\u0670\\u0671\\u06D6-\\u06ED ]+\\(\\?= \\)';
+    var rootQueryPattern = new RegExp('^(?:' + rootWord + '|\\(\\?:' + rootWord + '(?:\\|' + rootWord + ')*\\))$');
+
+    function placeholder(index) {
+        return 'ظغظ' + 'ض'.repeat(index + 1) + 'ظغظ';
+    }
+    function rootFields(block) {
+        return Object.assign(block, {
+            root: typeof block.root === 'string' ? block.root : '',
+            lemmas: Array.isArray(block.lemmas) ? block.lemmas.filter(function (lemma) { return typeof lemma === 'string'; }) : [],
+            query: typeof block.query === 'string' ? block.query : '',
+        });
+    }
+    function create(type, value) {
+        var block = QuranQueryBuilder.create(type, value);
+        return type === 'root' ? rootFields(Object.assign(block, {matchMode: 'whole'})) : block;
+    }
+    function normalise(blocks) {
+        return QuranQueryBuilder.normalise(blocks).map(function (block) {
+            return block.type === 'root' ? rootFields(block) : block;
+        });
+    }
+    function asText(block, index) {
+        return Object.assign({}, block, {type: 'text', value: placeholder(index), matchMode: 'whole'});
+    }
+    function compile(blocks) {
+        if (!Array.isArray(blocks)) return QuranQueryBuilder.compile(blocks);
+        var roots = [];
+        for (var i = 0; i < blocks.length; i++) {
+            var block = blocks[i];
+            if (!block || block.type !== 'root') continue;
+            if (!block.root || !block.value || !String(block.value).trim()) return {error: 'اكتب جذراً أو كلمة في الجزء ' + (i + 1) + '، أو احذف هذا الجزء.'};
+            if (!rootQueryPattern.test(block.query || '')) return {error: 'اختر كلمة واحدة على الأقل من كلمات الجذر في الجزء ' + (i + 1) + '.'};
+            roots.push({index: roots.length, block: block});
+        }
+        if (!roots.length) return QuranQueryBuilder.compile(blocks);
+        var count = 0;
+        var compiled = QuranQueryBuilder.compile(blocks.map(function (block) {
+            return block && block.type === 'root' ? asText(block, count++) : block;
+        }));
+        if (compiled.error) return compiled;
+        var query = compiled.query;
+        roots.forEach(function (root) {
+            query = query.split('(?<= )' + placeholder(root.index) + '(?= )').join(root.block.query);
+        });
+        return {query: query, exclusions: compiled.exclusions};
+    }
+    function preview(block) {
+        if (block.type !== 'root') return QuranQueryBuilder.preview(block);
+        if (!block.root) return 'كلمات من جذر «' + (block.value || 'لم يُكتب بعد') + '»';
+        return 'كلمات الجذر «' + Array.from(block.root).join(' ') + '»' +
+            (block.lemmas && block.lemmas.length ? ': ' + block.lemmas.join('، ') : ': كل كلماته');
+    }
+    function separates(left, right) {
+        return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
+    }
+    return Object.assign({}, QuranQueryBuilder, {types: types, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates});
+}());
+
 var QuranSearchLink = {
     compact: function (params) {
         var compact = Object.assign({}, params);
         try {
-            var blocks = QuranQueryBuilder.normalise(JSON.parse(params.qb));
-            if (QuranQueryBuilder.compile(blocks).query === params.s) {
+            var blocks = QuranSearchBlocks.normalise(JSON.parse(params.qb));
+            if (QuranSearchBlocks.compile(blocks).query === params.s) {
                 compact.qb = JSON.stringify(blocks.map(function (block) {
-                    var defaults = QuranQueryBuilder.create(block.type), result = {type: block.type};
+                    var defaults = QuranSearchBlocks.create(block.type), result = {type: block.type};
                     Object.keys(defaults).forEach(function (key) {
                         if (key !== 'type' && JSON.stringify(block[key]) !== JSON.stringify(defaults[key])) result[key] = block[key];
                     });
@@ -217,7 +287,7 @@ var QuranSearchLink = {
             if (typeof decoded.qb === 'string') {
                 try {
                     var blocks = JSON.parse(decoded.qb);
-                    if (Array.isArray(blocks)) decoded.qb = JSON.stringify(QuranQueryBuilder.normalise(blocks));
+                    if (Array.isArray(blocks)) decoded.qb = JSON.stringify(QuranSearchBlocks.normalise(blocks));
                 } catch (error) { /* Legacy builder validation handles invalid data. */ }
             }
             return Object.assign({}, decoded, Object.keys(raw).reduce(function (params, key) {
@@ -458,7 +528,7 @@ function surah_name(id) {
 }
 
 export {
-    all_ayat, all_suwar, QuranQueryBuilder, QuranSearchLink, QuranResults,
+    all_ayat, all_suwar, QuranQueryBuilder, QuranSearchBlocks, QuranSearchLink, QuranResults,
     FATHATAN, DAMMATAN, KASRATAN, FATHA, DAMMA, KASRA, SHADDA, SUKUN,
     ANY_SINGLE_LETTER, quran_symbols, any_word_letter, alharakat_mufradah,
     alharakat_tanween, numbers, arabic_numbers, alharakat_other, kul_alharakat,

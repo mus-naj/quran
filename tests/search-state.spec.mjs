@@ -2,6 +2,7 @@ import {
     all_suwar,
     QuranQueryBuilder,
     QuranResults,
+    QuranSearchBlocks,
     QuranSearchLink,
 } from '../src/app/core/quran-engine.mjs';
 import { createSearchState } from '../src/app/search/search-state.mjs';
@@ -989,5 +990,73 @@ describe('Applying an assistant proposal to the existing builder', function () {
             merged = run(true);
         expect(merged.groups).toBeLessThan(original.groups);
         expect(merged.total).toBe(original.total);
+    });
+});
+
+describe('Root part of the search builder', function () {
+    const query = '(?:(?<= )عِلْمٍ(?= )|(?<= )عِلْمًا(?= ))';
+    const rootBlock = (extra = {}) =>
+        Object.assign(QuranSearchBlocks.create('root', 'علم'), { root: 'علم', query }, extra);
+
+    it('compiles a root part on its own and next to other parts', function () {
+        expect(QuranSearchBlocks.compile([rootBlock()]).query).toBe(query);
+        const withText = QuranSearchBlocks.compile([
+            QuranSearchBlocks.create('text', 'من'),
+            rootBlock(),
+        ]);
+        expect(withText.query).toBe('من ' + query);
+        const withExclusion = QuranSearchBlocks.compile([
+            rootBlock(),
+            Object.assign(QuranSearchBlocks.create('exclude'), { choices: [{ value: 'الله' }] }),
+        ]);
+        expect(withExclusion.query).toBe(query);
+        expect(withExclusion.exclusions.length).toBe(1);
+    });
+
+    it('asks for a root and refuses anything but whole Quran words', function () {
+        expect(QuranSearchBlocks.compile([QuranSearchBlocks.create('root')]).error).toContain('جذراً');
+        expect(QuranSearchBlocks.compile([rootBlock({ query: '' })]).error).toContain('كلمة واحدة');
+        expect(QuranSearchBlocks.compile([rootBlock({ query: '.*' })]).error).toBeDefined();
+        expect(QuranSearchBlocks.types.map((type) => type.value)).toContain('root');
+        expect(QuranSearchBlocks.preview(rootBlock())).toBe('كلمات الجذر «ع ل م»: كل كلماته');
+    });
+
+    it('searches with a root part, saves it in the link and restores it', function () {
+        const location = createLocation();
+        const vm = initState(location);
+        vm.queryBlocks = QuranSearchBlocks.normalise([rootBlock({ lemmas: ['عِلْم'] })]);
+        vm.searchButtonClicked();
+        expect(vm.builderError).toBe('');
+        expect(vm.foundAyat.length).toBeGreaterThan(0);
+        const found = vm.foundAyat.length;
+        vm.destroy();
+
+        const restored = initState(createLocation(location.read()));
+        expect(restored.savedQueryOnly).toBe(false);
+        expect(restored.queryBlocks[0]).toEqual(
+            jasmine.objectContaining({ type: 'root', root: 'علم', lemmas: ['عِلْم'], query }),
+        );
+        expect(restored.foundAyat.length).toBe(found);
+        restored.destroy();
+    });
+});
+
+describe('«كل كلمات الجذر» on a word part', function () {
+    it('widens a single word to a root part and narrows it back', function () {
+        const vm = initState(createLocation());
+        const block = vm.queryBlocks[0];
+        block.value = 'يغفر';
+        expect(vm.canUseRootWords(block)).toBe(true);
+        vm.setRootWords(block, true);
+        expect(block.type).toBe('root');
+        expect(block.value).toBe('يغفر');
+        expect(block.root).toBe('');
+        vm.setRootWords(block, false);
+        expect(block.type).toBe('text');
+        expect(block.matchMode).toBe('whole');
+        expect(block.value).toBe('يغفر');
+        block.value = 'والله غفور';
+        expect(vm.canUseRootWords(block)).toBe(false);
+        vm.destroy();
     });
 });

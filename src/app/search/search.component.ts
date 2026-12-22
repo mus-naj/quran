@@ -10,12 +10,13 @@ import { FormsModule } from '@angular/forms';
 import { SearchAssistantComponent } from '../assistant/search-assistant.component';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
+import { RootBlockComponent } from './root-block.component';
 import { createSearchState } from './search-state.mjs';
 
 @Component({
     selector: 'quran-search',
     standalone: true,
-    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent],
+    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent, RootBlockComponent],
     templateUrl: './search.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

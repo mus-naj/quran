@@ -10,7 +10,8 @@ import {
     highlightRanges,
     highlightText,
     KASRA,
-    QuranQueryBuilder,
+    // The builder's parts plus the root part; see QuranSearchBlocks.
+    QuranSearchBlocks as QuranQueryBuilder,
     QuranResults,
     QuranSearchLink,
     removeHarakatOfLastHarf,
@@ -755,8 +756,26 @@ export function createSearchState({
         vm.builderChanged();
         focusBlock(block.id);
     };
+    /** «كل كلمات الجذر»: widen a typed word to every Quran word of its root, or narrow it back. */
+    vm.canUseRootWords = function (block) {
+        return block.type === 'text' && /^\S+$/.test((block.value || '').trim());
+    };
+    vm.setRootWords = function (block, on) {
+        var word = (block.value || '').trim();
+        if (on) {
+            if (!vm.canUseRootWords(block)) return;
+            Object.assign(block, QuranQueryBuilder.create('root', word), { join: block.join });
+        } else {
+            Object.assign(block, QuranQueryBuilder.create('text', word), {
+                join: block.join,
+                matchMode: 'whole',
+            });
+        }
+        vm.builderChanged();
+        focusBlock(block.id);
+    };
     vm.changeBlockType = function (block) {
-        var value = ['text', 'context', 'between'].includes(block.type)
+        var value = ['text', 'context', 'between', 'root'].includes(block.type)
             ? block.value
             : '';
         Object.assign(block, QuranQueryBuilder.create(block.type, value), {
@@ -1017,6 +1036,9 @@ export function createSearchState({
                 gapMax: block.gapMax,
                 order: block.order,
                 scope: block.scope,
+                root: block.type === 'root' ? block.root : undefined,
+                lemmas: block.type === 'root' ? block.lemmas : undefined,
+                query: block.type === 'root' ? block.query : undefined,
                 choices: ['alternatives', 'exclude'].includes(block.type)
                     ? block.choices.map(function (choice) {
                           return { value: choice.value };
