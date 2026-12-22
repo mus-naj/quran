@@ -13,6 +13,11 @@
             autocomplete="off"
         />
     </label>
+    <label class="root-words-toggle">
+        <input type="checkbox" [checked]="true" [disabled]="!isOneWord" (change)="plainWord.emit()" />
+        <span>كل كلمات الجذر</span>
+        <small>{{ isOneWord ? 'ألغِ التحديد للبحث عن الكلمة «' + block.value.trim() + '» وحدها' : 'تطابق كل كلمات الجذر' }}</small>
+    </label>
     @if (error) {
         <p class="field-hint root-block-error" role="alert">
             {{ error }} <button type="button" (click)="loadIndex()">إعادة المحاولة</button>

@@ -1546,3 +1546,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .root-block-lemmas label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .root-block-lemmas strong { font-size: 1.1rem; font-weight: normal; }
 .root-block-lemmas small { color: #6b817b; font-size: .75rem; }
+.root-words-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0; cursor: pointer; }
+.root-words-toggle span { font-weight: bold; color: #125d4e; }
+.root-words-toggle small { flex-basis: 100%; color: #526963; font-size: .8rem; }
+.root-words-toggle input:disabled + span { color: #8a9a95; }

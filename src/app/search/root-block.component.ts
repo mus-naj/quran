@@ -84,6 +84,8 @@ export class RootBlockComponent implements OnInit {
 
     @Input({ required: true }) block!: RootBlock;
     @Output() readonly changed = new EventEmitter<void>();
+    /** «كل كلمات الجذر» unticked: back to matching the typed word only. */
+    @Output() readonly plainWord = new EventEmitter<void>();
 
     private index?: RootIndex;
     private model?: unknown;
@@ -151,6 +153,10 @@ export class RootBlockComponent implements OnInit {
 
     isChosen(vowelling: Vowelling): boolean {
         return this.selected?.rootId === vowelling.rootId && this.checked.size === 1 && this.checked.has(vowelling.lemma);
+    }
+
+    get isOneWord(): boolean {
+        return /^\S+$/.test((this.block.value || '').trim());
     }
 
     get checkedCount(): number {

@@ -756,6 +756,24 @@ export function createSearchState({
         vm.builderChanged();
         focusBlock(block.id);
     };
+    /** «كل كلمات الجذر»: widen a typed word to every Quran word of its root, or narrow it back. */
+    vm.canUseRootWords = function (block) {
+        return block.type === 'text' && /^\S+$/.test((block.value || '').trim());
+    };
+    vm.setRootWords = function (block, on) {
+        var word = (block.value || '').trim();
+        if (on) {
+            if (!vm.canUseRootWords(block)) return;
+            Object.assign(block, QuranQueryBuilder.create('root', word), { join: block.join });
+        } else {
+            Object.assign(block, QuranQueryBuilder.create('text', word), {
+                join: block.join,
+                matchMode: 'whole',
+            });
+        }
+        vm.builderChanged();
+        focusBlock(block.id);
+    };
     vm.changeBlockType = function (block) {
         var value = ['text', 'context', 'between', 'root'].includes(block.type)
             ? block.value

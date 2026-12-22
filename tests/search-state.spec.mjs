@@ -1040,3 +1040,23 @@ describe('Root part of the search builder', function () {
         restored.destroy();
     });
 });
+
+describe('«كل كلمات الجذر» on a word part', function () {
+    it('widens a single word to a root part and narrows it back', function () {
+        const vm = initState(createLocation());
+        const block = vm.queryBlocks[0];
+        block.value = 'يغفر';
+        expect(vm.canUseRootWords(block)).toBe(true);
+        vm.setRootWords(block, true);
+        expect(block.type).toBe('root');
+        expect(block.value).toBe('يغفر');
+        expect(block.root).toBe('');
+        vm.setRootWords(block, false);
+        expect(block.type).toBe('text');
+        expect(block.matchMode).toBe('whole');
+        expect(block.value).toBe('يغفر');
+        block.value = 'والله غفور';
+        expect(vm.canUseRootWords(block)).toBe(false);
+        vm.destroy();
+    });
+});
