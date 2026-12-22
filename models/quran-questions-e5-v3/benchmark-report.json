@@ -1,0 +1,51 @@
+{
+  "windows": [
+    0,
+    1,
+    3
+  ],
+  "tafsirWeight": 0.6,
+  "tafsirSources": [
+    "Tafsir al-Muyassar",
+    "al-Mukhtasar fi Tafsir al-Quran"
+  ],
+  "quranAyat": 6236,
+  "hitAt12": {
+    "site": {
+      "e5": {
+        "dev": 108,
+        "test": 91,
+        "all": 199
+      },
+      "comb": {
+        "dev": 111,
+        "test": 88,
+        "all": 199
+      },
+      "lex": {
+        "dev": 85,
+        "test": 68,
+        "all": 153
+      },
+      "comb_mrr": 0.6587
+    },
+    "ayatec": {
+      "e5": {
+        "dev": 0,
+        "test": 164,
+        "all": 164
+      },
+      "comb": {
+        "dev": 0,
+        "test": 169,
+        "all": 169
+      },
+      "lex": {
+        "dev": 0,
+        "test": 117,
+        "all": 117
+      },
+      "comb_mrr": 0.4847
+    }
+  }
+}

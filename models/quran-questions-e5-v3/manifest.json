@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "count": 6236,
+  "dimensions": 384,
+  "worker": "worker.js",
+  "quranSourceSha256": "5102aafecedd7d992065bb21e4591a561ff83c240b4b554e27d925736d66e56d",
+  "totalBytes": 58609290,
+  "runtimeBytes": 22511337,
+  "modelRevision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+  "files": {
+    "LICENSE-MIT.txt": {
+      "bytes": 1083,
+      "sha256": "b5cb7ff7859e7d282d98fc43ab081b0dda5dc659dc3385cf65740c759a7e6a6c"
+    },
+    "MODEL-NOTICE.md": {
+      "bytes": 1267,
+      "sha256": "883bad8fab9659628a5ce38fd1e5749b173e3a308326a2c827df106a04939d91"
+    },
+    "benchmark-report.json": {
+      "bytes": 784,
+      "sha256": "5e96fed9c429539a1ffd2a89014b735386571e70c8b0149364dafba2b02aae9b"
+    },
+    "config.json": {
+      "bytes": 605,
+      "sha256": "e21ff3c2b53f9fb7f4e23fa1034bfbcb7c2cfbcc932007125e4e81a290b5a958"
+    },
+    "onnx/model_quantized.onnx": {
+      "bytes": 28487092,
+      "sha256": "640beac75b583ab41b870fdf985fffd619a2686f29ad4c74b3720a3aedad47d8"
+    },
+    "refs.json": {
+      "bytes": 54850,
+      "sha256": "09b1506af755c2dc82f4a824f7d4124ae84abb36469599d22e825fdbae258150"
+    },
+    "special_tokens_map.json": {
+      "bytes": 167,
+      "sha256": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+    },
+    "tafsir-terms.json": {
+      "bytes": 1849985,
+      "sha256": "77041bcd102b575617fbf91485460ebbf3586809ff9b231676d7c44ca0027c55"
+    },
+    "tokenizer.json": {
+      "bytes": 905080,
+      "sha256": "649a2216762313778a557d56c7885d5c2b034b3bcfa3eeb5dd8f0b529652c024"
+    },
+    "tokenizer_config.json": {
+      "bytes": 443,
+      "sha256": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+    },
+    "vectors.i16": {
+      "bytes": 4789248,
+      "sha256": "b31eebadb9a871c90bbef247fe7c0d57c2fce11915964addf092c98ae43dfcfd"
+    },
+    "worker.js": {
+      "bytes": 7349,
+      "sha256": "61ecf5a8650b71ba3d45080a4cd961a501dc69031582a0152632851512c73e15"
+    }
+  }
+}
