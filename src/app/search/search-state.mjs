@@ -114,7 +114,6 @@ export function createSearchState({
         resultsHaveCaptures: false,
         isSearchDone: false,
         hasInputError: false,
-        rootSearch: null,
         showAllWords: false,
         showOnlySelectedResults: false,
         isLoading: false,
@@ -865,11 +864,6 @@ export function createSearchState({
 
         if (restoreQuery) {
             vm.userSearchQuery = typeof params.s === 'string' ? params.s : '';
-            // A root search keeps its root and typed word in the link, so the root panel can show them again.
-            vm.rootSearch =
-                vm.userSearchQuery && typeof params.root === 'string' && params.root
-                    ? { root: params.root, word: typeof params.w === 'string' ? params.w : '' }
-                    : null;
             vm.reference = {
                 ayah: Number(params.ayah) || null,
                 surah: Number(params.surah) || null,
@@ -902,13 +896,6 @@ export function createSearchState({
     vm.startNewQuery = function () {
         vm.restoreLocation({}, true);
         location.write({}, { fragment: '' });
-    };
-
-    /** Search for every selected form of a root (whole words, exact vowelling). */
-    vm.runRootSearch = function (query, root, word) {
-        const params = { s: query, root: root, w: word || undefined };
-        vm.restoreLocation({ q: QuranSearchLink.encode(params) }, true);
-        if (!vm.hasInputError) saveParameters(params, { fragment: 'main-container' });
     };
 
     vm.useExample = function (query) {

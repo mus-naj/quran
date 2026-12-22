@@ -55,7 +55,5 @@ describe('QuranRoots', function () {
         expect(ayat.map(function (a) { return a.index; })).toEqual([10, 11, 12]);
         expect(ayat[0].parts.filter(function (p) { return p.mark; }).length).toBe(1);
         expect(decodeURIComponent(QuranRoots.searchLink(forms))).toBe('#!/search?s=(?:(?<= )عِلْمٍ(?= )|(?<= )عِلْمٌ(?= ))');
-        expect(decodeURIComponent(QuranRoots.searchLink(forms, 'علم', 'العلم'))).toBe(
-            '#!/search?s=(?:(?<= )عِلْمٍ(?= )|(?<= )عِلْمٌ(?= ))&root=علم&w=العلم');
     });
 });
