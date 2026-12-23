@@ -81,10 +81,12 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
         assert.equal(await page.locator('.roots-vowellings button').count(), 3);
         const whole = await page.locator('.roots-summary p').innerText();
         await page.locator('.roots-vowellings button').nth(1).click();
-        assert.equal(await page.locator('.roots-vowellings button[aria-pressed=true]').count(), 1);
+        // Angular redraws shortly after the click, so wait for the new state before reading it.
+        await page.locator('.roots-vowellings button[aria-pressed=true]').waitFor();
+        assert.equal(await page.locator('.roots-vowellings button').nth(1).getAttribute('aria-pressed'), 'true');
         assert.notEqual(await page.locator('.roots-summary p').innerText(), whole);
         await page.getByRole('button', { name: 'تحديد كل الصيغ' }).click();
-        assert.equal(await page.locator('.roots-summary p').innerText(), whole);
+        await page.locator('.roots-summary p').getByText(whole, { exact: true }).waitFor();
         const first = page.locator('.roots-forms input').first();
         await first.uncheck();
         await page.locator('.roots-lemma').first().locator('header input:not(:checked)').waitFor();
