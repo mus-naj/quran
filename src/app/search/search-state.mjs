@@ -760,8 +760,12 @@ export function createSearchState({
     vm.canUseRootWords = function (block) {
         return block.type === 'text' && /^\S+$/.test((block.value || '').trim());
     };
+    vm.hasSeveralWords = function (block) {
+        return (block.value || '').trim().split(/\s+/).length > 1;
+    };
     vm.setRootWords = function (block, on) {
         var word = (block.value || '').trim();
+        delete block.rootWords;
         if (on) {
             if (!vm.canUseRootWords(block)) return;
             Object.assign(block, QuranQueryBuilder.create('root', word), { join: block.join });
@@ -778,9 +782,15 @@ export function createSearchState({
         var value = ['text', 'context', 'between', 'root'].includes(block.type)
             ? block.value
             : '';
+        // Widened words of the kept text stay widened where the new part has the same field.
+        var rootWords = (block.rootWords || []).filter(function (entry) {
+            return value && entry.field === 'value';
+        });
+        delete block.rootWords;
         Object.assign(block, QuranQueryBuilder.create(block.type, value), {
             join: block.join,
         });
+        if (rootWords.length && block.type !== 'root') block.rootWords = rootWords;
         vm.builderChanged();
     };
     vm.addChoice = function (block) {
@@ -789,7 +799,22 @@ export function createSearchState({
     };
     vm.removeChoice = function (block, index) {
         var minimum = block.type === 'exclude' ? 1 : 2;
-        if (block.choices.length > minimum) block.choices.splice(index, 1);
+        if (block.choices.length > minimum) {
+            block.choices.splice(index, 1);
+            // Later choices move up one place, and so do their widened words.
+            if (Array.isArray(block.rootWords)) {
+                block.rootWords = block.rootWords
+                    .filter(function (entry) {
+                        return entry.field !== 'choice:' + index;
+                    })
+                    .map(function (entry) {
+                        var choice = /^choice:(\d+)$/.exec(entry.field);
+                        return choice && Number(choice[1]) > index
+                            ? Object.assign({}, entry, { field: 'choice:' + (Number(choice[1]) - 1) })
+                            : entry;
+                    });
+            }
+        }
         vm.builderChanged();
     };
     vm.wordMatchChanged = function () {
@@ -1039,6 +1064,12 @@ export function createSearchState({
                 root: block.type === 'root' ? block.root : undefined,
                 lemmas: block.type === 'root' ? block.lemmas : undefined,
                 query: block.type === 'root' ? block.query : undefined,
+                rootWords:
+                    block.type !== 'root' && Array.isArray(block.rootWords) && block.rootWords.length
+                        ? block.rootWords.map(function (entry) {
+                              return Object.assign({}, entry);
+                          })
+                        : undefined,
                 choices: ['alternatives', 'exclude'].includes(block.type)
                     ? block.choices.map(function (choice) {
                           return { value: choice.value };

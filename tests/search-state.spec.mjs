@@ -1136,3 +1136,78 @@ describe('«متجاورتان أو بينهما كلمة أو أكثر» betwee
         expect(QuranSearchBlocks.normalise(old)[0].gapMode).toBe('atLeastOne');
     });
 });
+
+describe('«كل كلمات الجذر» on words inside other parts', function () {
+    const forms = '(?:(?<= )غَفُورٌ(?= )|(?<= )يَغْفِرُ(?= ))';
+    const entry = (field, word, text) => ({ field, word, text, root: 'غفر', query: forms });
+
+    it('widens one word of a phrase and keeps the rest', function () {
+        const block = Object.assign(QuranSearchBlocks.create('text', 'والله يغفر'), { rootWords: [entry('value', 1, 'يغفر')] });
+        const result = QuranSearchBlocks.compile([block]);
+        expect(result.query).toBe('والله ' + forms);
+        expect(QuranSearchBlocks.preview(block)).toContain('«يغفر» (غ ف ر)');
+    });
+
+    it('ignores an entry once its word is no longer typed there, and on a one-word part', function () {
+        const block = Object.assign(QuranSearchBlocks.create('text', 'والله يرحم'), { rootWords: [entry('value', 1, 'يغفر')] });
+        expect(QuranSearchBlocks.compile([block]).query).toBe('والله يرحم');
+        block.value = 'يغفر';
+        block.rootWords = [entry('value', 0, 'يغفر')];
+        expect(QuranSearchBlocks.compile([block]).query).toBe('يغفر');
+    });
+
+    it('widens words of choices, exclusions, both phrases of a distance part, and a context phrase', function () {
+        const choices = Object.assign(QuranSearchBlocks.create('alternatives'), {
+            choices: [{ value: 'رحيم' }, { value: 'يغفر' }],
+            rootWords: [entry('choice:1', 0, 'يغفر')],
+        });
+        expect(QuranSearchBlocks.compile([choices]).query).toContain(forms);
+        const exclude = Object.assign(QuranSearchBlocks.create('exclude'), {
+            choices: [{ value: 'يغفر' }],
+            rootWords: [entry('choice:0', 0, 'يغفر')],
+        });
+        const withExclusion = QuranSearchBlocks.compile([QuranSearchBlocks.create('text', 'الله'), exclude]);
+        expect(withExclusion.exclusions[0].query).toContain(forms);
+        const between = Object.assign(QuranSearchBlocks.create('between', 'يغفر'), {
+            endValue: 'يغفر',
+            gapMode: 'adjacent',
+            rootWords: [entry('value', 0, 'يغفر'), entry('endValue', 0, 'يغفر')],
+        });
+        expect(QuranSearchBlocks.compile([between]).query).toBe(forms + ' ' + forms);
+        const anyGap = Object.assign(QuranSearchBlocks.create('between', 'الله'), {
+            endValue: 'يغفر',
+            rootWords: [entry('endValue', 0, 'يغفر')],
+        });
+        expect(QuranSearchBlocks.compile([anyGap]).query).toBe('الله (?:. ){0,200}?' + forms);
+        const context = Object.assign(QuranSearchBlocks.create('context', 'يغفر'), { rootWords: [entry('value', 0, 'يغفر')] });
+        expect(QuranSearchBlocks.compile([context]).query).toContain(forms);
+    });
+
+    it('keeps widened words in saved blocks and drops broken ones', function () {
+        const [kept] = QuranSearchBlocks.normalise([{ type: 'text', value: 'والله يغفر', rootWords: [entry('value', 1, 'يغفر'), { field: 'value' }] }]);
+        expect(kept.rootWords).toEqual([entry('value', 1, 'يغفر')]);
+        const [none] = QuranSearchBlocks.normalise([{ type: 'text', value: 'x', rootWords: 'bad' }]);
+        expect('rootWords' in none).toBe(false);
+    });
+
+    it('moves widened words with their choice when an earlier choice is removed', function () {
+        const vm = initState(createLocation());
+        const block = vm.queryBlocks[0];
+        block.type = 'alternatives';
+        vm.changeBlockType(block);
+        block.choices = [{ value: 'رحيم' }, { value: 'عليم' }, { value: 'يغفر' }];
+        block.rootWords = [entry('choice:2', 0, 'يغفر')];
+        vm.removeChoice(block, 0);
+        expect(block.rootWords).toEqual([entry('choice:1', 0, 'يغفر')]);
+        vm.destroy();
+    });
+});
+
+describe('Links with widened words', function () {
+    it('keep the widened words in the shared link', function () {
+        const forms = '(?:(?<= )غَفُورٌ(?= )|(?<= )يَغْفِرُ(?= ))';
+        const blocks = [Object.assign(QuranSearchBlocks.create('text', 'الله غفور'), { rootWords: [{ field: 'value', word: 1, text: 'غفور', root: 'غفر', query: forms }] })];
+        const compact = QuranSearchLink.compact({ s: QuranSearchBlocks.compile(blocks).query, qb: JSON.stringify(blocks) });
+        expect(JSON.parse(compact.qb)[0].rootWords[0].root).toBe('غفر');
+    });
+});

@@ -214,6 +214,14 @@
                                                 autocomplete="off"
                                             />
                                         </label>
+                                        @if (vm.hasSeveralWords(block)) {
+                                            <quran-root-words
+                                                [block]="block"
+                                                [field]="'value'"
+                                                [text]="block.value"
+                                                (changed)="vm.builderChanged()"
+                                            ></quran-root-words>
+                                        } @else {
                                         <label class="root-words-toggle">
                                             <input
                                                 type="checkbox"
@@ -228,6 +236,7 @@
                                                     : 'لكلمة واحدة: تشمل كل كلمات جذرها في القرآن'
                                             }}</small>
                                         </label>
+                                        }
                                         <label class="block-field text-match-field">
                                             <span>مطابقة هذا الجزء</span>
                                             <select
@@ -295,6 +304,12 @@
                                                         placeholder="اكتب كلمة أو عبارة"
                                                         autocomplete="off"
                                                 /></label>
+                                                <quran-root-words
+                                                    [block]="block"
+                                                    [field]="'choice:' + $index"
+                                                    [text]="choice.value"
+                                                    (changed)="vm.builderChanged()"
+                                                ></quran-root-words>
                                                 <button
                                                     type="button"
                                                     (click)="vm.removeChoice(block, $index)"
@@ -572,6 +587,12 @@
                                                 autocomplete="off"
                                             />
                                         </label>
+                                        <quran-root-words
+                                            [block]="block"
+                                            [field]="'value'"
+                                            [text]="block.value"
+                                            (changed)="vm.builderChanged()"
+                                        ></quran-root-words>
                                         <div class="block-control-grid">
                                             <label class="block-field">
                                                 <span>الكلمات التي تريد اكتشافها</span>
@@ -621,6 +642,12 @@
                                                 placeholder="مثلاً: إنما"
                                                 autocomplete="off"
                                         /></label>
+                                        <quran-root-words
+                                            [block]="block"
+                                            [field]="'value'"
+                                            [text]="block.value"
+                                            (changed)="vm.builderChanged()"
+                                        ></quran-root-words>
                                         <div class="block-control-grid">
                                             <label class="block-field"
                                                 ><span>الكلمات بين العبارتين</span
@@ -713,6 +740,12 @@
                                                 placeholder="مثلاً: هو"
                                                 autocomplete="off"
                                         /></label>
+                                        <quran-root-words
+                                            [block]="block"
+                                            [field]="'endValue'"
+                                            [text]="block.endValue"
+                                            (changed)="vm.builderChanged()"
+                                        ></quran-root-words>
                                     </div>
                                 }
                                 @if (block.type === 'capture') {

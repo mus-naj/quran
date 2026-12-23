@@ -11,12 +11,13 @@ import { SearchAssistantComponent } from '../assistant/search-assistant.componen
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
 import { RootBlockComponent } from './root-block.component';
+import { RootWordsComponent } from './root-words.component';
 import { createSearchState } from './search-state.mjs';
 
 @Component({
     selector: 'quran-search',
     standalone: true,
-    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent, RootBlockComponent],
+    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent, RootBlockComponent, RootWordsComponent],
     templateUrl: './search.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
