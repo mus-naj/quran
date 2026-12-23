@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { toLatin } from '../core/numerals.mjs';
-import { QuranQueryBuilder } from '../core/quran-engine.mjs';
+// The builder's parts plus root words; see QuranSearchBlocks.
+import { QuranSearchBlocks as QuranQueryBuilder } from '../core/quran-engine.mjs';
+import { QuranRoots } from '../core/quran-roots.mjs';
+import { releaseVersion } from '../core/release';
+import { askForRoots, canChooseRoots, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
 import {
     type PlannerManifest,
     type PlannerSuggestion,
@@ -19,11 +23,34 @@ type AssistantStatus =
     | 'suggestion'
     | 'clarify';
 
+interface ChosenRoot {
+    text: string;
+    root: string;
+    letters: string;
+    reason: 'asked' | 'absent';
+    guessed: boolean;
+}
+
+interface RootChoice {
+    proposal: PlannerSuggestion;
+    chosen: ChosenRoot[];
+    missing: string[];
+    unsupported: boolean;
+}
+
+type RequestReading = ReturnType<typeof readRequest>;
+
 interface AssistantState {
     text: string;
     status: AssistantStatus;
     message: string;
     proposal: PlannerSuggestion | null;
+    /** The same proposal with every word as typed. */
+    literalProposal: PlannerSuggestion | null;
+    /** The words that the shown proposal widens to their roots. */
+    chosenRoots: ChosenRoot[];
+    canChooseRoots: boolean;
+    choosingRoots: boolean;
     consent: boolean;
     info: PlannerManifest | null;
     percent: number | null;
@@ -44,12 +71,17 @@ export class SearchAssistantComponent {
     private registryAbort: AbortController | null = null;
     // Discard late responses from cancelled downloads or superseded requests.
     private generation = 0;
+    private reading: RequestReading | null = null;
 
     readonly state = signal<AssistantState>({
         text: '',
         status: 'idle',
         message: '',
         proposal: null,
+        literalProposal: null,
+        chosenRoots: [],
+        canChooseRoots: false,
+        choosingRoots: false,
         consent: false,
         info: null,
         percent: null,
@@ -60,6 +92,11 @@ export class SearchAssistantComponent {
         'ابحث عن كلمة «رحمة» كاملة',
         'ابحث عن نص «الله»',
     ]);
+    readonly rootExamples = [
+        'ابحث عن كلمات من جذر «رحم»',
+        'اجمع ٢ كلمات بعد «صبر» ومشتقاتها',
+        'أريد أحد الجذرين «علم» أو «عمل»',
+    ];
     readonly preview = QuranQueryBuilder.preview;
 
     constructor() {
@@ -168,7 +205,7 @@ export class SearchAssistantComponent {
 
     changeText(text: string): void {
         this.generation++;
-        this.patch({ text, proposal: null, status: 'ready', message: '' });
+        this.patch({ text, proposal: null, choosingRoots: false, status: 'ready', message: '' });
     }
 
     async askAssistant(event: SubmitEvent): Promise<void> {
@@ -176,9 +213,19 @@ export class SearchAssistantComponent {
         const { text, status } = this.state();
         if (!this.planner || !text.trim() || text.length > 640 || status === 'thinking') return;
         const current = ++this.generation;
-        this.patch({ status: 'thinking', proposal: null, message: 'جار فهم الطلب…' });
+        this.patch({ status: 'thinking', proposal: null, choosingRoots: false, message: 'جار فهم الطلب…' });
         try {
-            const proposal = await this.planner.propose(toLatin(text));
+            const reading = (this.reading = readRequest(toLatin(text)));
+            if (reading.unclear) {
+                this.patch({
+                    status: 'clarify',
+                    message: 'لم يتضح أي كلمة تريد جذرها. جرّب مثلاً: ابحث عن كلمات من جذر «رحم».',
+                });
+                return;
+            }
+            const proposal: Awaited<ReturnType<QuranPlanner['propose']>> = reading.simple
+                ? (simpleProposal(reading) as PlannerSuggestion)
+                : await this.planner.propose(reading.text);
             if (!this.isCurrent(current)) return;
             if (
                 proposal.status !== 'suggestion' ||
@@ -192,9 +239,19 @@ export class SearchAssistantComponent {
                 });
                 return;
             }
+            const choice = await this.chooseRoots(proposal, reading);
+            if (!this.isCurrent(current)) return;
+            const problem = this.rootProblem(choice);
+            if (problem) {
+                this.patch({ status: 'clarify', message: problem });
+                return;
+            }
             this.patch({
                 status: 'suggestion',
-                proposal,
+                proposal: choice && choice !== 'unavailable' ? choice.proposal : proposal,
+                literalProposal: proposal,
+                chosenRoots: choice && choice !== 'unavailable' ? choice.chosen : [],
+                canChooseRoots: canChooseRoots(proposal),
                 message: 'راجع الأجزاء المقترحة ثم أضفها إلى محرر البحث.',
             });
         } catch {
@@ -205,6 +262,27 @@ export class SearchAssistantComponent {
                 message: 'تعذر إكمال الطلب. أعد تشغيل المساعد أو أكمل بالأجزاء اليدوية.',
             });
         }
+    }
+
+    /** Switch the shown proposal between the words as typed and all the words of their roots. */
+    async toggleRoots(): Promise<void> {
+        const { literalProposal, chosenRoots, choosingRoots } = this.state();
+        if (!literalProposal || !this.reading || choosingRoots) return;
+        if (chosenRoots.length) {
+            this.patch({ proposal: literalProposal, chosenRoots: [], message: 'أصبح البحث عن النص كما كتبته.' });
+            return;
+        }
+        const current = this.generation;
+        this.patch({ choosingRoots: true });
+        const choice = await this.chooseRoots(literalProposal, askForRoots(this.reading, literalProposal) as RequestReading);
+        if (!this.isCurrent(current)) return;
+        const problem = this.rootProblem(choice);
+        this.patch({
+            choosingRoots: false,
+            ...(problem || !choice || choice === 'unavailable'
+                ? { message: problem || 'لم أجد جذراً لهذه الكلمات.' }
+                : { proposal: choice.proposal, chosenRoots: choice.chosen, message: 'أصبح البحث يشمل كل كلمات الجذر.' }),
+        });
     }
 
     applyAssistant(): void {
@@ -219,6 +297,36 @@ export class SearchAssistantComponent {
             proposal: null,
             message: 'أُضيفت الأجزاء إلى المحرر. عدّلها إن أردت ثم اضغط «بحث».',
         });
+    }
+
+    /** Words that need their roots; null leaves the proposal as typed. */
+    private async chooseRoots(
+        proposal: PlannerSuggestion,
+        reading: RequestReading,
+    ): Promise<RootChoice | 'unavailable' | null> {
+        try {
+            const index = await QuranRoots.loadIndex(async (url: string) => {
+                const response = await fetch(url + '?v=' + encodeURIComponent(releaseVersion));
+                if (!response.ok) throw new Error('Root index is unavailable');
+                return response.json();
+            });
+            const choice = (await chooseRoots(proposal, reading, {
+                index,
+                model: () => QuranRoots.loadModel(releaseVersion),
+            })) as RootChoice | null;
+            return choice && !QuranQueryBuilder.compile(choice.proposal.blocks).error ? choice : null;
+        } catch {
+            // The suggestion still works as typed unless the user asked for roots.
+            return reading.roots.includes(true) ? 'unavailable' : null;
+        }
+    }
+
+    private rootProblem(choice: RootChoice | 'unavailable' | null): string {
+        if (choice === 'unavailable') return 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
+        if (choice?.missing.length) return 'لم أجد جذراً للكلمة «' + choice.missing[0] + '».';
+        if (choice?.unsupported)
+            return 'لا يمكن البحث بالجذر في أجزاء الحروف أو بدايات الكلمات ونهاياتها. اطلب الجذر مع كلمة كاملة.';
+        return '';
     }
 
     private patch(delta: Partial<AssistantState>): void {

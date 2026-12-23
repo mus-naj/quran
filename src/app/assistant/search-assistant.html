@@ -29,10 +29,16 @@
             <form (submit)="askAssistant($event)" novalidate>
                 <label for="assistant-request">ما البحث الذي تريده؟</label>
                 <textarea #request id="assistant-request" [value]="assistant.text" (input)="changeText(request.value)" maxlength="640" rows="3" aria-describedby="assistant-instructions" placeholder="اجمع ٣ كلمات بعد «ولكن»"></textarea>
-                <p id="assistant-instructions" class="field-hint">ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. يشمل هذا الإصدار أنواع الأجزاء الاثني عشر، من الحروف والحركات إلى فاصل الآية. يمكنك إضافة «في بداية الآية فقط» أو «في نهاية الآية فقط» أو «جمع النتائج دون الحركة الأخيرة» خارج النص المقتبس. إذا لم يفهم الطلب، عدّله أو استخدم المحرر اليدوي؛ لا يقدم المساعد تفسيراً أو بحثاً بالمعنى.</p>
+                <p id="assistant-instructions" class="field-hint">ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. يشمل هذا الإصدار أنواع الأجزاء الاثني عشر، من الحروف والحركات إلى فاصل الآية. يمكنك إضافة «في بداية الآية فقط» أو «في نهاية الآية فقط» أو «جمع النتائج دون الحركة الأخيرة» خارج النص المقتبس. ولتشمل كل كلمات الجذر، اكتب «من جذر» قبل الكلمة أو «ومشتقاتها» بعدها. وإذا لم ترد الكلمة في القرآن كما كتبتها، فقد يقترح المساعد جذرها. إذا لم يفهم الطلب، عدّله أو استخدم المحرر اليدوي؛ لا يقدم المساعد تفسيراً أو بحثاً بالمعنى.</p>
                 <div class="assistant-examples">
                     <span>جرّب:</span>
                     @for (example of examples().slice(0, 3); track $index) {
+                        <button type="button" (click)="changeText(example)">{{example}}</button>
+                    }
+                </div>
+                <div class="assistant-examples assistant-root-examples">
+                    <span>بالجذر:</span>
+                    @for (example of rootExamples; track $index) {
                         <button type="button" (click)="changeText(example)">{{example}}</button>
                     }
                 </div>
@@ -76,6 +82,25 @@
                         <li>{{preview(block)}}</li>
                     }
                 </ol>
+                @if (assistant.chosenRoots.length) {
+                    <ul class="assistant-roots">
+                        @for (choice of assistant.chosenRoots; track $index) {
+                            <li>
+                                @if (choice.reason === 'absent') {
+                                    لم يرد النص في القرآن كما كتبته، فاخترت كل كلمات جذر «{{choice.text}}» ({{choice.letters}}).
+                                } @else {
+                                    اخترت كل كلمات جذر «{{choice.text}}» ({{choice.letters}}).
+                                }
+                                @if (choice.guessed) {
+                                    هذا الجذر تقدير من النموذج؛ تأكد منه.
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                @if (assistant.canChooseRoots) {
+                    <button type="button" class="assistant-root-toggle" (click)="toggleRoots()" [disabled]="assistant.choosingRoots">{{assistant.chosenRoots.length ? 'ابحث عن النص كما كتبته' : 'اشمل كل كلمات الجذر'}}</button>
+                }
                 @if (proposal.reference?.surah) {
                     <p>السورة {{proposal.reference!.surah}} · الآية {{proposal.reference!.ayah}}</p>
                 }

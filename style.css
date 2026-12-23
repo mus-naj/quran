@@ -1179,6 +1179,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .assistant-proposal { border: 1px solid #b0cabc; border-radius: 12px; padding: 1rem; background: white; }
 .assistant-proposal h3 { margin-top: 0; }
 .assistant-proposal li { padding-block: .4rem; overflow-wrap: anywhere; }
+.assistant-roots { padding:.6rem .8rem; border-radius:10px; background:#e7f3eb; color:#175b4b; font-size:.9rem; list-style:none; }
 .assistant-undo { padding: .8rem; border-radius: 10px; background: #fff4d9; }
 .assistant-settings { display:flex; flex-wrap:wrap; gap:.5rem; padding:0; list-style:none; }
 .assistant-settings li { padding:.3rem .65rem; border-radius:8px; background:#e7f3eb; color:#175b4b; font-size:.85rem; }

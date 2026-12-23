@@ -294,11 +294,16 @@ var QuranRoots = (function () {
         });
     }
 
+    // Whole-word alternatives of the given words (exact vowelling), as QuranSearchBlocks expects.
+    function formsQuery(forms) {
+        var tokens = forms.map(function (f) { return '(?<= )' + f.text + '(?= )'; });
+        return tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
+    }
+
     // A link to the main search page matching any of the forms as whole words (exact vowelling).
     // With a root, the search page opens it as a «كلمات من جذر» part that the user can combine with others.
     function searchLink(forms, root, word, lemmas) {
-        var tokens = forms.map(function (f) { return '(?<= )' + f.text + '(?= )'; });
-        var query = tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
+        var query = formsQuery(forms);
         var link = '#!/search?s=' + encodeURIComponent(query);
         if (!root) return link;
         var block = {type: 'root', value: word || Array.from(root).join(' '), root: root, lemmas: lemmas || [], query: query};
@@ -326,7 +331,7 @@ var QuranRoots = (function () {
     }
 
     return {normalizeWord: normalizeWord, modelText: modelText, compatible: compatible, siteTokens: siteTokens, RootModel: RootModel, RootIndex: RootIndex,
-        ayatFor: ayatFor, searchLink: searchLink, loadIndex: loadIndex, loadModel: loadModel};
+        ayatFor: ayatFor, formsQuery: formsQuery, searchLink: searchLink, loadIndex: loadIndex, loadModel: loadModel};
 })();
 
 export { QuranRoots };
