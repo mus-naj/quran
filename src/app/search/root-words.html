@@ -1,0 +1,43 @@
+@if (words.length) {
+    <div class="root-words" role="group" aria-label="كل كلمات الجذر">
+        <span class="root-words-label">كل كلمات الجذر:</span>
+        @for (word of words; track $index) {
+            @let widened = entry($index);
+            <button
+                type="button"
+                class="root-word-chip"
+                [class.on]="widened"
+                [attr.aria-pressed]="!!widened"
+                [disabled]="busy >= 0"
+                [title]="widened ? 'تطابق كل كلمات الجذر ' + letters(widened.root) + '. اضغط للبحث عن «' + word + '» وحدها' : 'اضغط لتشمل كل كلمات جذر «' + word + '»'"
+                (click)="toggle($index)"
+            >
+                {{ word }}
+                @if (widened) {
+                    <small>{{ letters(widened.root) }}</small>
+                }
+                @if (busy === $index) {
+                    <small>…</small>
+                }
+            </button>
+        }
+        @for (word of words; track $index) {
+            @let widened = entry($index);
+            @if (widened && candidates(widened).length > 1) {
+                <label class="root-word-choice">
+                    <span>جذر «{{ word }}»</span>
+                    <select [value]="widened.root" (change)="chooseRoot(widened, $any($event.target).value)">
+                        @for (candidate of candidates(widened); track candidate.root) {
+                            <option [value]="candidate.root" [selected]="candidate.root === widened.root">
+                                {{ letters(candidate.root) }}
+                            </option>
+                        }
+                    </select>
+                </label>
+            }
+        }
+        @if (error) {
+            <small class="root-words-error" role="alert">{{ error }}</small>
+        }
+    </div>
+}
