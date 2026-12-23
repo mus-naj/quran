@@ -183,11 +183,18 @@ function getRegexPatternForString(text, config) {
  * js/query-builder.js stays byte-for-byte unchanged (the search assistant's model is bound to its hash),
  * so a root part compiles here: the root panel stores the whole-word alternatives of the chosen words
  * in block.query, and compile() puts them where a placeholder word stands.
+ * The «متجاورتان أو بينهما كلمة أو أكثر» distance (gapMode 'any') compiles here the same way.
  */
 var QuranSearchBlocks = (function () {
     var rootType = {value: 'root', label: 'كلمات من جذر', hint: 'اكتب جذراً مثل «ر ح م» أو أي كلمة، فتطابق كل كلمات هذا الجذر في القرآن كلماتٍ كاملة. يمكنك اختيار ما تريد من كلماته.'};
     var types = QuranQueryBuilder.types.slice();
     types.splice(types.findIndex(function (type) { return type.value === 'alternatives'; }) + 1, 0, rootType);
+    // New «المسافة بين عبارتين» parts start with this distance. normalise() keeps the older default,
+    // because saved links leave out 'atLeastOne'.
+    var anyGap = {value: 'any', label: 'متجاورتان أو بينهما كلمة أو أكثر'};
+    var gapModes = [anyGap].concat(QuranQueryBuilder.gapModes);
+    // No ayah has this many words. The lazy count stops at the nearest second phrase, like «كلمة واحدة أو أكثر».
+    var anyGapQuery = ' (?:. ){0,200}?', widestRange = {gapMode: 'range', gapMin: 0, gapMax: 50}, widestRangeQuery = ' (?:. ){0,50}';
     // Whole-word alternatives of fully vowelled Quran words, exactly as the root panel writes them.
     var rootWord = '\\(\\?<= \\)[\\u0621-\\u063A\\u0641-\\u065F\\u0670\\u0671\\u06D6-\\u06ED ]+\\(\\?= \\)';
     var rootQueryPattern = new RegExp('^(?:' + rootWord + '|\\(\\?:' + rootWord + '(?:\\|' + rootWord + ')*\\))$');
@@ -204,6 +211,7 @@ var QuranSearchBlocks = (function () {
     }
     function create(type, value) {
         var block = QuranQueryBuilder.create(type, value);
+        if (type === 'between') block.gapMode = anyGap.value;
         return type === 'root' ? rootFields(Object.assign(block, {matchMode: 'whole'})) : block;
     }
     function normalise(blocks) {
@@ -214,29 +222,51 @@ var QuranSearchBlocks = (function () {
     function asText(block, index) {
         return Object.assign({}, block, {type: 'text', value: placeholder(index), matchMode: 'whole'});
     }
+    function hasAnyGap(block) {
+        return Boolean(block) && block.type === 'between' && block.gapMode === anyGap.value;
+    }
     function compile(blocks) {
         if (!Array.isArray(blocks)) return QuranQueryBuilder.compile(blocks);
-        var roots = [];
+        var parts = [];
         for (var i = 0; i < blocks.length; i++) {
             var block = blocks[i];
+            if (hasAnyGap(block)) {
+                parts.push(block);
+                continue;
+            }
             if (!block || block.type !== 'root') continue;
             if (!block.root || !block.value || !String(block.value).trim()) return {error: 'اكتب جذراً أو كلمة في الجزء ' + (i + 1) + '، أو احذف هذا الجزء.'};
             if (!rootQueryPattern.test(block.query || '')) return {error: 'اختر كلمة واحدة على الأقل من كلمات الجذر في الجزء ' + (i + 1) + '.'};
-            roots.push({index: roots.length, block: block});
+            parts.push(block);
         }
-        if (!roots.length) return QuranQueryBuilder.compile(blocks);
-        var count = 0;
+        if (!parts.length) return QuranQueryBuilder.compile(blocks);
+        // Check the phrases first, so that an error names the right part.
+        var checked = QuranQueryBuilder.compile(blocks.map(function (block) {
+            if (hasAnyGap(block)) return Object.assign({}, block, widestRange);
+            return block && block.type === 'root' ? asText(block, 0) : block;
+        }));
+        if (checked.error) return checked;
         var compiled = QuranQueryBuilder.compile(blocks.map(function (block) {
-            return block && block.type === 'root' ? asText(block, count++) : block;
+            var index = parts.indexOf(block);
+            return index === -1 ? block : asText(block, index);
         }));
         if (compiled.error) return compiled;
         var query = compiled.query;
-        roots.forEach(function (root) {
-            query = query.split('(?<= )' + placeholder(root.index) + '(?= )').join(root.block.query);
+        parts.forEach(function (part, index) {
+            var partQuery = part.type === 'root' ? part.query
+                : QuranQueryBuilder.compile([Object.assign({}, part, widestRange)]).query.split(widestRangeQuery).join(anyGapQuery);
+            query = query.split('(?<= )' + placeholder(index) + '(?= )').join(partQuery);
         });
         return {query: query, exclusions: compiled.exclusions};
     }
+    function distanceDescription(block) {
+        return hasAnyGap(block) ? anyGap.label : QuranQueryBuilder.distanceDescription(block);
+    }
     function preview(block) {
+        if (hasAnyGap(block)) {
+            var adjacent = Object.assign({}, block, {gapMode: 'adjacent'});
+            return QuranQueryBuilder.preview(adjacent).replace('»؛ ' + QuranQueryBuilder.distanceDescription(adjacent), function () { return '»؛ ' + anyGap.label; });
+        }
         if (block.type !== 'root') return QuranQueryBuilder.preview(block);
         if (!block.root) return 'كلمات من جذر «' + (block.value || 'لم يُكتب بعد') + '»';
         return 'كلمات الجذر «' + Array.from(block.root).join(' ') + '»' +
@@ -245,7 +275,7 @@ var QuranSearchBlocks = (function () {
     function separates(left, right) {
         return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
     }
-    return Object.assign({}, QuranQueryBuilder, {types: types, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates});
+    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates});
 }());
 
 var QuranSearchLink = {
@@ -255,7 +285,8 @@ var QuranSearchLink = {
             var blocks = QuranSearchBlocks.normalise(JSON.parse(params.qb));
             if (QuranSearchBlocks.compile(blocks).query === params.s) {
                 compact.qb = JSON.stringify(blocks.map(function (block) {
-                    var defaults = QuranSearchBlocks.create(block.type), result = {type: block.type};
+                    // Leave out only what normalise() puts back when the link opens.
+                    var defaults = QuranSearchBlocks.normalise([{type: block.type}])[0], result = {type: block.type};
                     Object.keys(defaults).forEach(function (key) {
                         if (key !== 'type' && JSON.stringify(block[key]) !== JSON.stringify(defaults[key])) result[key] = block[key];
                     });

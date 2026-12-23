@@ -1,5 +1,7 @@
 import {
+    all_ayat,
     all_suwar,
+    getRegexPatternForString,
     QuranQueryBuilder,
     QuranResults,
     QuranSearchBlocks,
@@ -1058,5 +1060,79 @@ describe('«كل كلمات الجذر» on a word part', function () {
         block.value = 'والله غفور';
         expect(vm.canUseRootWords(block)).toBe(false);
         vm.destroy();
+    });
+});
+
+describe('«متجاورتان أو بينهما كلمة أو أكثر» between two phrases', function () {
+    const between = (value, endValue, extra = {}) =>
+        Object.assign(QuranSearchBlocks.create('between', value), { endValue }, extra);
+    const regex = (blocks) =>
+        getRegexPatternForString(QuranSearchBlocks.compile(blocks).query, { wordMatch: 'contains' });
+    const ayat = (blocks) => {
+        const pattern = regex(blocks);
+        return new Set(
+            all_ayat
+                .filter((ayah) => {
+                    pattern.lastIndex = 0;
+                    return pattern.test(ayah.text);
+                })
+                .map((ayah) => ayah.sura_id + ':' + ayah.verse_id),
+        );
+    };
+
+    it('is the first option and the default of a new part', function () {
+        const vm = initState(createLocation());
+        expect(vm.gapOptions[0]).toEqual({ value: 'any', label: 'متجاورتان أو بينهما كلمة أو أكثر' });
+        expect(vm.gapOptions.length).toBe(5);
+        vm.addBlock('between');
+        expect(vm.queryBlocks[0].gapMode).toBe('any');
+        expect(vm.distanceDescription(vm.queryBlocks[0])).toBe(vm.gapOptions[0].label);
+        expect(vm.blockPreview(between('قال', 'رب'))).toBe(
+            '«قال» و«رب»؛ متجاورتان أو بينهما كلمة أو أكثر، بهذا الترتيب',
+        );
+        vm.destroy();
+    });
+
+    it('finds exactly the ayat of the adjacent and the one-or-more options together', function () {
+        for (const [first, second] of [['قال', 'رب'], ['إنما', 'هو'], ['الله', 'الله'], ['السماوات', 'والأرض']]) {
+            for (const order of ['ordered', 'either']) {
+                const mode = (gapMode) => ayat([between(first, second, { gapMode, order })]);
+                const adjacent = mode('adjacent'),
+                    apart = mode('atLeastOne');
+                expect(adjacent.size).toBeGreaterThan(0);
+                expect(mode('any')).toEqual(new Set([...adjacent, ...apart]));
+            }
+        }
+    });
+
+    it('stops at the nearest second phrase and passes pause marks', function () {
+        const match = (text) => text.match(regex([between('قال', 'رب')]));
+        expect(match(' قال ۖ رب ')).not.toBeNull();
+        expect(match(' قال موسى رب يا رب ')[0].trim()).toBe('قال موسى رب');
+        expect(match(' رب قال ')).toBeNull();
+    });
+
+    it('works next to other parts and names the part with a missing phrase', function () {
+        const blocks = [QuranSearchBlocks.create('text', 'إذ'), between('قال', 'رب')];
+        const found = ayat(blocks);
+        expect(found.size).toBeGreaterThan(0);
+        expect(QuranSearchBlocks.compile([blocks[0], between('قال', '')]).error).toContain('الجزء 2');
+        expect(QuranSearchBlocks.compile([between('', 'رب')]).error).toBeTruthy();
+    });
+
+    it('keeps the option in links, and older links keep their own', function () {
+        const roundTrip = (block) => {
+            const s = QuranSearchBlocks.compile([block]).query;
+            const link = QuranSearchLink.encode({ s, qb: JSON.stringify([block]) });
+            const vm = initState(createLocation({ q: link }));
+            const state = [vm.savedQueryOnly, vm.queryBlocks[0].gapMode, vm.foundAyat.length > 0];
+            vm.destroy();
+            return state;
+        };
+        for (const gapMode of ['any', 'atLeastOne', 'adjacent'])
+            expect(roundTrip(between('قال', 'رب', { gapMode }))).toEqual([false, gapMode, true]);
+        // A link made before this option: 'atLeastOne' was the default and left out.
+        const old = [{ type: 'between', value: 'قال', endValue: 'رب' }];
+        expect(QuranSearchBlocks.normalise(old)[0].gapMode).toBe('atLeastOne');
     });
 });
