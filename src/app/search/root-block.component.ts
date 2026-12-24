@@ -67,8 +67,7 @@ export interface RootBlock {
 
 /** Whole-word alternatives of the given words (exact vowelling), as QuranSearchBlocks expects. */
 export function rootFormsQuery(forms: Form[]): string {
-    const tokens = forms.map((form) => '(?<= )' + form.text + '(?= )');
-    return tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
+    return QuranRoots.formsQuery(forms);
 }
 
 /** Editor of a «كلمات من جذر» part: the root of the typed word and which of its words to match. */

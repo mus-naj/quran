@@ -96,7 +96,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
         }
         await assertProposal(gold);
         assert.equal(
-            await page.locator(".assistant-examples button").count(),
+            await page.locator(".assistant-examples:not(.assistant-root-examples) button").count(),
             info.examples.length,
         );
         if (info.examples.length > 3)
