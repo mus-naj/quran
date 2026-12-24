@@ -216,13 +216,21 @@ function isParticle(word, index) {
     return withRoot < timesInQuran(letters) / 2;
 }
 
+/** Single letters, and «الله», whose root is never searched for. */
+const hasNoRoot = (letters) => letters.length < 2 || /^(?:[وف])?(?:ال|ل|بال|تال)له$/.test(letters);
+
+/** The root that chooseRoots() uses for one word asked for by itself, without guessing; null when there is none. */
+export function knownRoot(word, index) {
+    return hasNoRoot(QuranRoots.normalizeWord(word)) ? null : index.candidates(word).candidates[0] ?? null;
+}
+
 /** Foreign words get confident guesses too («انترنت»), so the word must also hold the root's strong letters in order. */
 function isLikelyRoot(word, candidate) {
     const strong = Array.from(QuranRoots.normalizeWord(candidate.root).replace(/[اويء]/g, ''));
     return candidate.probability >= 0.9 && new RegExp(strong.join('.*'), 'u').test(QuranRoots.normalizeWord(word));
 }
 
-function occurs(block) {
+export function occurs(block) {
     const query = QuranSearchBlocks.compile([block]).query;
     const regex = query && getRegexPatternForString(query, { wordMatch: 'contains' });
     if (!regex) return false;
@@ -271,7 +279,7 @@ export async function chooseRoots(proposal, reading, tools) {
 
     async function rootOf(word, wholeText) {
         const letters = QuranRoots.normalizeWord(word);
-        if (letters.length < 2 || /^(?:[وف])?(?:ال|ل|بال|تال)له$/.test(letters)) return null;
+        if (hasNoRoot(letters)) return null;
         let { candidates, needsModel } = tools.index.candidates(word);
         // In a phrase, particles such as «من» and «ثم» stay as typed although they spell a root.
         if (!wholeText && isParticle(word, tools.index)) return null;

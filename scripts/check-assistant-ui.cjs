@@ -43,7 +43,8 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             );
             const initial = page.locator(".block-text").first();
             await initial.fill("علم");
-            await page.locator("#arabic-search-assistant summary").click();
+            await page.locator("#arabic-search-assistant > summary").click();
+            await page.locator(".assistant-model > summary").click();
             const enable = page.getByRole("button", {
                 name: "تنزيل وتشغيل المساعد",
             });
@@ -58,6 +59,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
                 .locator(".assistant-enable input[type=checkbox]")
                 .check();
             await enable.click();
+            await page.getByRole("button", { name: "إيقاف المساعد" }).waitFor();
             await page
                 .locator("#assistant-request")
                 .fill(

@@ -2,62 +2,61 @@
 <details #panel class="search-assistant" id="arabic-search-assistant" (toggle)="panel.open && openAssistant()">
     <summary><span>صِف بحثك بالعربية</span><span class="assistant-badge">مساعد تجريبي</span></summary>
     <div class="assistant-body">
-        <p>اكتب ما تريد العثور عليه، وسأقترح أجزاء بحث قابلة للتعديل. يبقى تنفيذ البحث بيدك.</p>
-        <p class="assistant-experimental">هذا نموذج تجريبي دُرّب على أمثلة مولّدة. قد يخطئ في فهم الطلب؛ راجع النص والأعداد ونطاق الاستبعاد قبل البحث.</p>
-        @if (!assistant.info && assistant.status !== 'checking') {
-            <div><button type="button" (click)="openAssistant()">التحقق من توفر المساعد</button></div>
-        }
-        @if (assistant.info && ['idle', 'error'].includes(assistant.status)) {
-            <div class="assistant-enable">
-                <p>يعمل داخل متصفحك دون إرسال طلبك إلى خادم. التنزيل الأول نحو {{assistant.megabytes}} ميغابايت، وقد يستغرق وقتاً على الاتصال البطيء. يمكنك استخدام المحرر اليدوي في أي وقت.</p>
-                <p class="field-hint">مثال على طلب متاح: {{examples()[0]}}</p>
-                @if (assistant.info.channel === 'experimental') {
-                    <label><input #consent type="checkbox" [checked]="assistant.consent" (change)="setConsent(consent.checked)"> أفهم أنه تجريبي وسأراجع الأجزاء المقترحة.</label>
-                }
-                <button type="button" (click)="enableAssistant()" [disabled]="assistant.info.channel === 'experimental' && !assistant.consent">تنزيل وتشغيل المساعد</button>
-            </div>
-        }
-        @if (assistant.status === 'loading') {
-            <div class="assistant-loading">
-                @if (assistant.percent !== null) {
-                    <progress max="100" [value]="assistant.percent" aria-label="تقدم تحميل المساعد"></progress>
-                }
-                <button type="button" (click)="cancelAssistant()">إلغاء التحميل</button>
-            </div>
-        }
-        @if (['ready', 'thinking', 'suggestion', 'clarify'].includes(assistant.status)) {
-            <form (submit)="askAssistant($event)" novalidate>
-                <label for="assistant-request">ما البحث الذي تريده؟</label>
-                <textarea #request id="assistant-request" [value]="assistant.text" (input)="changeText(request.value)" maxlength="640" rows="3" aria-describedby="assistant-instructions" placeholder="اجمع ٣ كلمات بعد «ولكن»"></textarea>
-                <p id="assistant-instructions" class="field-hint">ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. يشمل هذا الإصدار أنواع الأجزاء الاثني عشر، من الحروف والحركات إلى فاصل الآية. يمكنك إضافة «في بداية الآية فقط» أو «في نهاية الآية فقط» أو «جمع النتائج دون الحركة الأخيرة» خارج النص المقتبس. ولتشمل كل كلمات الجذر، اكتب «من جذر» قبل الكلمة أو «ومشتقاتها» بعدها. وإذا لم ترد الكلمة في القرآن كما كتبتها، فقد يقترح المساعد جذرها. إذا لم يفهم الطلب، عدّله أو استخدم المحرر اليدوي؛ لا يقدم المساعد تفسيراً أو بحثاً بالمعنى.</p>
-                <div class="assistant-examples">
-                    <span>جرّب:</span>
-                    @for (example of examples().slice(0, 3); track $index) {
-                        <button type="button" (click)="changeText(example)">{{example}}</button>
-                    }
-                </div>
-                <div class="assistant-examples assistant-root-examples">
-                    <span>بالجذر:</span>
-                    @for (example of rootExamples; track $index) {
-                        <button type="button" (click)="changeText(example)">{{example}}</button>
-                    }
-                </div>
-                @if (examples().length > 3) {
-                    <details class="assistant-more-examples">
-                        <summary>أمثلة لبقية أجزاء البحث ({{examples().length - 3}})</summary>
-                        <div class="assistant-examples">
-                            @for (example of examples().slice(3); track $index) {
-                                <button type="button" (click)="changeText(example)">{{example}}</button>
+        <p>اكتب كلمة أو بداية طلبك واختر من الاقتراحات، وسأحوّله إلى أجزاء بحث قابلة للتعديل. يبقى تنفيذ البحث بيدك.</p>
+        <form (submit)="askAssistant($event)" novalidate>
+            <label for="assistant-request">ما البحث الذي تريده؟</label>
+            <div class="assistant-field">
+                <textarea #request id="assistant-request" [value]="assistant.text" (input)="typeText(request.value)" (focus)="completeIfNeeded()" (click)="completeIfNeeded()" (keydown)="onKey($event)" maxlength="640" rows="3" autocomplete="off" placeholder="مثال: رحمة، أو: كلمات بعد" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="assistant-completions" [attr.aria-expanded]="completions().length > 0" [attr.aria-activedescendant]="activeCompletion() >= 0 ? 'assistant-completion-' + activeCompletion() : null" aria-describedby="assistant-check assistant-instructions"></textarea>
+                <ul id="assistant-completions" class="assistant-completions" role="listbox" aria-label="اقتراحات الإكمال" [hidden]="!completions().length" (pointerdown)="$event.preventDefault()" (mousedown)="$event.preventDefault()">
+                    @for (completion of completions(); track $index) {
+                        <li role="option" [id]="'assistant-completion-' + $index" [attr.aria-selected]="activeCompletion() === $index" [class.is-active]="activeCompletion() === $index" (click)="choose(completion)">
+                            <span>{{completion.label.replaceAll('«»', '«…»')}}</span>
+                            @if (completion.hint) {
+                                <small>{{completion.hint}}</small>
                             }
-                        </div>
-                    </details>
-                }
-                <div class="assistant-actions">
-                    <button type="submit" [disabled]="!assistant.text.trim() || assistant.status === 'thinking'">{{assistant.status === 'thinking' ? 'جار فهم الطلب…' : 'اقترح أجزاء البحث'}}</button>
-                    <button type="button" (click)="cancelAssistant()">إيقاف المساعد</button>
+                        </li>
+                    }
+                </ul>
+            </div>
+            <p id="assistant-check" class="assistant-check" [attr.data-state]="check().state">{{check().message}}</p>
+            @if (check().absent) {
+                <p class="field-hint assistant-absent">لم يرد «{{check().absent}}» في القرآن كما كتبته. قد يقترح المساعد كلمات جذره، أو اختر كلمة من الاقتراحات.</p>
+            }
+            @if (conditions().length) {
+                <div class="assistant-examples assistant-conditions">
+                    <span>أضف شرطاً:</span>
+                    @for (condition of conditions(); track condition.label) {
+                        <button type="button" (click)="addCondition(condition.text)">{{condition.label}}</button>
+                    }
                 </div>
-            </form>
-        }
+            }
+            <div class="assistant-actions">
+                <button type="submit" [disabled]="!assistant.text.trim() || assistant.status === 'thinking'">{{assistant.status === 'thinking' ? 'جار فهم الطلب…' : 'اقترح أجزاء البحث'}}</button>
+            </div>
+            <p id="assistant-instructions" class="field-hint">الصيغ المقترحة تُفهم دائماً كما هي مكتوبة، دون تنزيل. ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. لا يقدم المساعد تفسيراً أو بحثاً بالمعنى.</p>
+            <div class="assistant-examples">
+                <span>جرّب:</span>
+                @for (example of examples().slice(0, 3); track $index) {
+                    <button type="button" (click)="changeText(example)">{{example}}</button>
+                }
+            </div>
+            <div class="assistant-examples assistant-root-examples">
+                <span>بالجذر:</span>
+                @for (example of rootExamples; track $index) {
+                    <button type="button" (click)="changeText(example)">{{example}}</button>
+                }
+            </div>
+            @if (examples().length > 3) {
+                <details class="assistant-more-examples">
+                    <summary>أمثلة لبقية أجزاء البحث ({{examples().length - 3}})</summary>
+                    <div class="assistant-examples">
+                        @for (example of examples().slice(3); track $index) {
+                            <button type="button" (click)="changeText(example)">{{example}}</button>
+                        }
+                    </div>
+                </details>
+            }
+        </form>
         <p class="assistant-status" role="status" aria-live="polite">{{assistant.message}}</p>
         @if (assistant.proposal; as proposal) {
             <section class="assistant-proposal" aria-label="معاينة اقتراح المساعد">
@@ -108,5 +107,33 @@
                 <button type="button" (click)="applyAssistant()">استخدم هذه الأجزاء</button>
             </section>
         }
+        <details class="assistant-model">
+            <summary>فهم الصياغة الحرة (اختياري)</summary>
+            <p>لا تحتاجه للصيغ المقترحة. ينزّل نموذجاً تجريبياً يحاول فهم صياغات أخرى، وقد يخطئ؛ راجع النص والأعداد ونطاق الاستبعاد قبل البحث.</p>
+            @if (!assistant.info && assistant.model !== 'checking') {
+                <div><button type="button" (click)="openAssistant()">التحقق من توفر النموذج</button></div>
+            }
+            @if (assistant.info && ['idle', 'error'].includes(assistant.model)) {
+                <div class="assistant-enable">
+                    <p>يعمل داخل متصفحك دون إرسال طلبك إلى خادم. التنزيل الأول نحو {{assistant.megabytes}} ميغابايت، وقد يستغرق وقتاً على الاتصال البطيء.</p>
+                    @if (assistant.info.channel === 'experimental') {
+                        <label><input #consent type="checkbox" [checked]="assistant.consent" (change)="setConsent(consent.checked)"> أفهم أنه تجريبي وسأراجع الأجزاء المقترحة.</label>
+                    }
+                    <button type="button" (click)="enableAssistant()" [disabled]="assistant.info.channel === 'experimental' && !assistant.consent">تنزيل وتشغيل المساعد</button>
+                </div>
+            }
+            @if (assistant.model === 'loading') {
+                <div class="assistant-loading">
+                    @if (assistant.percent !== null) {
+                        <progress max="100" [value]="assistant.percent" aria-label="تقدم تحميل المساعد"></progress>
+                    }
+                    <button type="button" (click)="cancelAssistant()">إلغاء التحميل</button>
+                </div>
+            }
+            @if (assistant.model === 'on') {
+                <button type="button" (click)="cancelAssistant()">إيقاف المساعد</button>
+            }
+            <p class="assistant-model-status" role="status" aria-live="polite">{{assistant.modelMessage}}</p>
+        </details>
     </div>
 </details>
