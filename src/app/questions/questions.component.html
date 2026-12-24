@@ -14,7 +14,7 @@
                                maxlength="320" placeholder="كيف أدخل الجنة؟"
                                aria-describedby="questions-input-hint" autocomplete="off" required>
                         <button type="submit" class="questions-primary"
-                                [disabled]="!ready || questionForm.invalid">ابحث عن إجابة</button>
+                                [disabled]="questionForm.invalid">ابحث عن إجابة</button>
                     </div>
                     <p class="questions-input-hint" id="questions-input-hint">
                         عند السؤال عن لفظ محدد، ضعه بين «علامتي اقتباس» واكتب الحركات التي تريد مطابقتها.
@@ -35,7 +35,7 @@
                     </div>
                 }
                 @if (!ready && !error) {
-                    <p class="questions-state" role="status">يجري فتح فهرس الأسئلة…</p>
+                    <p class="questions-state" role="status">{{waiting ? 'يجري فتح فهرس الأسئلة، ثم تظهر الإجابة تلقائياً…' : 'يجري فتح فهرس الأسئلة…'}}</p>
                 }
                 @if (error) {
                     <div class="questions-catalog-error">

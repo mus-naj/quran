@@ -1211,3 +1211,49 @@ describe('Links with widened words', function () {
         expect(JSON.parse(compact.qb)[0].rootWords[0].root).toBe('غفر');
     });
 });
+
+describe('Searching while a root part is loading', function () {
+    const block = () => ({ ...QuranSearchBlocks.create('root', 'غفر'), id: 1 });
+    const finish = (part) =>
+        Object.assign(part, { root: 'غفر', lemmas: [], query: '(?<= )غَفُورٌ(?= )' });
+
+    it('runs one press once every pending part has settled', async function () {
+        const vm = initState();
+        const part = block();
+        vm.queryBlocks = [part];
+        let loaded, failed;
+        vm.trackPart(new Promise((resolve) => (loaded = resolve)));
+        vm.trackPart(new Promise((_, reject) => (failed = reject)));
+        vm.searchButtonClicked();
+        expect(vm.searchWaiting).toBeTrue();
+        expect(vm.builderError).toBe('');
+        expect(vm.isSearchDone).toBeFalse();
+        failed(new Error('offline'));
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(vm.searchWaiting).toBeTrue();
+        finish(part);
+        loaded();
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(vm.searchWaiting).toBeFalse();
+        expect(vm.isSearchDone).toBeTrue();
+        expect(vm.queryEdited).toBeFalse();
+        expect(vm.foundAyat.length).toBeGreaterThan(0);
+        vm.destroy();
+    });
+
+    it('does not search without a press, or after the user starts a new search', async function () {
+        const vm = initState();
+        const part = finish(block());
+        vm.queryBlocks = [part];
+        vm.trackPart(Promise.resolve());
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(vm.isSearchDone).toBeFalse();
+        vm.trackPart(Promise.resolve());
+        vm.searchButtonClicked();
+        vm.startNewQuery();
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(vm.searchWaiting).toBeFalse();
+        expect(vm.isSearchDone).toBeFalse();
+        vm.destroy();
+    });
+});

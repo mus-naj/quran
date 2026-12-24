@@ -217,6 +217,7 @@
                                         @if (vm.hasSeveralWords(block)) {
                                             <quran-root-words
                                                 [block]="block"
+                                                [track]="vm.trackPart"
                                                 [field]="'value'"
                                                 [text]="block.value"
                                                 (changed)="vm.builderChanged()"
@@ -261,6 +262,7 @@
                                 @if (block.type === 'root') {
                                     <quran-root-block
                                         [block]="block"
+                                        [track]="vm.trackPart"
                                         (changed)="vm.builderChanged()"
                                         (plainWord)="vm.setRootWords(block, false)"
                                     ></quran-root-block>
@@ -306,6 +308,7 @@
                                                 /></label>
                                                 <quran-root-words
                                                     [block]="block"
+                                                    [track]="vm.trackPart"
                                                     [field]="'choice:' + $index"
                                                     [text]="choice.value"
                                                     (changed)="vm.builderChanged()"
@@ -589,6 +592,7 @@
                                         </label>
                                         <quran-root-words
                                             [block]="block"
+                                            [track]="vm.trackPart"
                                             [field]="'value'"
                                             [text]="block.value"
                                             (changed)="vm.builderChanged()"
@@ -644,6 +648,7 @@
                                         /></label>
                                         <quran-root-words
                                             [block]="block"
+                                            [track]="vm.trackPart"
                                             [field]="'value'"
                                             [text]="block.value"
                                             (changed)="vm.builderChanged()"
@@ -742,6 +747,7 @@
                                         /></label>
                                         <quran-root-words
                                             [block]="block"
+                                            [track]="vm.trackPart"
                                             [field]="'endValue'"
                                             [text]="block.endValue"
                                             (changed)="vm.builderChanged()"
@@ -927,7 +933,9 @@
                 }
                 <div class="builder-submit">
                     <button class="primary-search" type="submit">ابحث في القرآن</button>
-                    @if (vm.queryEdited && vm.isSearchDone) {
+                    @if (vm.searchWaiting) {
+                        <p class="field-hint" role="status">يجري تجهيز كلمات الجذر، ثم يبدأ البحث تلقائياً…</p>
+                    } @else if (vm.queryEdited && vm.isSearchDone) {
                         <p class="field-hint" role="status">تم تعديل البحث. اضغط «ابحث في القرآن» لتحديث النتائج.</p>
                     }
                 </div>

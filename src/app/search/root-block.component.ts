@@ -82,6 +82,8 @@ export class RootBlockComponent implements OnInit {
     private readonly destroyRef = inject(DestroyRef);
 
     @Input({ required: true }) block!: RootBlock;
+    /** Told about unfinished work, so that a search can wait for it. */
+    @Input() track: (work: Promise<void>) => void = () => {};
     @Output() readonly changed = new EventEmitter<void>();
     /** «كل كلمات الجذر» unticked: back to matching the typed word only. */
     @Output() readonly plainWord = new EventEmitter<void>();
@@ -101,10 +103,14 @@ export class RootBlockComponent implements OnInit {
     selectedCount = 0;
 
     ngOnInit(): void {
-        void this.loadIndex();
+        this.loadIndex();
     }
 
-    async loadIndex(): Promise<void> {
+    loadIndex(): void {
+        this.track(this.load());
+    }
+
+    private async load(): Promise<void> {
         this.error = '';
         try {
             this.index = await QuranRoots.loadIndex(async (url: string) => {
@@ -230,7 +236,7 @@ export class RootBlockComponent implements OnInit {
             return;
         }
         this.choose(this.candidates[0]);
-        if (result.needsModel) void this.predict(word, generation);
+        if (result.needsModel) this.track(this.predict(word, generation));
     }
 
     private async predict(word: string, generation: number): Promise<void> {

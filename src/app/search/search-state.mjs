@@ -107,6 +107,7 @@ export function createSearchState({
         currentPage: 0,
         queryExclusions: [],
         queryBlocks: [],
+        searchWaiting: false,
         useResults: {},
         useSuwar: {},
         searchQueryRegex: null,
@@ -136,6 +137,8 @@ export function createSearchState({
     let rawParams = null;
     let currentParams = {};
     let destroyed = false;
+    // Parts still loading the words of a root; a search waits for them.
+    const pendingParts = new Set();
     const references =
         ayat === all_ayat
             ? ayatByReference
@@ -907,6 +910,7 @@ export function createSearchState({
         vm.useSuwar = makeSelections(params.filter_suwar);
 
         if (restoreQuery) {
+            vm.searchWaiting = false;
             vm.userSearchQuery = typeof params.s === 'string' ? params.s : '';
             vm.reference = {
                 ayah: Number(params.ayah) || null,
@@ -1013,9 +1017,26 @@ export function createSearchState({
         );
     };
 
+    /** Root parts report their loading here, so that one press on search is enough. */
+    vm.trackPart = function (work) {
+        pendingParts.add(work);
+        const settled = function () {
+            pendingParts.delete(work);
+            if (vm.searchWaiting && !pendingParts.size)
+                notify(vm.searchButtonClicked);
+        };
+        work.then(settled, settled);
+    };
+
     vm.searchButtonClicked = function () {
         vm.assistantUndo = null;
+        vm.searchWaiting = false;
         if (vm.savedQueryOnly) return;
+        if (pendingParts.size) {
+            vm.builderError = '';
+            vm.searchWaiting = true;
+            return;
+        }
         var compiled = QuranQueryBuilder.compile(vm.queryBlocks);
         vm.builderError = compiled.error || '';
         if (compiled.error) return;
