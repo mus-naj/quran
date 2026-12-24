@@ -101,6 +101,8 @@ export class QuestionsComponent {
     clarification = '';
     error = '';
     ready = false;
+    /** The user asked before the catalog arrived; answer as soon as it does. */
+    waiting = false;
     reference = false;
     blockCandidates = false;
     candidatesOpen = false;
@@ -187,9 +189,11 @@ export class QuestionsComponent {
             this.topics = catalog.topics;
             this.examples = this.topics.slice(0, 4);
             this.ready = true;
-            this.readLocation();
+            if (this.waiting) this.ask();
+            else this.readLocation();
         } catch {
             if (request.signal.aborted) return;
+            this.waiting = false;
             this.error = 'تعذّر تحميل الأسئلة. حاول مرة أخرى.';
         } finally {
             if (!request.signal.aborted) this.change.markForCheck();
@@ -198,7 +202,13 @@ export class QuestionsComponent {
 
     ask(): void {
         const question = this.input.trim();
-        if (!this.ready || !question || question.length > 320) return;
+        this.waiting = false;
+        if (!question || question.length > 320) return;
+        if (!this.ready) {
+            if (this.error) void this.loadCatalog();
+            this.waiting = true;
+            return;
+        }
         this.showQuestion(question);
         this.location.write({ q: QuranSearchLink.encode({ question }) });
         afterNextRender(

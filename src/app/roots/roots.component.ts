@@ -84,6 +84,8 @@ export class RootsComponent {
     input = '';
     submitted = '';
     ready = false;
+    /** The user asked before the index arrived; answer as soon as it does. */
+    waiting = false;
     error = '';
     modelLoading = false;
     modelError = '';
@@ -112,8 +114,10 @@ export class RootsComponent {
             });
             if (this.destroyRef.destroyed) return;
             this.ready = true;
-            this.readLocation();
+            if (this.waiting) this.find();
+            else this.readLocation();
         } catch {
+            this.waiting = false;
             this.error = 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
         }
         this.change.markForCheck();
@@ -121,7 +125,13 @@ export class RootsComponent {
 
     find(): void {
         const word = this.input.trim();
-        if (!this.ready || !word) return;
+        this.waiting = false;
+        if (!word) return;
+        if (!this.ready) {
+            if (this.error) void this.loadIndex();
+            this.waiting = true;
+            return;
+        }
         this.show(word);
         void this.location.write({ w: word });
     }

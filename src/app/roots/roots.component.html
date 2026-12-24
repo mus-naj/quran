@@ -10,7 +10,7 @@
             <div class="questions-input-row">
                 <input id="roots-input" name="word" type="text" [(ngModel)]="input" maxlength="60"
                        placeholder="مثل: مكتبة، يعلمون، ر ح م" autocomplete="off" required>
-                <button type="submit" class="questions-primary" [disabled]="!ready || !input.trim()">اعرض الجذر</button>
+                <button type="submit" class="questions-primary" [disabled]="!input.trim()">اعرض الجذر</button>
             </div>
         </form>
         <div class="questions-examples">
@@ -25,7 +25,7 @@
                 <button type="button" (click)="loadIndex()">إعادة المحاولة</button>
             </div>
         } @else if (!ready) {
-            <p class="questions-state" role="status">يجري تحميل فهرس الجذور…</p>
+            <p class="questions-state" role="status">{{waiting ? 'يجري تحميل فهرس الجذور، ثم تظهر النتائج تلقائياً…' : 'يجري تحميل فهرس الجذور…'}}</p>
         }
     </section>
 

@@ -60,6 +60,8 @@ export class RootWordsComponent {
     @Input({ required: true }) field!: string;
     /** The field's text, so the words update as the user types. */
     @Input() text = '';
+    /** Told about unfinished work, so that a search can wait for it. */
+    @Input() track: (work: Promise<void>) => void = () => {};
     @Output() readonly changed = new EventEmitter<void>();
 
     busy = -1;
@@ -91,13 +93,17 @@ export class RootWordsComponent {
         return found;
     }
 
-    async toggle(index: number): Promise<void> {
+    toggle(index: number): void {
         const word = this.words[index];
         if (!word || this.busy >= 0) return;
         if (this.entry(index)) {
             this.setEntry(index, null);
             return;
         }
+        this.track(this.widen(index, word));
+    }
+
+    private async widen(index: number, word: string): Promise<void> {
         this.busy = index;
         this.error = '';
         this.change.markForCheck();
