@@ -30,10 +30,11 @@ const cases = [
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await page.goto(base + '#!/search');
-        await page.locator('#arabic-search-assistant summary').first().click();
+        await page.locator('#arabic-search-assistant > summary').click();
+        await page.locator('.assistant-model > summary').click();
         await page.locator('.assistant-enable input[type=checkbox]').check();
         await page.getByRole('button', { name: 'تنزيل وتشغيل المساعد', exact: true }).click();
-        await page.waitForSelector('#assistant-request', { timeout: 300000 });
+        await page.getByRole('button', { name: 'إيقاف المساعد' }).waitFor({ timeout: 300000 });
 
         const ask = async (request) => {
             await page.locator('#assistant-request').fill(request);

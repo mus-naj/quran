@@ -1,0 +1,636 @@
+/*
+ * The phrasings that the search assistant supports without interpretation.
+ *
+ * Every phrase below has one fixed meaning: the same wording always gives the same search parts, and the quoted
+ * texts and numbers go into them exactly as typed. planRequest() answers these requests by itself, so they need no
+ * model; any other wording is left to the downloaded planner model. suggest() completes what the user types to one
+ * of these phrases, and to words that the Quran really has.
+ *
+ * intent names the planner's intent with the same meaning (ml/arabic-planner/catalog.json); tests compare the two.
+ */
+import { all_ayat, all_suwar, QuranSearchBlocks } from '../core/quran-engine.mjs';
+import { toLatin } from '../core/numerals.mjs';
+import { QuranRoots } from '../core/quran-roots.mjs';
+import { knownRoot, occurs, readRequest } from './assistant-roots.mjs';
+
+const MARKS = [
+    ['فتحة', 'َ'], ['كسرة', 'ِ'], ['ضمة', 'ُ'], ['سكون', 'ْ'],
+    ['تنوين فتح', 'ً'], ['تنوين كسر', 'ٍ'], ['تنوين ضم', 'ٌ'],
+];
+
+/** Conditions that can follow any phrase. */
+const SETTINGS = [
+    ['searchFromBeginning', 'في بداية الآية فقط'],
+    ['searchOnEnd', 'في نهاية الآية فقط'],
+    ['removeLastHarakah', 'جمع النتائج دون الحركة الأخيرة'],
+];
+/** Conditions that can follow a phrase with a list of choices. */
+const LIST_MODES = [
+    ['whole', 'مطابقة الخيارات ككلمات كاملة'],
+    ['contains', 'مطابقة الخيارات كأجزاء من كلمة'],
+    ['starts', 'مطابقة الخيارات كبدايات كلمات'],
+    ['ends', 'مطابقة الخيارات كنهايات كلمات'],
+];
+
+const text = (value, matchMode = 'contains') => ({ type: 'text', value, matchMode });
+const between = (q, gapMode, more = {}) => ({ type: 'between', value: q[0], endValue: q[1], gapMode, ...more });
+const either = { order: 'either' };
+const list = (values) => values.map((value) => ({ value }));
+
+/*
+ * Slots. Quoted: {text} any text, {word} one word, {phrase} two words or more, {start} and {end} parts of a word,
+ * {letter}, {root}, {choices} 2 to 10 texts, {excluded} 1 to 10 texts.
+ * Numbers: {words} {gap} {letters} {surah} {ayah}.
+ * keywords: other words that should bring the phrase up. also: other wordings with the same meaning.
+ */
+const PHRASES = [
+    { intent: 'text_whole', say: 'ابحث عن كلمة {word} كاملة', build: (q) => [text(q[0], 'whole')], keywords: 'مستقلة لفظ' },
+    { root: true, say: 'ابحث عن كلمات من جذر {root}', keywords: 'مشتقات اشتقاق أصل صيغ' },
+    { intent: 'text_contains', say: 'ابحث عن نص {text}', build: (q) => [text(q[0])], keywords: 'آيات يحتوي جزء', also: ['ابحث عن {text}'] },
+    { intent: 'context_after', say: 'اجمع {words} كلمات بعد {text}', build: (q, n) => [{ type: 'context', value: q[0], count: n[0], direction: 'after' }], keywords: 'تلي التالية تكرار' },
+    { intent: 'context_before', say: 'اجمع {words} كلمات قبل {text}', build: (q, n) => [{ type: 'context', value: q[0], count: n[0], direction: 'before' }], keywords: 'تسبق السابقة تكرار' },
+    { intent: 'text_starts', say: 'ابحث عن كلمات تبدأ بـ {start}', build: (q) => [text(q[0], 'starts')], keywords: 'بداية أول' },
+    { intent: 'text_ends', say: 'ابحث عن كلمات تنتهي بـ {end}', build: (q) => [text(q[0], 'ends')], keywords: 'نهاية آخر' },
+    { intent: 'text_phrase', say: 'ابحث عن العبارة الكاملة {phrase}', build: (q) => [text(q[0], 'phrase')], keywords: 'جملة' },
+    { intent: 'alternatives', say: 'أريد أحد هذه الخيارات: {choices}', build: (q, n, matchMode) => [{ type: 'alternatives', matchMode, choices: list(q) }], keywords: 'أو بدائل', also: ['أريد أحد الخيارين {choices}'] },
+    { intent: 'exclude_verse', say: 'ابحث عن {text} واستبعد الآيات التي تحتوي الكلمة {excluded}', build: (q, n, matchMode) => [text(q[0]), { type: 'exclude', scope: 'verse', matchMode, choices: list(q.slice(1)) }], keywords: 'بدون دون استثناء حذف ليس', also: ['ابحث عن {text} واستبعد الآيات التي تحتوي {excluded}'] },
+    { intent: 'exclude_word', say: 'ابحث عن {text} واستبعد الكلمات المطابقة التي تحتوي {excluded}', build: (q, n, matchMode) => [text(q[0]), { type: 'exclude', scope: 'word', matchMode, choices: list(q.slice(1)) }], keywords: 'بدون دون استثناء حذف', also: ['ابحث عن {text} واستبعد الكلمات المطابقة التي فيها {excluded}'] },
+
+    { intent: 'between_adjacent', say: 'ابحث عن {text} ثم {text} متجاورتين', build: (q) => [between(q, 'adjacent')], keywords: 'مباشرة' },
+    { intent: 'between_any', say: 'أريد المسافة بين عبارتين {text} ثم {text} كلمة أو أكثر', build: (q) => [between(q, 'atLeastOne')], keywords: 'بينهما فاصل' },
+    { intent: 'between_exact', say: 'ابحث عن {text} ثم {text} بينهما {gap} كلمات بالضبط', build: (q, n) => [between(q, 'exact', { gapCount: n[0] })], keywords: 'المسافة فاصل' },
+    { intent: 'between_range', say: 'ابحث عن {text} ثم {text} بينهما من {gap} إلى {gap} كلمات', build: (q, n) => [between(q, 'range', { gapMin: n[0], gapMax: n[1] })], keywords: 'المسافة فاصل' },
+    { intent: 'between_either', say: 'ابحث عن {text} و {text} بأي ترتيب وبينهما {gap} كلمات بالضبط', build: (q, n) => [between(q, 'exact', { gapCount: n[0], ...either })], keywords: 'المسافة' },
+    { intent: 'between_adjacent_either', say: 'ابحث عن {text} ثم {text} متجاورتين، بأي ترتيب', build: (q) => [between(q, 'adjacent', either)] },
+    { intent: 'between_any_either', say: 'أريد المسافة بين عبارتين {text} ثم {text} كلمة أو أكثر، بأي ترتيب', build: (q) => [between(q, 'atLeastOne', either)] },
+    { intent: 'between_range_either', say: 'ابحث عن {text} ثم {text} بينهما من {gap} إلى {gap} كلمات، بأي ترتيب', build: (q, n) => [between(q, 'range', { gapMin: n[0], gapMax: n[1], ...either })] },
+    { intent: 'unknown_word', say: 'ابحث عن {text} ثم كلمة واحدة غير محددة ثم {text}', build: (q) => [text(q[0]), { type: 'word' }, text(q[1])], keywords: 'مجهولة' },
+    { intent: 'unknown_words', say: 'ابحث عن {text} ثم كلمة أو أكثر غير محددة ثم {text}', build: (q) => [text(q[0]), { type: 'words' }, text(q[1])], keywords: 'مجهولة' },
+    { intent: 'capture_between', say: 'اجمع {words} كلمات بين {text} ثم {text}', build: (q, n) => [text(q[0]), { type: 'capture', count: n[0] }, text(q[1])], keywords: 'تكرار' },
+
+    { root: true, say: 'اجمع {words} كلمات بعد {root} ومشتقاتها', keywords: 'جذر' },
+    { root: true, say: 'اجمع {words} كلمات قبل {root} ومشتقاتها', keywords: 'جذر' },
+    { root: true, say: 'أريد أحد الجذرين {root} أو {root}', keywords: 'جذر' },
+    { root: true, say: 'ابحث عن {text} واستبعد الآيات التي تحتوي جذر {root}', keywords: 'مشتقات' },
+    { root: true, say: 'ابحث عن {text} ثم {root} ومشتقاتها بينهما من {gap} إلى {gap} كلمات', keywords: 'جذر' },
+
+    { intent: 'reference', say: 'ابحث عن {text} في سورة {surah} آية {ayah}', build: (q) => [text(q[0])], keywords: 'السورة رقم' },
+    { intent: 'cross_ayah', say: 'ابحث عن {text} في آخر الآية ثم {text} في الآية التالية', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1])], keywords: 'فاصل آيتين متتاليتين' },
+    { intent: 'cross_ayah_reference', say: 'ابحث عن {text} في آخر الآية ثم {text} في الآية التالية، في سورة {surah} آية البداية {ayah}', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1])] },
+    { intent: 'cross_ayah_three', say: 'ابحث عن {text} ثم فاصل آية ثم {text} ثم فاصل آية ثم {text}', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1]), { type: 'ayahBreak' }, text(q[2])], keywords: 'آيات متتالية ثلاث' },
+
+    { intent: 'letters_exact', say: 'ابحث عن كلمة تبدأ بـ {end} ثم {letters} حروف مجهولة ثم تنتهي بـ {end}', build: (q, n) => [text(q[0], 'starts'), { type: 'letters', repetition: 'exact', count: n[0] }, text(q[1], 'ends')], keywords: 'وزن' },
+    { intent: 'letters_range', say: 'ابحث عن كلمة تبدأ بـ {end} ثم من {letters} إلى {letters} حروف مجهولة وتنتهي بـ {end}', build: (q, n) => [text(q[0], 'starts'), { type: 'letters', repetition: 'range', minCount: n[0], maxCount: n[1] }, text(q[1], 'ends')] },
+    { intent: 'letters_one', say: 'ابحث عن كلمة تبدأ بـ {end} ثم حرف واحد مجهول بالضبط وتنتهي بـ {end}', build: (q) => [text(q[0], 'starts'), { type: 'letters', repetition: 'one' }, text(q[1], 'ends')] },
+    { intent: 'letters_many', say: 'ابحث عن كلمة تبدأ بـ {end} ثم حرف مجهول واحد أو أكثر وتنتهي بـ {end}', build: (q) => [text(q[0], 'starts'), { type: 'letters', repetition: 'oneOrMore' }, text(q[1], 'ends')] },
+    { intent: 'letters_zero', say: 'ابحث عن كلمة تبدأ بـ {end} ثم حروف مجهولة اختيارية قد لا تظهر وتنتهي بـ {end}', build: (q) => [text(q[0], 'starts'), { type: 'letters', repetition: 'zeroOrMore' }, text(q[1], 'ends')] },
+    { intent: 'mixed_text', say: 'ابحث عن {end} كجزء من كلمة ثم {word} كلمة كاملة', build: (q) => [text(q[0]), { ...text(q[1], 'whole'), join: 'space' }] },
+
+    ...letterPhrases(),
+    { intent: 'letter_optional', say: 'ابحث عن {end} ثم الحرف الاختياري {letter} ثم {end} متصلة', build: (q) => [text(q[0]), { type: 'letter', value: q[1], letterMode: 'specific', letterOptional: true }, text(q[2])] },
+    ...symbolPhrases(),
+
+    { intent: 'word_only', say: 'ابحث عن كلمة غير محددة واحدة', build: () => [{ type: 'word' }] },
+    { intent: 'words_only', say: 'ابحث عن كلمة مجهولة أو أكثر', build: () => [{ type: 'words' }] },
+    { intent: 'letters_one_only', say: 'ابحث عن حرف واحد مجهول بالضبط', build: () => [{ type: 'letters', repetition: 'one' }] },
+    { intent: 'letters_many_only', say: 'ابحث عن حرف مجهول واحد أو أكثر', build: () => [{ type: 'letters', repetition: 'oneOrMore' }] },
+    { intent: 'letters_zero_only', say: 'ابحث عن حروف مجهولة اختيارية قد لا تظهر', build: () => [{ type: 'letters', repetition: 'zeroOrMore' }] },
+    { intent: 'letters_exact_only', say: 'ابحث عن عدد محدد من الحروف المجهولة هو {letters}', build: (q, n) => [{ type: 'letters', repetition: 'exact', count: n[0] }] },
+    { intent: 'letters_range_only', say: 'أريد مطابقة حروف غير محددة عددها من {letters} إلى {letters}', build: (q, n) => [{ type: 'letters', repetition: 'range', minCount: n[0], maxCount: n[1] }] },
+    { intent: 'capture_only', say: 'أريد جمع كلمات في هذا الموضع بعدد {words}', build: (q, n) => [{ type: 'capture', count: n[0] }] },
+    { intent: 'capture_after_text', say: 'أريد النص {text} ثم جزء جمع كلمات في هذا الموضع بعدد {words}', build: (q, n) => [text(q[0]), { type: 'capture', count: n[0] }] },
+    { intent: 'capture_before_text', say: 'أريد جزء جمع كلمات في هذا الموضع بعدد {words} ثم النص {text}', build: (q, n) => [{ type: 'capture', count: n[0] }, text(q[0])] },
+];
+
+/** A letter with every harakah, shadda and «optional»; the longer ones are offered once the shorter one is typed. */
+function letterPhrases() {
+    const phrases = [];
+    for (const specific of [true, false])
+        for (const [name, mark] of [['', ''], ...MARKS])
+            for (const shadda of [false, true])
+                for (const letterOptional of specific ? [false, true] : [false]) {
+                    if (!specific && !name && !shadda) continue; // any letter at all matches everything
+                    const features = [name ? 'مع ' + name : shadda || letterOptional ? 'بأي حركة' : '', shadda ? 'ومع شدة' : '', letterOptional ? 'والحرف اختياري' : ''];
+                    phrases.push({
+                        intent: specific ? 'letter_specific' : 'letter_any',
+                        say: [specific ? 'ابحث عن الحرف {letter}' : 'أريد مطابقة أي حرف من الحروف', ...features].filter(Boolean).join(' '),
+                        build: (q) => [{ type: 'letter', value: specific ? q[0] : '', letterMode: specific ? 'specific' : 'any', mark, shadda, letterOptional }],
+                        keywords: 'حركة تشكيل',
+                        later: shadda || letterOptional,
+                    });
+                }
+    return phrases;
+}
+
+function symbolPhrases() {
+    const { symbols } = QuranSearchBlocks;
+    const near = (symbolMode, word) => symbols.map(({ value: symbol, label }) => ({
+        intent: 'symbol_' + symbolMode,
+        say: 'اجمع {words} كلمات ' + word + ' ' + label,
+        build: (q, n) => [{ type: 'symbol', symbol, symbolMode, count: n[0] }],
+        keywords: 'علامة وقف',
+    }));
+    return [
+        ...symbols.map(({ value: symbol, label }) => ({
+            intent: 'symbol_only',
+            say: 'ابحث عن ' + label,
+            build: () => [{ type: 'symbol', symbol, symbolMode: 'only' }],
+            keywords: 'علامة قرآنية وقف',
+            also: ['ابحث عن العلامة القرآنية ' + symbol],
+        })),
+        ...near('after', 'بعد'),
+        ...near('before', 'قبل'),
+    ];
+}
+
+const NUMBERS = {
+    words: { min: 1, max: 20, sample: [3], message: 'اختر عدداً من ١ إلى ٢٠ كلمة.' },
+    gap: { min: 0, max: 50, sample: [2], range: [1, 3], message: 'اختر عدداً من ٠ إلى ٥٠ كلمة فاصلة.' },
+    letters: { min: 1, max: 50, sample: [2], range: [2, 4], message: 'اختر عدداً من ١ إلى ٥٠ حرفاً.' },
+    surah: { min: 1, max: 114, sample: [2], message: 'رقم السورة من ١ إلى ١١٤.' },
+    ayah: { min: 1, max: 286, sample: [255], message: 'رقم الآية غير صالح.' },
+};
+const SAMPLE_TEXTS = { letter: 'ن', phrase: 'رب العالمين' };
+const MANY = { choices: [2, 10], excluded: [1, 10] };
+const QUOTE_PAIRS = { '«': '»', '"': '"', '“': '”' };
+const HARAKAT = /[\u064B-\u065F\u0670]/g;
+const PUNCTUATION = /[،؛,:.!؟?]/g;
+
+const fold = (value) =>
+    value.replace(HARAKAT, '').replace(/ـ/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+const arabicDigits = (value) => String(value).replace(/[0-9]/g, (digit) => String.fromCharCode(0x660 + Number(digit)));
+const foldedSettings = SETTINGS.map(([key, label]) => [key, fold(label)]);
+const foldedModes = LIST_MODES.map(([key, label]) => [key, fold(label)]);
+
+/** The wording without its texts and numbers: «اجمع # كلمات بعد «»». A list of texts is «+». */
+function frameOf(folded) {
+    return folded.replace(PUNCTUATION, ' ').replace(/«»/g, ' «» ').replace(/[0-9]+/g, '#')
+        .replace(/# (?:كلمه)(?= |$)/g, '# كلمات').replace(/# (?:حرف|حرفا)(?= |$)/g, '# حروف')
+        .replace(/\s+/g, ' ').trim().replace(/«»(?: او «»)+/g, '«+»');
+}
+
+/** Quoted texts, numbers, conditions and the frame of a request; null when it cannot be split. */
+function readFrame(request) {
+    const quotes = [];
+    let around = '';
+    for (let i = 0; i < request.length; i++) {
+        const close = QUOTE_PAIRS[request[i]];
+        if (!close) {
+            if (/[»”#]/.test(request[i])) return null;
+            around += request[i];
+            continue;
+        }
+        const end = request.indexOf(close, i + 1);
+        if (end < 0) return null;
+        const value = request.slice(i + 1, end);
+        if (/[«»“”"]/.test(value)) return null;
+        quotes.push(value);
+        around += ' «» ';
+        i = end;
+    }
+    let folded = fold(toLatin(around)).replace(/\s+/g, ' ');
+    const settings = { searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false };
+    for (const [key, label] of foldedSettings)
+        folded = folded.replaceAll(label, () => {
+            settings[key] = true;
+            return ' ';
+        });
+    const modes = foldedModes.filter(([, label]) => folded.includes(label));
+    if (modes.length > 1) return null;
+    for (const [, label] of modes) folded = folded.replaceAll(label, ' ');
+    return {
+        quotes,
+        settings,
+        listMode: modes[0]?.[0] ?? null,
+        numbers: (folded.match(/[0-9]+/g) || []).map(Number),
+        words: folded.replace(PUNCTUATION, ' ').split(/\s+/).filter(Boolean),
+        frame: frameOf(folded),
+    };
+}
+
+const frames = new Map();
+for (const [order, phrase] of PHRASES.entries()) {
+    phrase.order = order;
+    phrase.quotes = [...phrase.say.matchAll(/\{(text|word|phrase|start|end|letter|root|choices|excluded)\}/g)].map((slot) => slot[1]);
+    phrase.numbers = [...phrase.say.matchAll(/\{(words|gap|letters|surah|ayah)\}/g)].map((slot) => slot[1]);
+    phrase.frames = [phrase.say, ...(phrase.also || [])].flatMap((say) => {
+        const several = say.replace(/\{(?:choices|excluded)\}/, '«» او «»');
+        const wordings = /\{excluded\}/.test(say) ? [say, several] : [several];
+        return wordings.map((wording) => frameOf(fold(wording
+            .replace(/\{(?:words|gap|letters|surah|ayah)\}/g, '0').replace(/\{\w+\}/g, '«»'))));
+    });
+    phrase.vocabulary = [...new Set((phrase.frames[0] + ' ' + frameOf(fold(phrase.keywords || ''))).split(' '))]
+        .filter((word) => /[ء-ي]/.test(word));
+    for (const frame of phrase.frames) {
+        if (frames.has(frame)) throw new Error('Two phrases share one wording: ' + phrase.say);
+        frames.set(frame, phrase);
+    }
+}
+
+const slotOf = (phrase, index) => phrase.quotes[Math.min(index, phrase.quotes.length - 1)];
+
+const known = new Map();
+/** Whether the search finds this text anywhere in the Quran. */
+function isInQuran(value, matchMode = 'contains') {
+    const key = matchMode + ' ' + value;
+    if (known.size > 500) known.clear();
+    if (!known.has(key)) known.set(key, occurs(Object.assign(QuranSearchBlocks.create('text', value), { matchMode })));
+    return known.get(key);
+}
+
+/** Why a quoted text does not fit its place, or ''. */
+function textProblem(kind, value) {
+    if (!value.trim()) return 'اكتب النص المطلوب بين «علامتي التنصيص».';
+    if (QuranSearchBlocks.compile([QuranSearchBlocks.create('text', value)]).error) return 'اكتب نصاً عربياً فقط بين «علامتي التنصيص».';
+    const words = value.trim().split(/\s+/).length;
+    if (kind === 'letter' && !QuranSearchBlocks.alphabet.includes(value)) return 'اكتب حرفاً واحداً بين «علامتي التنصيص».';
+    if (['word', 'start', 'end'].includes(kind) && words > 1) return 'اكتب كلمة واحدة فقط بين «علامتي التنصيص».';
+    if (kind === 'phrase' && words < 2) return 'اكتب كلمتين على الأقل، أو اختر البحث عن كلمة كاملة.';
+    return '';
+}
+
+function problemOf(phrase, { quotes, numbers, listMode }) {
+    const many = MANY[phrase.quotes.at(-1)];
+    if (many) {
+        const count = quotes.length - phrase.quotes.length + 1;
+        if (count < many[0] || count > many[1]) return 'اكتب من ' + arabicDigits(many[0]) + ' إلى ١٠ خيارات.';
+    } else if (listMode) return 'طريقة مطابقة الخيارات تصلح لقوائم الخيارات والاستبعاد فقط.';
+    for (const [index, value] of quotes.entries()) {
+        const problem = textProblem(slotOf(phrase, index), value);
+        if (problem) return problem;
+    }
+    for (const [index, kind] of phrase.numbers.entries()) {
+        const { min, max, message } = NUMBERS[kind];
+        if (numbers[index] < min || numbers[index] > max) return message;
+        if (kind === 'ayah') {
+            const surah = all_suwar[numbers[index - 1] - 1];
+            if (numbers[index] > surah['number of ayat'])
+                return 'آيات سورة ' + surah.title.replace(HARAKAT, '') + ' ' + arabicDigits(surah['number of ayat']) + ' فقط.';
+        } else if (index && kind === phrase.numbers[index - 1] && numbers[index] < numbers[index - 1])
+            return 'اكتب العدد الأصغر أولاً ثم الأكبر.';
+    }
+    return '';
+}
+
+function match(request) {
+    if (request.length > 640) return null;
+    const parsed = readFrame(request);
+    const phrase = parsed && frames.get(parsed.frame);
+    return phrase ? { ...parsed, phrase } : null;
+}
+
+function proposalOf({ phrase, quotes, numbers, settings, listMode }) {
+    const blocks = phrase.build(quotes, numbers, listMode || 'whole')
+        .map((block) => Object.assign(QuranSearchBlocks.create(block.type), block));
+    const at = phrase.numbers.indexOf('surah');
+    return {
+        status: 'suggestion',
+        blocks,
+        reference: at < 0 ? { surah: null, ayah: null } : { surah: numbers[at], ayah: numbers[at + 1] },
+        settings,
+    };
+}
+
+/**
+ * The exact plan of a supported request, or null when only the model may understand it.
+ * problem: what is still missing. proposal: the parts, before words are widened to the roots in reading.
+ */
+export function planRequest(request) {
+    const latin = toLatin(request);
+    const typed = match(latin);
+    if (typed) {
+        const problem = problemOf(typed.phrase, typed);
+        if (problem) return { phrase: typed.phrase, problem, proposal: null, reading: null };
+    }
+    const reading = readRequest(latin);
+    if (reading.unclear) return null;
+    // The request without its root wording; its meaning must come from this list too.
+    const plain = reading.text === latin ? typed : match(reading.text);
+    if (!plain || plain.phrase.root) return null;
+    const problem = problemOf(plain.phrase, plain);
+    if (problem) return typed ? { phrase: typed.phrase, problem, proposal: null, reading } : null;
+    const proposal = proposalOf(plain);
+    if (QuranSearchBlocks.compile(proposal.blocks).error) return null;
+    return { phrase: (typed || plain).phrase, problem: '', proposal, reading };
+}
+
+/** Quoted texts of a planned request that the Quran does not have as typed. Roots and excluded texts are left out. */
+export function absentTexts(plan) {
+    return plan.proposal.blocks.flatMap((block) => {
+        if (block.type === 'text') return [[block.value, block.matchMode]];
+        if (block.type === 'context') return [[block.value, 'contains']];
+        if (block.type === 'between') return [[block.value, 'contains'], [block.endValue, 'contains']];
+        if (block.type === 'alternatives') return block.choices.map((choice) => [choice.value, block.matchMode]);
+        return [];
+    }).filter(([value, matchMode]) => !plan.reading.roots[plan.reading.quotes.indexOf(value)] &&
+        !isInQuran(value, matchMode))
+        .map(([value]) => value);
+}
+
+let corpus;
+/** Every Quran word as people type it, without harakat, and the ayat as lists of such words. */
+function quranWords() {
+    if (corpus) return corpus;
+    const words = new Map();
+    const ayat = all_ayat.map((ayah) => QuranRoots.siteTokens(ayah.text).map((token) => {
+        const bare = token.replace(/[^\u0621-\u063A\u0641-\u064A\u0671]/g, '');
+        let entry = words.get(bare);
+        if (!entry) words.set(bare, (entry = { bare, key: QuranRoots.normalizeWord(bare), count: 0 }));
+        entry.count++;
+        return entry;
+    }));
+    return (corpus = { ayat, words: [...words.values()].sort((a, b) => b.count - a.count) });
+}
+
+/** Quran words that begin like the last typed word, after the words before it. [{value, count}], most frequent first. */
+function completeText(typed, limit) {
+    const { ayat, words } = quranWords();
+    const parts = typed.split(/\s+/).map(QuranRoots.normalizeWord);
+    if (/\S/.test(typed) && !parts[0]) parts.shift();
+    const last = parts.pop() || '';
+    if (!parts.length) {
+        if (!last) return [];
+        const found = words.filter((word) => word.key.startsWith(last));
+        // The word itself comes before longer ones.
+        return [...found.filter((word) => word.key === last), ...found.filter((word) => word.key !== last)]
+            .slice(0, limit).map(({ bare, count }) => ({ value: bare, count }));
+    }
+    const found = new Map();
+    for (const ayah of ayat)
+        for (let i = 0; i + parts.length < ayah.length; i++) {
+            if (ayah[i].key !== parts[0] || !ayah[i + parts.length].key.startsWith(last)) continue;
+            if (!parts.every((part, j) => ayah[i + j].key === part)) continue;
+            const value = ayah.slice(i, i + parts.length + 1).map((word) => word.bare).join(' ');
+            found.set(value, (found.get(value) || 0) + 1);
+        }
+    return [...found].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count).slice(0, limit);
+}
+
+function completeRoot(typed, index, limit) {
+    const letters = QuranRoots.normalizeWord(typed);
+    const ids = index.roots.flatMap((root, id) => (QuranRoots.normalizeWord(root).startsWith(letters) ? [id] : []));
+    const ofWord = letters.length > 2 ? index.candidates(letters).candidates.map((candidate) => candidate.rootId) : [];
+    return [...new Set([...ofWord, ...ids.sort((a, b) => index.occurrenceCount(b) - index.occurrenceCount(a))])]
+        // Two roots can share their plain letters; offer only the one that this spelling gives.
+        .filter((id) => knownRoot(index.roots[id], index)?.rootId === id)
+        .slice(0, limit)
+        .map((id) => ({ value: index.roots[id], count: index.occurrenceCount(id) }));
+}
+
+const times = (count) => (count === 1 ? 'مرة واحدة' : count === 2 ? 'مرتان' : arabicDigits(count) + (count % 100 > 2 && count % 100 < 11 ? ' مرات' : ' مرة'));
+
+/** Where the cursor goes after a completion: the first text still missing, or the end. */
+function caretFor(request) {
+    const empty = /«\s*»/.exec(request);
+    return empty ? empty.index + 1 : request.length;
+}
+
+/** The quoted text that holds the cursor: {start, end, closed, index}. */
+function quoteAt(request, caret) {
+    let index = 0;
+    for (let i = 0; i < caret; i++) {
+        const close = QUOTE_PAIRS[request[i]];
+        if (!close) continue;
+        let end = request.indexOf(close, i + 1);
+        // An unclosed text must not swallow the opening mark of the next one.
+        const next = request.indexOf('«', i + 1);
+        if (close === '»' && next >= 0 && next < end) end = -1;
+        const closed = end >= 0;
+        if (!closed) end = close === '»' && next >= 0 ? next : request.length;
+        if (caret <= end) return { start: i + 1, end, closed, index };
+        index++;
+        i = closed ? end : end - 1;
+    }
+    return null;
+}
+
+/** Whether a completed request will be understood; only texts may still be missing. */
+function isUsable(request, index) {
+    const plan = request.length <= 640 ? planRequest(request) : null;
+    if (!plan) return false;
+    const found = match(toLatin(request));
+    if (plan.problem && (!/«\s*»/.test(request) || wrongPart(found))) return false;
+    // Without the index the roots are checked when the request is sent.
+    return !index || !found?.phrase.root || found.quotes.every((value, at) =>
+        !value.trim() || slotOf(found.phrase, at) !== 'root' || value.trim().split(/\s+/).some((word) => knownRoot(word, index)));
+}
+
+/** A problem in what is typed already. */
+function wrongPart(found) {
+    if (!found) return false;
+    const filled = found.quotes.map((value, index) => (value.trim() ? value : SAMPLE_TEXTS[slotOf(found.phrase, index)] ?? 'رحمة'));
+    return !!problemOf(found.phrase, { ...found, quotes: filled });
+}
+
+/** The first phrase that begins like this frame. */
+function phraseFrom(start) {
+    const single = (frame) => frame.replaceAll('«+»', '«»') + ' ';
+    return start && PHRASES.find((phrase) => phrase.frames.some((frame) => single(frame).startsWith(single(start.frame))));
+}
+
+function suggestText(request, caret, quote, options) {
+    const before = request.slice(0, quote.start - 1);
+    const complete = match(toLatin(request));
+    const phrase = complete?.phrase ?? phraseFrom(readFrame(before + '«»'));
+    if (!phrase && !options.free) return { items: [], needsRoots: false };
+    const kind = phrase ? slotOf(phrase, quote.index) : 'text';
+    const typed = request.slice(quote.start, caret);
+    let found = [];
+    if (kind === 'root') {
+        if (!options.index) return { items: [], needsRoots: true };
+        found = completeRoot(typed, options.index, options.limit);
+    } else if (kind === 'letter') {
+        const letter = typed.trim();
+        found = QuranSearchBlocks.alphabet.filter((value) => !letter || fold(value) === fold(letter)).map((value) => ({ value }));
+    } else if (kind !== 'end' && !(['word', 'start'].includes(kind) && /\S\s/.test(typed))) {
+        found = completeText(typed.trimStart(), options.limit);
+    }
+    const after = request.slice(quote.closed ? quote.end + 1 : quote.end);
+    const items = found.map(({ value, count }) => {
+        // A phrase needs a second word, so the cursor waits after the first one.
+        const open = kind === 'phrase' && !/\s/.test(value);
+        let filled = before + '«' + value + (open ? ' ' : '') + '»' + after;
+        if (phrase && !match(toLatin(filled)) && !after.trim()) filled = write(phrase, readFrame(filled));
+        const next = open ? filled.indexOf('«' + value + ' »') : -1;
+        return {
+            kind: 'text',
+            label: value,
+            hint: count ? times(count) : '',
+            text: filled,
+            caret: next >= 0 ? next + value.length + 2 : caretFor(filled),
+            open,
+        };
+    });
+    return {
+        items: items.filter((item) => item.open || !phrase || isUsable(item.text, options.index)).map(({ open, ...item }) => item),
+        needsRoots: false,
+    };
+}
+
+/** Surah names for the number after «سورة». */
+function suggestSurah(request, caret, options) {
+    const found = /(^|\s)(?:ال)?سور[ةه]\s+(?:رقم\s+)?([\u0621-\u064A\s]*|\p{Nd}*)$/u.exec(request.slice(0, caret));
+    if (!found) return null;
+    const typed = found[2];
+    const name = QuranRoots.normalizeWord(typed);
+    const number = toLatin(typed);
+    const surahs = all_suwar.filter((surah) => {
+        if (/^[0-9]+$/.test(number)) return String(surah.order).startsWith(number);
+        const title = QuranRoots.normalizeWord(surah.title);
+        return !name || title.startsWith(name) || title.replace(/^ال/, '').startsWith(name);
+    }).slice(0, options.limit);
+    const before = request.slice(0, caret - typed.length);
+    let after = request.slice(caret).replace(/^\p{Nd}+/u, '');
+    // The end of the phrase, unless it is there already.
+    if (!/آية|ايه|اية/.test(after)) after = ' آية ١' + after;
+    return surahs.map((surah) => {
+        const ayat = surah['number of ayat'];
+        const filled = before + arabicDigits(surah.order) + after.replace(/\p{Nd}+/u, (ayah) => (Number(toLatin(ayah)) > ayat ? '١' : ayah));
+        return {
+            kind: 'surah',
+            label: surah.title.replace(HARAKAT, ''),
+            hint: 'سورة ' + arabicDigits(surah.order) + '، آياتها ' + arabicDigits(surah['number of ayat']),
+            text: filled,
+            caret: caretFor(filled),
+        };
+    }).filter((item) => isUsable(item.text, options.index));
+}
+
+/** Words that only say «find»; they fit every phrase. */
+const FILLER = new Set(fold('ابحث أبحث بحث عن أريد اعرض أظهر هات أعطني أوجد جد فتش دلني على لي في القرآن من فضلك و كل التي').split(' '));
+
+function write(phrase, { quotes, numbers, settings, listMode }) {
+    let quote = 0;
+    let number = 0;
+    const conditions = [
+        ...LIST_MODES.filter(([key]) => key === listMode),
+        ...SETTINGS.filter(([key]) => settings[key]),
+    ].map(([, label]) => '، ' + label);
+    return phrase.say.replace(/\{(\w+)\}/g, (_, kind) => {
+        if (NUMBERS[kind]) {
+            const { sample, range } = NUMBERS[kind];
+            const at = number++;
+            const isRange = phrase.numbers.filter((other) => other === kind).length > 1;
+            return arabicDigits(numbers[at] ?? (isRange ? range[at] : sample[0]));
+        }
+        const most = MANY[kind];
+        if (!most) return '«' + (quotes[quote++] ?? '') + '»';
+        const values = quotes.slice(quote);
+        while (values.length < most[0]) values.push('');
+        quote = quotes.length;
+        return values.map((value) => '«' + value + '»').join(' أو ');
+    }) + conditions.join('');
+}
+
+/** The typed words in the spelling of the Quran: «رحمه» gives «رحمة», and «رحم» gives a word that begins with it. */
+function quranSpelling(words) {
+    const typed = words.join(' ');
+    if (textProblem('text', typed) || isInQuran(typed, words.length > 1 ? 'phrase' : 'whole')) return typed;
+    return completeText(typed, 1)[0]?.value ?? typed;
+}
+
+function suggestPhrases(request, options) {
+    const parsed = readFrame(request);
+    if (!parsed) return { items: [], needsRoots: false };
+    let needsRoots = false;
+    const typed = frames.get(parsed.frame);
+    const typedWords = request.replace(/«[^»]*»|"[^"]*"|“[^”]*”/g, ' ').replace(PUNCTUATION, ' ').split(/\s+/).filter(Boolean);
+    // Words of the conditions are kept as conditions.
+    const left = parsed.words.filter((word) => word !== '«»' && !/^[0-9]+$/.test(word));
+    const words = [];
+    for (const word of typedWords) {
+        const at = left.indexOf(fold(word));
+        if (at < 0) continue;
+        left.splice(at, 1);
+        words.push(word);
+    }
+    const meaning = words.filter((word) => !FILLER.has(fold(word)));
+    const spelling = new Map();
+    const spell = (list) => {
+        const key = list.join(' ');
+        if (!spelling.has(key)) spelling.set(key, quranSpelling(list));
+        return spelling.get(key);
+    };
+    const found = [];
+    const add = (phrase, score, quotes) => {
+        const filled = { ...parsed, quotes };
+        const many = MANY[phrase.quotes.at(-1)];
+        const most = many ? phrase.quotes.length - 1 + many[1] : phrase.quotes.length;
+        if (quotes.length > most || parsed.numbers.length > phrase.numbers.length || (parsed.listMode && !many)) return;
+        // Never offer a text in a place that it does not fit.
+        if (quotes.some((value, index) => value.trim() && textProblem(slotOf(phrase, index), value))) return;
+        if (phrase.root && quotes.some((value, index) => slotOf(phrase, index) === 'root' && value.trim())) {
+            if (!options.index) {
+                needsRoots = true;
+                return;
+            }
+            // «الله غفور» has no single root.
+            if (quotes !== parsed.quotes && /\s/.test(quotes[0])) return;
+        }
+        // Only a text that the Quran has can give results as typed.
+        if (quotes !== parsed.quotes && slotOf(phrase, 0) !== 'root' && !isInQuran(quotes[0])) return;
+        const wording = write(phrase, filled);
+        // What is offered must be understood; only a text may still be missing.
+        if (!isUsable(wording, options.index)) return;
+        found.push({ phrase, score, text: wording });
+    };
+    for (const phrase of PHRASES) {
+        if (phrase === typed) continue;
+        const continues = phrase.frames.some((frame) => frame.startsWith(parsed.frame));
+        if (phrase.later && !continues) continue;
+        if (continues) {
+            add(phrase, 100, parsed.quotes);
+            continue;
+        }
+        if (typed) continue;
+        const other = [];
+        let hits = 0;
+        for (const word of meaning)
+            if (fold(word).length > 1 && phrase.vocabulary.some((known) => known.startsWith(fold(word)))) hits++;
+            else other.push(word);
+        // The other words are the text to search for. Nothing that was typed is dropped.
+        if (!other.length) {
+            if (hits || (!meaning.length && !words.length && parsed.quotes.length)) add(phrase, 10 * hits, parsed.quotes);
+        } else if (!parsed.quotes.length && phrase.quotes.length) add(phrase, 10 * hits, [spell(other)]);
+        // «بعد» may be a word to search for and not a part of the wording.
+        if (hits && !parsed.quotes.length && phrase.order < 3 && meaning.length <= 6) add(phrase, 1, [spell(meaning)]);
+    }
+    // «من» only says «find» in «من فضلك», but it can be the word to search for too.
+    if (!typed && !found.length && words.length && !meaning.length && !parsed.quotes.length)
+        for (const phrase of PHRASES.slice(0, 5)) add(phrase, 0, [spell(words)]);
+    const seen = new Set([request]);
+    const items = found.sort((a, b) => b.score - a.score || a.phrase.order - b.phrase.order)
+        .filter((item) => !seen.has(item.text) && seen.add(item.text))
+        .slice(0, options.limit)
+        .map((item) => ({ kind: 'phrase', label: item.text, hint: '', text: item.text, caret: caretFor(item.text) }));
+    return { items, needsRoots };
+}
+
+/**
+ * Completions for the request at the cursor: {items: [{kind, label, hint, text, caret}], needsRoots}.
+ * text and caret are the whole request and the cursor after choosing an item.
+ * index: the root index, or null while it is not loaded; needsRoots asks for it.
+ * free: also complete texts in other wordings, for the model.
+ */
+export function suggest(request, caret = request.length, { index = null, limit = 8, free = false } = {}) {
+    const options = { index, limit, free };
+    const quote = quoteAt(request, caret);
+    if (quote) return suggestText(request, caret, quote, options);
+    const surahs = suggestSurah(request, caret, options);
+    if (surahs?.length) return { items: surahs, needsRoots: false };
+    return suggestPhrases(request, options);
+}
+
+/** Conditions that can still be added to a complete request: [{label, text}]. */
+export function conditionsFor(request) {
+    const found = match(request);
+    if (!found || problemOf(found.phrase, found)) return [];
+    const many = MANY[found.phrase.quotes.at(-1)];
+    return [
+        ...SETTINGS.filter(([key]) => !found.settings[key]),
+        ...(many && !found.listMode ? LIST_MODES.slice(1) : []),
+    ].map(([, label]) => ({ label, text: request.trimEnd() + '، ' + label }))
+        .filter((condition) => condition.text.length <= 640);
+}
+
+export const supportedPhrases = PHRASES;

@@ -31,6 +31,10 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
     const gold = [...training, ...demonstrations].find(
         (row) => row.request === info.examples[0],
     ).expected;
+    const modelRequests = ["فتش في القرآن عن", "احسب تكرار"].map((start) => {
+        const row = training.find((candidate) => candidate.request.startsWith(start) && candidate.expected.status === "suggestion");
+        return [row.request, row.expected];
+    });
     const { default: builder } = await import(
         pathToFileURL(path.resolve(path.dirname(info.client), "vendor/query-builder.mjs")).href
     );
@@ -69,13 +73,14 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             "No model download on initial page load",
         );
         await page.locator(".block-text").first().fill("علم");
-        await page.locator("#arabic-search-assistant summary").click();
+        await page.locator("#arabic-search-assistant > summary").click();
+        await page.locator(".assistant-model > summary").click();
         await page.locator(".assistant-enable input[type=checkbox]").check();
         const start = Date.now();
         await page
             .getByRole("button", { name: "تنزيل وتشغيل المساعد", exact: true })
             .click();
-        await page.waitForSelector("#assistant-request", { timeout: 300000 });
+        await page.getByRole("button", { name: "إيقاف المساعد" }).waitFor({ timeout: 300000 });
         const cold = Date.now() - start;
         await page.locator("#assistant-request").fill(info.examples[0]);
         await page
@@ -83,18 +88,33 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             .click();
         await page.waitForSelector(".assistant-proposal", { timeout: 60000 });
         async function assertProposal(target) {
-            const proposed = await page.evaluate(() => window.__observedPlannerProposal);
             const expectedBlocks = builder.normalise(target.blocks);
-            assert.deepEqual(proposed?.blocks, expectedBlocks);
-            assert.deepEqual(proposed?.reference, target.reference);
-            assert.deepEqual(proposed?.settings || {}, target.settings || {});
+            assert.equal(
+                await page.locator(".assistant-settings li").count(),
+                Object.values(target.settings || {}).filter(Boolean).length,
+            );
             assert.deepEqual(
                 await page.locator(".assistant-proposal ol > li").allTextContents(),
                 expectedBlocks.map(builder.preview),
-                "The preview displays the blocks returned by the model",
+                "The preview displays the expected blocks",
             );
         }
         await assertProposal(gold);
+        // The examples are supported phrases with a fixed plan. Other wordings of the same requests go to the model.
+        for (const [request, target] of modelRequests) {
+            await page.evaluate(() => { window.__observedPlannerProposal = null; });
+            await page.locator("#assistant-request").fill(request);
+            await page
+                .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
+                .click();
+            await page.waitForFunction(() => window.__observedPlannerProposal, null, { timeout: 60000 });
+            await page.waitForSelector(".assistant-proposal");
+            assert.deepEqual(
+                await page.evaluate(() => window.__observedPlannerProposal.blocks),
+                builder.normalise(target.blocks),
+            );
+            await assertProposal(target);
+        }
         assert.equal(
             await page.locator(".assistant-examples:not(.assistant-root-examples) button").count(),
             info.examples.length,
@@ -203,7 +223,8 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             await new Promise((resolve) => setTimeout(resolve, 500));
             await route.continue().catch(() => {});
         });
-        await page.locator("#arabic-search-assistant summary").click();
+        await page.locator("#arabic-search-assistant > summary").click();
+        await page.locator(".assistant-model > summary").click();
         await page.locator(".assistant-enable input[type=checkbox]").check();
         await page
             .getByRole("button", { name: "تنزيل وتشغيل المساعد", exact: true })
@@ -213,8 +234,8 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             .click();
         await page.getByRole("button", { name: "تنزيل وتشغيل المساعد", exact: true }).waitFor();
         assert.ok(
-            !(await page.locator("#assistant-request").count()),
-            "Cancellation leaves the manual builder available",
+            !(await page.getByRole("button", { name: "إيقاف المساعد" }).count()),
+            "Cancellation leaves the model off",
         );
         assert.equal(
             await page.evaluate(
