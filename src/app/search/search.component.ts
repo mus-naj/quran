@@ -4,6 +4,7 @@ import {
     Component,
     DestroyRef,
     inject,
+    signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -31,6 +32,9 @@ export class SearchComponent {
         onChange: () => this.changeDetector.markForCheck(),
     });
 
+    /** Phones only: the filters start collapsed so the verses come first. */
+    readonly filtersOpen = signal(false);
+
     readonly applyAssistantProposal = (
         proposal: Parameters<typeof this.vm.applyAssistantProposal>[0],
     ) => this.vm.applyAssistantProposal(proposal);
@@ -47,6 +51,20 @@ export class SearchComponent {
 
     get filteredLibrary() {
         return this.vm.libraryEntries.filter(this.vm.libraryMatchesGroup);
+    }
+
+    get activeFilterCount() {
+        return [this.vm.useResults, this.vm.useSuwar]
+            .flatMap((selection) => Object.values(selection))
+            .filter(Boolean).length;
+    }
+
+    /** Page links sit below the list, so bring the start of the new page into view. */
+    goToPage(index: number) {
+        const previous = this.vm.currentPage;
+        this.vm.setPage(index);
+        if (this.vm.currentPage === previous) return;
+        document.getElementById('data-list')?.scrollIntoView();
     }
 
     importLibrary(event: Event) {

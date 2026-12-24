@@ -49,6 +49,7 @@ deployedSearch.hash = '!/search';
 
         const sidebar = page.locator('#main-container section.left');
         const suwar = sidebar.locator('.filter').nth(1);
+        await page.locator('.results-filter-toggle').click();
         await suwar.getByRole('checkbox').first().check();
         await page.waitForFunction(
             () =>

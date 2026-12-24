@@ -1071,7 +1071,19 @@
     }
 
     @if (vm.isSearchDone && vm.pagedItems.length) {
-        <section class="left" style="border-right: 1px">
+        <button
+            type="button"
+            class="results-filter-toggle"
+            [attr.aria-expanded]="filtersOpen()"
+            aria-controls="results-filters"
+            (click)="filtersOpen.set(!filtersOpen())"
+        >
+            {{ filtersOpen() ? 'إخفاء التصفية' : 'تصفية بحسب الكلمة أو السورة' }}
+            @if (activeFilterCount) {
+                <span class="results-filter-count">{{ activeFilterCount }} محدد</span>
+            }
+        </button>
+        <section id="results-filters" class="left" [class.filters-open]="filtersOpen()" style="border-right: 1px">
             <div class="sidebar-title">
                 <b>{{ vm.resultsCrossAyah ? 'عدد مجموعات المطابقة' : 'عدد الآيات' }} ({{ vm.filteredAyat.length }})</b>
             </div>
@@ -1244,7 +1256,7 @@
                             <a
                                 href=""
                                 [attr.aria-disabled]="vm.currentPage === 0"
-                                (click)="$event.preventDefault(); vm.prevPage()"
+                                (click)="$event.preventDefault(); goToPage(vm.currentPage - 1)"
                                 >« السابق</a
                             >
                         </li>
@@ -1257,7 +1269,7 @@
                                     href=""
                                     [attr.aria-label]="'الصفحة ' + (n + 1)"
                                     [attr.aria-current]="n === vm.currentPage ? 'page' : null"
-                                    (click)="$event.preventDefault(); vm.setPage(n)"
+                                    (click)="$event.preventDefault(); goToPage(n)"
                                     >{{ n + 1 }}</a
                                 >
                             </li>
@@ -1266,7 +1278,7 @@
                             <a
                                 href=""
                                 [attr.aria-disabled]="vm.currentPage === vm.pagedItems.length - 1"
-                                (click)="$event.preventDefault(); vm.nextPage()"
+                                (click)="$event.preventDefault(); goToPage(vm.currentPage + 1)"
                                 >التالي »</a
                             >
                         </li>
