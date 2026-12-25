@@ -1,6 +1,6 @@
 <div class="root-block">
     <label class="block-field">
-        <span>الجذر أو أي كلمة</span>
+        <span>{{ label }}</span>
         <input
             type="text"
             class="block-text"
@@ -9,15 +9,17 @@
             [ngModelOptions]="{ standalone: true }"
             maxlength="60"
             placeholder="مثلاً: ر ح م، يعلمون، مكتبة"
-            [attr.aria-describedby]="'block-hint-' + block.id"
+            [attr.aria-describedby]="hintId || null"
             autocomplete="off"
         />
     </label>
+    @if (canUnwiden) {
     <label class="root-words-toggle">
         <input type="checkbox" [checked]="true" [disabled]="!isOneWord" (change)="plainWord.emit()" />
         <span>كل كلمات الجذر</span>
         <small>{{ isOneWord ? 'ألغِ التحديد للبحث عن الكلمة «' + block.value.trim() + '» وحدها' : 'تطابق كل كلمات الجذر' }}</small>
     </label>
+    }
     @if (error) {
         <p class="field-hint root-block-error" role="alert">
             {{ error }} <button type="button" (click)="loadIndex()">إعادة المحاولة</button>

@@ -106,6 +106,7 @@ export function createSearchState({
         itemsPerPage: PAGE_SIZE,
         currentPage: 0,
         queryExclusions: [],
+        queryRequirements: [],
         queryBlocks: [],
         searchWaiting: false,
         useResults: {},
@@ -344,6 +345,32 @@ export function createSearchState({
     vm.isCrossAyah = () =>
         vm.queryBlocks.some((block) => block.type === 'ayahBreak');
 
+    /**
+     * Where the words of the required roots stand, or null when no single ayah of the text has them all.
+     * Words removed by a word exclusion do not count.
+     */
+    function requiredRanges(text, exclusions) {
+        const ranges = [];
+        for (const patterns of vm.queryRequirements) {
+            let met = false;
+            let start = 0;
+            for (const part of text.split(BOUNDARY)) {
+                const found = patterns.map((pattern) =>
+                    Array.from(part.matchAll(pattern), (match) => match.indices[0]).filter(
+                        (range) => !excludedBy(exclusions, 'word', QuranQueryBuilder.wordContext(part, range)),
+                    ),
+                );
+                if (found.every((places) => places.length)) {
+                    met = true;
+                    for (const [from, to] of found.flat()) ranges.push([from + start, to + start]);
+                }
+                start += part.length + BOUNDARY.length;
+            }
+            if (!met) return null;
+        }
+        return ranges;
+    }
+
     function matchAyat(query, regex) {
         const exclusions = vm.queryExclusions;
         const wordRules = exclusions.some((rule) => rule.scope === 'word');
@@ -369,8 +396,10 @@ export function createSearchState({
 
             const text = parts.map((part) => part.text).join(BOUNDARY);
             if (excludedBy(exclusions, 'verse', text)) continue;
+            // Required words are highlighted too, beside the matches of the other parts.
+            const ranges = requiredRanges(text, exclusions);
+            if (!ranges) continue;
             regex.lastIndex = 0;
-            const ranges = [];
             const exact_match = [];
             let occurrenceCount = 0;
             const wordText = wordRules ? text.replaceAll(BOUNDARY, ' ') : text;
@@ -600,7 +629,7 @@ export function createSearchState({
     vm.builderError = '';
     vm.queryEdited = false;
 
-    function setExclusions(compiled) {
+    function setConditions(compiled) {
         vm.queryExclusions = (compiled.exclusions || []).map(function (rule) {
             return {
                 scope: rule.scope,
@@ -609,6 +638,9 @@ export function createSearchState({
                 }),
             };
         });
+        vm.queryRequirements = (compiled.requirements || []).map((queries) =>
+            queries.map((query) => getRegexPatternForString(query, { wordMatch: 'contains' })),
+        );
     }
 
     function restoreBuilder(query) {
@@ -632,7 +664,7 @@ export function createSearchState({
         vm.queryBlocks.forEach(function (block) {
             block.id = ++nextBlockId;
         });
-        setExclusions(QuranQueryBuilder.compile(vm.queryBlocks));
+        setConditions(QuranQueryBuilder.compile(vm.queryBlocks));
     }
 
     vm.blockHint = function (block) {
@@ -739,8 +771,11 @@ export function createSearchState({
             onlyBlock.type === 'text' &&
             type !== 'exclude' &&
             (!onlyBlock.value.trim() ||
-                ['context', 'between', 'alternatives'].includes(type))
+                ['context', 'between', 'alternatives', 'allRoots'].includes(type))
         ) {
+            // The typed words become the first roots.
+            if (type === 'allRoots')
+                block.roots = QuranQueryBuilder.create(type, onlyBlock.value).roots;
             if (type === 'context' || type === 'between')
                 block.value = onlyBlock.value;
             if (type === 'alternatives')
@@ -749,7 +784,7 @@ export function createSearchState({
         }
         var previous = vm.queryBlocks
             .filter(function (part) {
-                return part.type !== 'exclude';
+                return !QuranQueryBuilder.isCondition(part);
             })
             .slice(-1)[0];
         if (block.type === 'text' && previous && previous.type === 'text')
@@ -820,6 +855,16 @@ export function createSearchState({
         }
         vm.builderChanged();
     };
+    vm.canAddRoot = (block) => block.roots.length < QuranQueryBuilder.maxRoots;
+    vm.canRemoveRoot = (block) => block.roots.length > QuranQueryBuilder.minRoots;
+    vm.addRoot = function (block) {
+        if (vm.canAddRoot(block)) block.roots.push(QuranQueryBuilder.rootEntry());
+        vm.builderChanged();
+    };
+    vm.removeRoot = function (block, index) {
+        if (vm.canRemoveRoot(block)) block.roots.splice(index, 1);
+        vm.builderChanged();
+    };
     vm.wordMatchChanged = function () {
         vm.searchConfig.excludePartOfWords =
             vm.searchConfig.wordMatch === 'whole';
@@ -840,7 +885,7 @@ export function createSearchState({
         var previous = vm.queryBlocks
             .slice(0, index)
             .filter(function (part) {
-                return part.type !== 'exclude';
+                return !QuranQueryBuilder.isCondition(part);
             })
             .slice(-1)[0];
         return (
@@ -854,13 +899,14 @@ export function createSearchState({
         var previous = vm.queryBlocks
             .slice(0, index)
             .filter(function (part) {
-                return part.type !== 'exclude';
+                return !QuranQueryBuilder.isCondition(part);
             })
             .slice(-1)[0];
         return (
             previous &&
             previous.type !== 'ayahBreak' &&
-            !['exclude', 'ayahBreak'].includes(vm.queryBlocks[index].type) &&
+            !QuranQueryBuilder.isCondition(vm.queryBlocks[index]) &&
+            vm.queryBlocks[index].type !== 'ayahBreak' &&
             !vm.canConnect(index)
         );
     };
@@ -1050,7 +1096,7 @@ export function createSearchState({
             return;
         }
         vm.userSearchQuery = compiled.query;
-        setExclusions(compiled);
+        setConditions(compiled);
         // Search explicitly even when the URL has not changed (for example,
         // after editing and restoring the same blocks).
         vm.useResults = {};
@@ -1085,6 +1131,7 @@ export function createSearchState({
                 root: block.type === 'root' ? block.root : undefined,
                 lemmas: block.type === 'root' ? block.lemmas : undefined,
                 query: block.type === 'root' ? block.query : undefined,
+                roots: block.type === 'allRoots' ? block.roots.map(QuranQueryBuilder.rootEntry) : undefined,
                 rootWords:
                     block.type !== 'root' && Array.isArray(block.rootWords) && block.rootWords.length
                         ? block.rootWords.map(function (entry) {

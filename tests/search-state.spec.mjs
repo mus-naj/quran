@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {
     all_ayat,
     all_suwar,
@@ -7,6 +8,7 @@ import {
     QuranSearchBlocks,
     QuranSearchLink,
 } from '../src/app/core/quran-engine.mjs';
+import { QuranRoots } from '../src/app/core/quran-roots.mjs';
 import { createSearchState } from '../src/app/search/search-state.mjs';
 import {
     createLibraryStore,
@@ -1254,6 +1256,124 @@ describe('Searching while a root part is loading', function () {
         await new Promise((resolve) => setTimeout(resolve));
         expect(vm.searchWaiting).toBeFalse();
         expect(vm.isSearchDone).toBeFalse();
+        vm.destroy();
+    });
+});
+
+describe('«آية تجمع جذور كلمتين أو أكثر»', function () {
+    let index;
+    beforeAll(async function () {
+        index = await QuranRoots.loadIndex(async (url) => JSON.parse(await readFile(new URL('../' + url, import.meta.url), 'utf8')));
+    });
+    const forms = (root) => index.details(index.rootId(root)).lemmas.flatMap((group) => group.forms);
+    const entry = (root) => ({ value: root, root, lemmas: [], query: QuranRoots.formsQuery(forms(root)) });
+    const allRoots = (...roots) => Object.assign(QuranSearchBlocks.create('allRoots'), { roots: roots.map(entry) });
+    /** Ayat that have an occurrence of every root in the corpus index, without the search engine. */
+    const expected = (...roots) => {
+        const sets = roots.map((root) => new Set(forms(root).flatMap((form) => form.occurrences.map((place) => place.ayah))));
+        return [...sets[0]].filter((ayah) => sets.every((set) => set.has(ayah))).sort((a, b) => a - b)
+            .map((ayah) => all_ayat[ayah].sura_id + ':' + all_ayat[ayah].verse_id);
+    };
+    const run = (blocks, location = createLocation()) => {
+        const vm = initState(location);
+        vm.queryBlocks = QuranSearchBlocks.normalise(blocks);
+        vm.searchButtonClicked();
+        expect(vm.builderError).toBe('');
+        vm.destroy();
+        return vm;
+    };
+    const found = (vm) => vm.foundAyat.map((ayah) => ayah.sura_id + ':' + ayah.verse_id);
+
+    it('finds exactly the ayat that have a word of every root', function () {
+        for (const roots of [['غفر', 'رحم'], ['رحم', 'غفر'], ['علم', 'حكم'], ['أمن', 'عمل', 'صلح'], ['سمو', 'أرض', 'خلق', 'يوم']]) {
+            const ayat = expected(...roots);
+            expect(ayat.length).toBeGreaterThan(0);
+            expect(found(run([allRoots(...roots)]))).withContext(roots.join(' ')).toEqual(ayat);
+        }
+    });
+
+    it('shows and counts the words of all the roots', function () {
+        const vm = run([allRoots('غفر', 'رحم')]);
+        const ayah = vm.foundAyat.find((item) => item.sura_id === 2 && item.verse_id === 173);
+        expect(ayah.matched).toEqual(['غَفُورٌ', 'رَحِيمٌ']);
+        expect(ayah.ayat[0].text_with_highlight.match(/highlightedText/g).length).toBe(2);
+    });
+
+    it('is a condition on the ayah next to other parts, wherever it stands', function () {
+        const text = Object.assign(QuranSearchBlocks.create('text', 'الله'), { matchMode: 'whole' });
+        const ayat = expected('غفر', 'رحم');
+        const plain = found(run([text])).filter((ayah) => ayat.includes(ayah));
+        expect(plain.length).toBeGreaterThan(0);
+        for (const blocks of [[text, allRoots('غفر', 'رحم')], [allRoots('غفر', 'رحم'), text]]) {
+            const vm = run(blocks);
+            expect(found(vm)).toEqual(plain);
+            expect(vm.foundAyat[0].matched.every((word) => /^ال/.test(word.normalize('NFC')))).toBe(true);
+            // The words of the roots are highlighted beside the text.
+            expect(vm.foundAyat[0].ayat[0].text_with_highlight.match(/highlightedText/g).length).toBeGreaterThan(2);
+        }
+        const both = run([allRoots('غفر', 'رحم'), allRoots('أمن', 'عمل')]);
+        expect(found(both)).toEqual(expected('غفر', 'رحم', 'أمن', 'عمل'));
+    });
+
+    it('works with exclusions and does not count excluded words', function () {
+        const exclude = (scope, value) => Object.assign(QuranSearchBlocks.create('exclude'), { scope, choices: [{ value }] });
+        const verse = found(run([allRoots('غفر', 'رحم'), exclude('verse', 'الله')]));
+        const all = expected('غفر', 'رحم');
+        expect(verse.length).toBeGreaterThan(0);
+        expect(verse.length).toBeLessThan(all.length);
+        const word = found(run([exclude('word', 'رحيم'), allRoots('غفر', 'رحم')]));
+        expect(word.length).toBeLessThan(all.length);
+        expect(word).not.toContain('2:173');
+    });
+
+    it('needs all the roots in one ayah when the search crosses ayat', function () {
+        const whole = (value) => Object.assign(QuranSearchBlocks.create('text', value), { matchMode: 'whole' });
+        const across = [whole('العالمين'), QuranSearchBlocks.create('ayahBreak'), whole('الرحمن')];
+        expect(found(run(across))).toEqual(['1:2']);
+        // «رب العالمين» and «الرحمن الرحيم» stand in two different ayat.
+        expect(found(run([...across, allRoots('ربب', 'رحم')]))).toEqual([]);
+        expect(found(run([...across, allRoots('ربب', 'علم')]))).toEqual(['1:2']);
+    });
+
+    it('names what is missing', function () {
+        const error = (block, ...before) => QuranSearchBlocks.compile([...before, block]).error;
+        const block = allRoots('غفر', 'رحم');
+        expect(error(QuranSearchBlocks.create('allRoots'))).toContain('الكلمة 1 من الجزء 1');
+        expect(error({ ...block, roots: [entry('غفر'), { ...entry('رحم'), query: '' }] })).toContain('الكلمة 2');
+        expect(error({ ...block, roots: [entry('غفر'), { value: 'انترنت', root: '', query: '' }] })).toContain('لم يُعثر على جذر «انترنت»');
+        expect(error({ ...block, roots: [entry('غفر'), { ...entry('غفر'), value: 'غفور' }] })).toContain('من الجذر نفسه');
+        expect(error({ ...block, roots: [entry('غفر'), { ...entry('رحم'), query: '.*' }] })).toBeDefined();
+        expect(error({ ...block, roots: [entry('غفر')] })).toContain('من 2 إلى 10');
+        expect(error(QuranSearchBlocks.create('text', ''), block)).toContain('الجزء 2');
+    });
+
+    it('is saved in links and the library, and restored', function () {
+        const location = createLocation();
+        const count = run([allRoots('علم', 'أتي', 'أخذ')], location).foundAyat.length;
+        expect(count).toBeGreaterThan(0);
+        const restored = initState(createLocation(location.read()));
+        expect(restored.savedQueryOnly).toBe(false);
+        expect(restored.queryBlocks[0].roots).toEqual([entry('علم'), entry('أتي'), entry('أخذ')]);
+        expect(restored.foundAyat.length).toBe(count);
+        restored.libraryForm.name = 'ثلاثة جذور';
+        restored.saveToLibrary();
+        expect(restored.libraryStatus).toBe('تم حفظ البحث في هذا المتصفح.');
+        restored.destroy();
+    });
+
+    it('takes the words typed before it and keeps between 2 and 10 roots', function () {
+        const vm = initState();
+        vm.queryBlocks[0].value = 'مغفرة ورحمة وعلم';
+        vm.addBlock('allRoots');
+        expect(vm.queryBlocks.length).toBe(1);
+        const [block] = vm.queryBlocks;
+        expect(block.roots.map((root) => root.value)).toEqual(['مغفرة', 'ورحمة', 'وعلم']);
+        vm.removeRoot(block, 0);
+        vm.removeRoot(block, 0);
+        expect(block.roots.map((root) => root.value)).toEqual(['ورحمة', 'وعلم']);
+        for (let i = 0; i < 12; i++) vm.addRoot(block);
+        expect(block.roots.length).toBe(10);
+        expect(QuranSearchBlocks.create('allRoots', 'ر ح م').roots.map((root) => root.value)).toEqual(['ر ح م', '']);
         vm.destroy();
     });
 });

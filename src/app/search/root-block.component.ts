@@ -58,7 +58,6 @@ interface RootIndex {
 
 /** The search part's state, kept on the builder block so it is saved in links and the library. */
 export interface RootBlock {
-    id: number;
     value: string;
     root: string;
     lemmas: string[];
@@ -82,6 +81,11 @@ export class RootBlockComponent implements OnInit {
     private readonly destroyRef = inject(DestroyRef);
 
     @Input({ required: true }) block!: RootBlock;
+    @Input() label = 'الجذر أو أي كلمة';
+    /** Id of the element that explains this field. */
+    @Input() hintId = '';
+    /** Whether the part can go back to the typed word alone. */
+    @Input() canUnwiden = true;
     /** Told about unfinished work, so that a search can wait for it. */
     @Input() track: (work: Promise<void>) => void = () => {};
     @Output() readonly changed = new EventEmitter<void>();

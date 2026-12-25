@@ -262,10 +262,49 @@
                                 @if (block.type === 'root') {
                                     <quran-root-block
                                         [block]="block"
+                                        [hintId]="'block-hint-' + block.id"
                                         [track]="vm.trackPart"
                                         (changed)="vm.builderChanged()"
                                         (plainWord)="vm.setRootWords(block, false)"
                                     ></quran-root-block>
+                                }
+                                @if (block.type === 'allRoots') {
+                                    <div class="all-roots">
+                                        @for (entry of block.roots; track entry) {
+                                            <div class="all-roots-row">
+                                                <quran-root-block
+                                                    [block]="entry"
+                                                    [label]="'الكلمة ' + ($index + 1) + ' أو جذرها'"
+                                                    [hintId]="'block-hint-' + block.id"
+                                                    [canUnwiden]="false"
+                                                    [track]="vm.trackPart"
+                                                    (changed)="vm.builderChanged()"
+                                                ></quran-root-block>
+                                                @if (vm.canRemoveRoot(block)) {
+                                                    <button
+                                                        type="button"
+                                                        (click)="vm.removeRoot(block, $index)"
+                                                        [attr.aria-label]="'حذف الكلمة ' + ($index + 1)"
+                                                    >
+                                                        حذف
+                                                    </button>
+                                                }
+                                            </div>
+                                        }
+                                        <button
+                                            type="button"
+                                            class="all-roots-add"
+                                            (click)="vm.addRoot(block)"
+                                            [disabled]="!vm.canAddRoot(block)"
+                                        >
+                                            إضافة كلمة أخرى
+                                        </button>
+                                        @if (vm.queryBlocks.length > 1) {
+                                            <p class="field-hint">
+                                                هذا شرط على الآية كلها، فلا يؤثر ترتيبه بين الأجزاء الأخرى.
+                                            </p>
+                                        }
+                                    </div>
                                 }
                                 @if (block.type === 'alternatives' || block.type === 'exclude') {
                                     <div class="choice-controls">
@@ -853,6 +892,7 @@
                 <div class="search-tools" aria-label="أدوات الكلمات والعبارات">
                     <button type="button" (click)="vm.addBlock('alternatives')">ابحث عن أحد الخيارات</button>
                     <button type="button" (click)="vm.addBlock('root')">ابحث بكلمات جذر</button>
+                    <button type="button" (click)="vm.addBlock('allRoots')">ابحث عن آية تجمع جذرين أو أكثر</button>
                     <button type="button" (click)="vm.addBlock('exclude')">أضف شرط استبعاد</button>
                     <button type="button" (click)="vm.addBlock('symbol')">ابحث بعلامة قرآنية</button>
                     <button type="button" (click)="vm.addBlock('context')">اكتشف كلمات قبل عبارة أو بعدها</button>

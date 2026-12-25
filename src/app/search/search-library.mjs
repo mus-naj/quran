@@ -1,5 +1,6 @@
 import {
-    QuranQueryBuilder,
+    // The search page's parts, root parts included.
+    QuranSearchBlocks as QuranQueryBuilder,
     QuranSearchLink,
     getRegexPatternForString,
 } from '../core/quran-engine.mjs';
@@ -27,7 +28,8 @@ export const QuranLibraryData = {
         if (
             typeof params.s !== 'string' ||
             !params.s.trim() ||
-            params.s.length > 10000 ||
+            // Several roots in one ayah list every Quran word of each root.
+            params.s.length > 60000 ||
             !getRegexPatternForString(params.s, {})
         ) {
             throw new Error(
