@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { describeBlocks } from '../assistant/assistant-phrases.mjs';
+import { describeSearch } from '../assistant/assistant-phrases.mjs';
 import { SearchAssistantComponent } from '../assistant/search-assistant.component';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
@@ -43,7 +43,12 @@ export class SearchComponent {
 
     /** The parts of the search that is shown, in words. */
     get searchedFor() {
-        return describeBlocks(this.vm.queryBlocks);
+        const { queryBlocks, reference, searchConfig, shouldRemoveLastHarakah } = this.vm;
+        return describeSearch({
+            blocks: queryBlocks,
+            reference,
+            settings: { ...searchConfig, removeLastHarakah: shouldRemoveLastHarakah },
+        });
     }
 
     constructor() {

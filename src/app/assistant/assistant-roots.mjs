@@ -248,11 +248,13 @@ function fieldsOf(block) {
 
 /** Text joined to single letters is part of a word, and so are the first or last letters of words. */
 function takesRoots(block, blocks) {
-    const at = blocks.indexOf(block);
+    // Conditions on the whole ayah are not joined to the parts written next to them.
+    const placed = blocks.filter((other) => !['exclude', 'allRoots'].includes(other.type));
+    const at = placed.indexOf(block);
     const isJoined = (left, right) => left && right && right.join !== 'space' && !QuranSearchBlocks.separates(left, right);
     const isLetter = (other) => ['letter', 'letters'].includes(other?.type);
-    if (isLetter(blocks[at - 1]) && isJoined(blocks[at - 1], block)) return false;
-    if (isLetter(blocks[at + 1]) && isJoined(block, blocks[at + 1])) return false;
+    if (at >= 0 && isLetter(placed[at - 1]) && isJoined(placed[at - 1], block)) return false;
+    if (at >= 0 && isLetter(placed[at + 1]) && isJoined(block, placed[at + 1])) return false;
     if (!QuranSearchBlocks.rootWordFields(block).length) return false;
     return !['starts', 'ends'].includes(block.matchMode) || block.type === 'context' || block.type === 'between';
 }
@@ -273,6 +275,7 @@ export function askForRoots(reading, proposal) {
  * The proposal with root words, or null when nothing changes.
  * chosen: [{text, root, letters, reason: 'asked' | 'absent', guessed}]; missing: words with no known root.
  * repeated: two words of one root in «آية تجمع جذور كلمتين أو أكثر», which needs different roots; or null.
+ * absentForm: a word asked for by «بصيغة» that the root does not have; or null.
  * tools: {index, model()}, from QuranRoots; the model is only loaded for words outside the Quran.
  */
 export async function chooseRoots(proposal, reading, tools) {
@@ -281,6 +284,7 @@ export async function chooseRoots(proposal, reading, tools) {
     const missing = [];
     let unsupported = false;
     let repeated = null;
+    let absentForm = null;
     if (reading.literal) return null;
 
     async function rootOf(word, wholeText) {
@@ -293,21 +297,34 @@ export async function chooseRoots(proposal, reading, tools) {
         return candidates[0] ?? null;
     }
 
-    const queryOf = (candidate) =>
-        QuranRoots.formsQuery(tools.index.details(candidate.rootId).lemmas.flatMap((group) => group.forms));
+    const queryOf = (candidate, lemmas = []) =>
+        QuranRoots.formsQuery(tools.index.details(candidate.rootId).lemmas
+            .filter((group) => !lemmas.length || lemmas.includes(group.lemma)).flatMap((group) => group.forms));
+
+    /** The words of the root that were asked for, in the spelling of the index. */
+    function lemmasOf(candidate, asked = []) {
+        const names = tools.index.details(candidate.rootId).lemmas.map((group) => group.lemma);
+        return [...new Set(asked.map((typed) => {
+            const word = typed.trim();
+            const found = names.find((name) => name === word) ??
+                names.find((name) => QuranRoots.normalizeWord(name) === QuranRoots.normalizeWord(word));
+            if (!found) absentForm ??= word;
+            return found;
+        }).filter(Boolean))];
+    }
 
     function widen(block, field, index, word, candidate, wholeText) {
-        const query = queryOf(candidate);
         if (block.type === 'text' && wholeText) {
             const { join } = block;
+            const lemmas = lemmasOf(candidate, block.lemmas);
             for (const key of Object.keys(block)) delete block[key];
-            Object.assign(block, QuranSearchBlocks.create('root', word), { root: candidate.root, query });
+            Object.assign(block, QuranSearchBlocks.create('root', word), { root: candidate.root, lemmas, query: queryOf(candidate, lemmas) });
             if (join !== undefined) block.join = join;
             return;
         }
         block.rootWords = [
             ...(block.rootWords || []),
-            { field, word: index, text: word, root: candidate.root, query },
+            { field, word: index, text: word, root: candidate.root, query: queryOf(candidate) },
         ];
     }
 
@@ -386,5 +403,5 @@ export async function chooseRoots(proposal, reading, tools) {
         }
     }
     if (!chosen.length && !missing.length && !unsupported) return null;
-    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported, repeated };
+    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported, repeated, absentForm };
 }

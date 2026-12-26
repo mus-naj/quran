@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
-    absentTexts, conditionsFor, describeBlocks, nextParts, planRequest, suggest, supportedPhrases,
+    absentTexts, clauses, describeSearch, joinedParts, nextParts, planRequest, suggest, supportedPhrases,
 } from '../src/app/assistant/assistant-phrases.mjs';
 import { chooseRoots } from '../src/app/assistant/assistant-roots.mjs';
 import {
@@ -19,7 +19,7 @@ const index = new QuranRoots.RootIndex(json('data/quran-roots.json'));
 const TEXTS = {
     text: ['الله', 'غفور رحيم', 'عَلِمَ'], word: ['رحمة', 'نور', 'هدى'], phrase: ['رب العالمين', 'إن الله', 'الحمد لله'],
     start: ['است', 'وال', 'ي'], end: ['ون', 'ين', 'م'], letter: ['ن', 'أ', 'ة'], root: ['رحم', 'صبر', 'علم'],
-    roots: ['غفر', 'رحمة', 'ع ل م'],
+    roots: ['غفر', 'رحمة', 'ع ل م'], lemmas: ['رَحِيم'],
     choices: ['علم', 'نور', 'هدى'], excluded: ['كفر', 'ون', 'ظلم'],
 };
 const NUMBERS = { words: [1, 20], gap: [0, 50], letters: [1, 50], surah: [2, 2], ayah: [255, 1] };
@@ -34,12 +34,28 @@ function fill(say, round = 0) {
         if (NUMBERS[kind]) return String(NUMBERS[kind][number++ % 2]);
         if (kind === 'choices') return TEXTS.choices.map((value) => '«' + value + '»').join(' أو ');
         if (kind === 'excluded') return TEXTS.excluded.slice(0, 1 + round).map((value) => '«' + value + '»').join(' أو ');
+        if (kind === 'lemmas') return '«رَحِيم» أو «راحم»';
         if (kind === 'roots') return TEXTS.roots.slice(0, 2 + (round % 2)).map((value) => '«' + value + '»').join(' و');
         return '«' + TEXTS[kind][quote++ % 3] + '»';
     });
 }
 
+/** A word of the root that the request names. */
+function lemmaOf(request) {
+    const root = /من جذر «([^»]+)» بصيغة/.exec(request)?.[1];
+    return root ? index.details(index.candidates(root).candidates[0].rootId).lemmas[0].lemma : 'رَحْمَة';
+}
+
 const plain = (value) => value.replace(/[^\u0621-\u063A\u0641-\u064A\u0671]/g, '');
+
+/** The parts of a request with their roots, as they are searched for. */
+async function searchOf(request) {
+    const plan = planRequest(request);
+    if (!plan?.proposal) return null;
+    const choice = await chooseRoots(plan.proposal, plan.reading, { index, model: async () => ({ predict: () => [] }) });
+    if (choice && (choice.missing.length || choice.unsupported || choice.repeated || choice.absentForm)) return null;
+    return { ...plan.proposal, blocks: (choice ?? plan.proposal).proposal?.blocks ?? plan.proposal.blocks };
+}
 
 /** Every completion must be a request that is understood, once its missing texts are typed. */
 const understood = new Set();
@@ -49,12 +65,13 @@ async function expectUnderstood(item, context) {
     // Roots must differ, so each missing one gets a word of its own.
     const samples = ['عسل', 'النحل'];
     // «تتبعها» waits for its part.
-    const text = (item.text + (item.kind === 'next' ? '«رحمة»' : '')).replace(/«\s*»/g, () => (/جذور «/.test(item.text) ? '«' + samples.pop() + '»' : '«رحمة»')).replace(/«([^\s»]+) »/g, '«$1 العالمين»');
+    const ending = item.kind === 'next' ? '«رحمة»' : /سورة $/.test(item.text) ? 'البقرة' : '';
+    const text = (item.text + ending).replace(/بصيغة «»/, 'بصيغة «' + lemmaOf(item.text) + '»').replace(/«\s*»/g, () => (/جذور «/.test(item.text) ? '«' + samples.pop() + '»' : '«رحمة»')).replace(/«([^\s»]+) »/g, '«$1 العالمين»');
     const letters = text.replace(/الحرف الاختياري «رحمة»/, 'الحرف الاختياري «ن»').replace(/الحرف «رحمة»/, 'الحرف «ن»')
         .replace(/العبارة الكاملة «رحمة»/, 'العبارة الكاملة «رب العالمين»').replace(/عبارة «رحمة»/, 'عبارة «رب العالمين»');
     const plan = planRequest(letters);
     // «آية تجمع جذور» compiles once its roots are found.
-    const waits = plan?.proposal?.blocks[0].type === 'allRoots';
+    const waits = plan?.proposal?.blocks.some((block) => block.type === 'allRoots');
     if (!plan || plan.problem || (!waits && QuranSearchBlocks.compile(plan.proposal.blocks).error)) {
         fail(context + ' → ' + item.text + ' : ' + (plan ? plan.problem : 'not understood'));
         return;
@@ -142,7 +159,7 @@ describe('Assistant phrases', () => {
 
     it('leave every other wording to the model', () => {
         for (const request of ['ما حكم الربا', 'لا تبحث عن نص «الله»', 'اجمع 3 كلمات بعد «ولكن» أو قبلها', 'ابحث عن نص «الله',
-            'اجمع -3 كلمات بعد «ولكن»', 'اجمع 1.5 كلمات بعد «ولكن»', 'ابحث عن كلمات من جذر', 'ابحث عن نص «الله» في سورة البقرة'])
+            'اجمع -3 كلمات بعد «ولكن»', 'اجمع 1.5 كلمات بعد «ولكن»', 'ابحث عن كلمات من جذر', 'ابحث عن نص «الله» في سورة الفيلة'])
             expect(planRequest(request)).withContext(request).toBeNull();
     });
 
@@ -207,7 +224,7 @@ describe('Assistant completions', () => {
         typed = choose(type(typed, 'غفو'), 'غفور');
         expect(typed.text).toBe('ابحث عن «الله» ثم «غفور» متجاورتين');
         typed = choose({ text: 'ابحث عن «الله» في سورة الكو', caret: 27 }, 'الكوثر');
-        expect(typed.text).toBe('ابحث عن «الله» في سورة ١٠٨ آية ١');
+        expect(typed.text).toBe('ابحث عن «الله» في سورة الكوثر');
         typed = choose({ text: 'ابحث عن العبارة الكاملة «رب', caret: 27 }, 'رب');
         expect(choose(type(typed, 'العا'), 'رب العالمين').text).toBe('ابحث عن العبارة الكاملة «رب العالمين»');
     });
@@ -241,7 +258,7 @@ describe('Assistant completions', () => {
     });
 
     it('never drop what was typed', () => {
-        for (const item of suggest('الله غفور', 9, { index }).items) expect(item.text).toContain('«الله غفور»');
+        for (const item of suggest('الله غفور', 9, { index }).items) expect(item.text).toContain(item.kind === 'condition' ? 'الله غفور' : '«الله غفور»');
         for (const item of suggest('اجمع 7 كلمات', 12, { index }).items) expect(item.text).toContain('٧');
         for (const item of suggest('«الله» «غفور»', 13, { index }).items) expect(item.text).toMatch(/«الله».*«غفور»/);
         for (const item of suggest('رحمة في بداية الآية فقط', undefined, { index }).items) expect(item.text).toContain('في بداية الآية فقط');
@@ -252,17 +269,20 @@ describe('Assistant completions', () => {
         const waiting = suggest('ابحث عن كلمات من جذر «صب');
         expect(waiting).toEqual({ items: [], needsRoots: true });
         expect(suggest('رحمة').needsRoots).toBe(true);
-        expect(suggest('الله', undefined, { index }).items.some((item) => /جذر/.test(item.text))).toBe(false);
+        expect(suggest('الله', undefined, { index }).items.some((item) => item.kind === 'phrase' && /جذر/.test(item.text))).toBe(false);
     });
 
     it('add conditions that keep the request supported', () => {
+        const conditions = (request) => suggest(request, undefined, { index }).items.filter((item) => item.kind === 'condition');
         for (const phrase of supportedPhrases) {
             const request = fill(phrase.say);
-            const conditions = conditionsFor(request);
-            expect(conditions.length).withContext(request).toBe(isList(phrase) ? 6 : 3);
-            for (const condition of conditions) expect(planRequest(condition.text)?.proposal).withContext(condition.text).toBeTruthy();
+            const offered = conditions(request);
+            for (const label of ['في بداية الآية فقط', 'في نهاية الآية فقط', 'جمع النتائج دون الحركة الأخيرة', 'مطابقة البحث كله ككلمات كاملة'])
+                expect(offered.some((item) => item.label === label)).withContext(request + ' ' + label).toBe(true);
+            expect(offered.some((item) => /الخيارات/.test(item.label))).withContext(request).toBe(isList(phrase));
         }
-        expect(conditionsFor('ابحث عن نص «»')).toEqual([]);
+        expect(conditions('ابحث عن نص «»')).toEqual([]);
+        expect(conditions('ابحث عن نص «الله»، في بداية الآية فقط').some((item) => item.label === 'في بداية الآية فقط')).toBe(false);
     });
 });
 
@@ -283,11 +303,7 @@ describe('A word typed by itself', () => {
 });
 
 describe('«تتبعها»', () => {
-    const search = async (request) => {
-        const plan = planRequest(request);
-        const choice = plan?.proposal && await chooseRoots(plan.proposal, plan.reading, { index, model: async () => ({ predict: () => [] }) });
-        return (choice || plan)?.proposal?.blocks;
-    };
+    const search = async (request) => (await searchOf(request))?.blocks;
     const ayat = (blocks) => {
         const regex = getRegexPatternForString(QuranSearchBlocks.compile(blocks).query, { wordMatch: 'contains' });
         return all_ayat.filter((ayah) => (regex.lastIndex = 0, regex.test(ayah.text)));
@@ -316,13 +332,12 @@ describe('«تتبعها»', () => {
         const plan = planRequest('العالمين تتبعها فاصل آية ثم «الرحمن الرحيم»، في نهاية الآية فقط');
         expect(plan.proposal.blocks.map((block) => block.type)).toEqual(['text', 'ayahBreak', 'text']);
         expect(plan.proposal.settings.searchOnEnd).toBe(true);
-        expect(describeBlocks(blocks)).not.toContain('لا حرف');
+        expect(describeSearch({ blocks })).not.toContain('لا حرف');
     });
 
     it('is a word of its own outside the quoted texts', () => {
         expect(planRequest('ابحث عن نص «تتبعها الرادفة»').proposal.blocks.length).toBe(1);
         expect(planRequest('ابحث عن نص «الله» تتبعها')?.problem).toBeTruthy();
-        expect(planRequest('ابحث عن الحرف «ن» تتبعها «من»')?.problem).toBeTruthy();
         expect(planRequest('ابحث عن آية تجمع جذور «غفر» و«رحم» تتبعها «من»')?.problem).toBeTruthy();
         expect(planRequest('ابحث عن نص «الله» تتبعها ما حكم الربا')).toBeNull();
     });
@@ -332,26 +347,27 @@ describe('«تتبعها»', () => {
         for (const request of ['رحمة', 'ابحث عن كلمة «رحمة» كاملة', 'اجمع ٣ كلمات بعد «ولكن»', 'ابحث عن كلمة «رحمة» كاملة تتبعها «من»'])
             expect(next(request)?.text).withContext(request).toMatch(/ تتبعها $/);
         expect(next('ابحث عن كلمة «رحمة» كاملة تت')?.text).toBe('ابحث عن كلمة «رحمة» كاملة تتبعها ');
-        for (const request of ['', 'ابحث عن نص «', 'ابحث عن الحرف «ن»', 'ابحث عن كلمة «رحمة» كاملة تتبعها '])
+        for (const request of ['', 'ابحث عن نص «', 'ابحث عن كلمة «رحمة» كاملة تتبعها '])
             expect(next(request)).withContext(request).toBeUndefined();
     });
 
     it('completes every next part while it is typed', async () => {
-        const start = 'ابحث عن كلمة «الله» كاملة تتبعها ';
-        const empty = suggest(start, undefined, { index }).items;
-        expect(empty.length).toBe(10);
-        for (const item of empty) expect(item.label).toMatch(/^تتبعها /);
-        const seen = new Set();
-        for (const part of nextParts) {
-            const request = start + fill(part.say);
-            expect(planRequest(request)?.proposal).withContext(request).toBeTruthy();
-            for (let end = start.length; end <= request.length; end++) {
-                const typed = request.slice(0, end);
-                if (seen.has(typed)) continue;
-                seen.add(typed);
-                for (const item of suggest(typed, undefined, { index }).items) {
-                    expect(item.text.startsWith(start)).withContext(typed).toBe(true);
-                    await expectUnderstood(item, typed);
+        for (const [start, parts, link] of [['ابحث عن كلمة «الله» كاملة تتبعها ', nextParts, 'تتبعها '], ['ابحث عن نص «الله» تتصل بها ', joinedParts, 'تتصل بها '], ['ابحث عن نص «الله» ', clauses, '']]) {
+            const empty = suggest(start, undefined, { index }).items;
+            if (link) expect(empty.length).toBe(parts.filter((part) => !part.later && !part.hidden).length);
+            if (link) for (const item of empty) expect(item.label.startsWith(link)).toBe(true);
+            const seen = new Set();
+            for (const part of parts) {
+                const request = start + fill(part.say);
+                expect(planRequest(request)?.proposal).withContext(request).toBeTruthy();
+                for (let end = start.length; end <= request.length; end++) {
+                    const typed = request.slice(0, end);
+                    if (seen.has(typed)) continue;
+                    seen.add(typed);
+                    for (const item of suggest(typed, undefined, { index }).items) {
+                        expect(item.text.startsWith(start.trimEnd())).withContext(typed + ' → ' + item.text).toBe(true);
+                        await expectUnderstood(item, typed);
+                    }
                 }
             }
         }
@@ -361,5 +377,104 @@ describe('«تتبعها»', () => {
         const request = 'ابحث عن كلمة «رح» كاملة تتبعها «من»';
         const item = suggest(request, request.indexOf('رح') + 2, { index }).items.find((candidate) => candidate.label === 'رحمة');
         expect(item.text).toBe('ابحث عن كلمة «رحمة» كاملة تتبعها «من»');
+    });
+});
+
+describe('Every option of the parts editor', () => {
+    const covers = async (request, wanted, more = {}) => {
+        const found = await searchOf(request);
+        expect(found).withContext(request).toBeTruthy();
+        if (!found) return;
+        const { blocks, reference, settings } = found;
+        expect(QuranSearchBlocks.compile(blocks).error).withContext(request).toBeUndefined();
+        expect(blocks.some((block) => Object.entries(wanted).every(([key, value]) => JSON.stringify(block[key]) === JSON.stringify(value))))
+            .withContext(request + ' ' + JSON.stringify(wanted)).toBe(true);
+        expect({ ...reference, ...settings }).withContext(request).toEqual(jasmine.objectContaining(more));
+    };
+    /** A complete request for every phrase, part and joined part. */
+    const all = [
+        ...supportedPhrases.map((phrase) => fill(phrase.say)),
+        ...nextParts.map((part) => 'ابحث عن كلمة «الله» كاملة تتبعها ' + fill(part.say)),
+        ...joinedParts.map((part) => 'ابحث عن نص «الله» تتصل بها ' + fill(part.say)),
+    ];
+
+    it('has a phrase, alone and after «تتبعها»', () => {
+        const combinations = [
+            ...QuranSearchBlocks.types.map((type) => ({ type: type.value })),
+            ...QuranSearchBlocks.textModes.map((mode) => ({ type: 'text', matchMode: mode.value })),
+            ...QuranSearchBlocks.gapModes.flatMap((mode) => ['ordered', 'either'].map((order) => ({ type: 'between', gapMode: mode.value, order }))),
+            ...QuranSearchBlocks.symbols.flatMap((symbol) => ['only', 'before', 'after'].map((symbolMode) => ({ type: 'symbol', symbol: symbol.value, symbolMode }))),
+            ...QuranSearchBlocks.repetitions.map((repetition) => ({ type: 'letters', repetition: repetition.value })),
+            ...QuranSearchBlocks.marks.flatMap((mark) => [false, true].flatMap((shadda) => [false, true].map((letterOptional) => (
+                { type: 'letter', letterMode: 'specific', mark: mark.value, shadda, letterOptional })))),
+            ...QuranSearchBlocks.marks.flatMap((mark) => [false, true].filter((shadda) => mark.value || shadda).map((shadda) => ({ type: 'letter', letterMode: 'any', mark: mark.value, shadda }))),
+            ...['before', 'after'].map((direction) => ({ type: 'context', direction })),
+            ...['verse', 'word'].map((scope) => ({ type: 'exclude', scope })),
+        ];
+        for (const [name, requests, without] of [['alone', all.slice(0, supportedPhrases.length), []],
+            // Conditions on the whole ayah are clauses.
+            ['next', all.slice(supportedPhrases.length, supportedPhrases.length + nextParts.length), ['exclude', 'allRoots', 'root']]]) {
+            const blocks = requests.flatMap((request) => planRequest(request)?.proposal?.blocks ?? [])
+                .concat(name === 'alone' ? [{ type: 'root' }] : []);
+            for (const wanted of combinations.filter(({ type }) => !without.includes(type)))
+                expect(blocks.some((block) => Object.entries(wanted).every(([key, value]) => block[key] === value))).withContext(name + ' ' + JSON.stringify(wanted)).toBe(true);
+        }
+    });
+
+    it('can join a part to the word before it', async () => {
+        await covers('ابحث عن نص «عل» تتصل بها الحرف «م» مع كسرة', { type: 'letter', value: 'م', mark: 'ِ', join: 'attached' });
+        await covers('عل تتصل بها حرف واحد مجهول بالضبط تتصل بها نهاية الكلمة «ن» تتبعها «الله»', { type: 'letters', repetition: 'one', join: 'attached' });
+        expect(planRequest('ابحث عن كلمة «الله» كاملة تتصل بها «م»').problem).toContain('كلمة كاملة');
+        const joined = suggest('ابحث عن كلمة «الله» كاملة', undefined, { index }).items.map((item) => item.label);
+        expect(joined).toContain('تتبعها');
+        expect(joined).not.toContain('تتصل بها');
+    });
+
+    it('can choose the words of a root', async () => {
+        await covers('ابحث عن كلمات من جذر «رحم» بصيغة «رَحِيم» أو «راحم»', { type: 'root', root: 'رحم', lemmas: ['رَحِيم', 'راحِم'] });
+        await covers('ابحث عن كلمة «الله» كاملة تتبعها كلمة من جذر «غفر» بصيغة «غفور»', { type: 'root', root: 'غفر' });
+        expect(await searchOf('ابحث عن كلمات من جذر «رحم» بصيغة «كتاب»')).toBeNull();
+        const offered = suggest('ابحث عن كلمات من جذر «رحم» بصيغة «رَحِيم» أو «', undefined, { index }).items.map((item) => item.label);
+        expect(offered).toContain('رَحْمَة');
+        expect(offered).not.toContain('رَحِيم');
+    });
+
+    it('can widen words to their roots in a next part', async () => {
+        await covers('ابحث عن كلمة «الله» كاملة تتبعها كلمة «غفور» ومشتقاتها', { type: 'root', root: 'غفر' });
+        await covers('اجمع ٣ كلمات بعد «صبر» مع المشتقات', { type: 'context' });
+        expect((await searchOf('اجمع ٣ كلمات بعد «صبر» مع المشتقات')).blocks[0].rootWords.length).toBe(1);
+    });
+
+    it('can limit any request to a surah, an ayah, or whole words', async () => {
+        for (const request of all.filter((candidate) => !/سورة/.test(candidate))) {
+            await covers(request + '، في سورة البقرة', {}, { surah: 2, ayah: null });
+            await covers(request + '، في سورة آل عمران آية ٨', {}, { surah: 3, ayah: 8 });
+        }
+        await covers('رحمة في الآية رقم ٥، في نهاية الآية فقط', { type: 'text' }, { surah: null, ayah: 5, searchOnEnd: true });
+        for (const [label, wordMatch] of [['ككلمات كاملة', 'whole'], ['من بداية كلمة', 'starts'], ['حتى نهاية كلمة', 'ends']])
+            await covers('رحمة تتبعها من، مطابقة البحث كله ' + label, { type: 'text' }, { wordMatch });
+        for (const request of ['رحمة في سورة الكوثر آية ٤', 'رحمة في سورة ١١٥', 'رحمة في الآية رقم ٢٨٧', 'رحمة في سورة البقرة في سورة النساء'])
+            expect(planRequest(request)?.problem).withContext(request).toBeTruthy();
+        expect(suggest('رحمة في سورة ', undefined, { index }).items.length).toBe(114);
+    });
+
+    it('can exclude words from any request, and require roots', async () => {
+        for (const request of all.filter((candidate) => !/جذور/.test(candidate))) {
+            await covers(request + ' واستبعد الآيات التي تحتوي «كفر» أو «ظلم»، مطابقة الخيارات كبدايات كلمات',
+                { type: 'exclude', scope: 'verse', matchMode: 'starts', choices: [{ value: 'كفر' }, { value: 'ظلم' }] });
+            await covers(request + ' واشترط أن تجمع الآية جذور «غفر» و«رحم»', { type: 'allRoots' });
+        }
+        const found = await searchOf('رحمة واستبعد الآيات التي تحتوي جذر «كفر» واستبعد الكلمات المطابقة التي تحتوي «ون» في سورة البقرة');
+        expect(found.blocks.map((block) => [block.type, block.scope])).toEqual([['text', 'verse'], ['exclude', 'verse'], ['exclude', 'word']]);
+        expect(found.blocks[1].rootWords[0].root).toBe('كفر');
+        expect(found.reference.surah).toBe(2);
+    });
+
+    it('is found by its name in the editor', () => {
+        const labels = (typed) => suggest(typed, undefined, { index }).items.map((item) => item.label).join('\n');
+        for (const [typed, wanted] of [['فاصل آية', /فاصل آية/], ['أحد هذه الخيارات', /الخيارات/], ['شرط استبعاد', /استبعد/], ['علامة قرآنية', /السجدة/],
+            ['حرف وحركته', /الحرف/], ['حروف غير محددة', /حرف|حروف/], ['كلمة غير محددة', /غير محددة/], ['جمع كلمات', /اجمع|جمع/], ['المسافة بين عبارتين', /ثم/],
+            ['رحمة في سو', /في سورة/], ['رحمة واستبعد', /واستبعد/], ['رحمة تتص', /تتصل بها/]])
+            expect(labels(typed)).withContext(typed).toMatch(wanted);
     });
 });

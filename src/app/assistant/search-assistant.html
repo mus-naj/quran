@@ -22,14 +22,6 @@
         @if (check().absent) {
             <p class="field-hint assistant-absent">لم يرد «{{check().absent}}» في القرآن كما كتبته. سأبحث بكلمات جذره إن وُجد، أو اختر كلمة من الاقتراحات.</p>
         }
-        @if (conditions().length) {
-            <div class="assistant-examples assistant-conditions">
-                <span>أضف شرطاً:</span>
-                @for (condition of conditions(); track condition.label) {
-                    <button type="button" (click)="addCondition(condition.text)">{{condition.label}}</button>
-                }
-            </div>
-        }
     </form>
     <p class="assistant-status" role="status" aria-live="polite">{{assistant.message}}</p>
     @if (assistant.proposal && (assistant.chosenRoots.length || assistant.canChooseRoots)) {
@@ -63,7 +55,7 @@
     </div>
     <details #more class="assistant-more" (toggle)="more.open && openAssistant()">
         <summary>أمثلة أخرى وطريقة الكتابة</summary>
-        <p id="assistant-instructions" class="field-hint">الصيغ المقترحة تُفهم دائماً كما هي مكتوبة، دون تنزيل. ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. ولإضافة جزء يأتي بعد ما كتبته مباشرة، اختر «تتبعها». لا يقدم هذا البحث تفسيراً أو بحثاً بالمعنى.</p>
+        <p id="assistant-instructions" class="field-hint">الصيغ المقترحة تُفهم دائماً كما هي مكتوبة، دون تنزيل. ضع الكلمات المطلوبة بين «علامتي تنصيص»، واكتب الأعداد بالأرقام مثل ٣ أو 3. ولإضافة جزء يأتي بعد ما كتبته مباشرة، اختر «تتبعها»، ولإكمال الكلمة نفسها «تتصل بها»، ثم الشروط مثل «في سورة». لا يقدم هذا البحث تفسيراً أو بحثاً بالمعنى.</p>
         <div class="assistant-examples assistant-root-examples">
             <span>بالجذر:</span>
             @for (example of rootExamples; track example) {

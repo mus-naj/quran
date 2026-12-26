@@ -704,15 +704,17 @@ export function createSearchState({
             )
         )
             return false;
+        var wordMatch = settings.wordMatch || 'contains';
+        if (!vm.wordMatchOptions.some((option) => option.value === wordMatch)) return false;
         if (compiled.error) return false;
-        if (reference.surah !== null || reference.ayah !== null) {
-            if (
-                !Number.isInteger(reference.surah) ||
-                !Number.isInteger(reference.ayah) ||
-                !references.has(reference.surah + ':' + reference.ayah)
-            )
-                return false;
-        }
+        // Either number may be left out: a whole surah, or the same ayah of every surah.
+        var isNumber = (value, most) => value === null || (Number.isInteger(value) && value >= 1 && value <= most);
+        if (
+            !isNumber(reference.surah, all_suwar.length) ||
+            !isNumber(reference.ayah, 286) ||
+            (reference.surah && reference.ayah && !references.has(reference.surah + ':' + reference.ayah))
+        )
+            return false;
         var previous = structuredClone({
             blocks: vm.queryBlocks,
             reference: vm.reference,
@@ -731,8 +733,8 @@ export function createSearchState({
         vm.searchConfig = {
             searchFromBeginning: settings.searchFromBeginning,
             searchOnEnd: settings.searchOnEnd,
-            excludePartOfWords: false,
-            wordMatch: 'contains',
+            excludePartOfWords: wordMatch === 'whole',
+            wordMatch,
         };
         vm.shouldRemoveLastHarakah = settings.removeLastHarakah;
         vm.savedQueryOnly = false;

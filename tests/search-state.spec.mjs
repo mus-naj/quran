@@ -964,6 +964,30 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(vm.searchConfig.searchOnEnd).toBe(true);
         expect(vm.shouldRemoveLastHarakah).toBe(true);
     });
+    it('applies and saves a whole surah, one ayah number, and whole-search word limits', function () {
+        for (var [reference, wordMatch] of [
+            [{ surah: 2, ayah: null }, 'whole'],
+            [{ surah: null, ayah: 5 }, 'starts'],
+            [{ surah: null, ayah: null }, 'ends'],
+        ]) {
+            var candidate = plan([QuranQueryBuilder.create('text', 'رحم')], reference);
+            candidate.settings = { searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false, wordMatch };
+            expect(vm.applyAssistantProposal(candidate)).toBe(true);
+            expect(vm.searchConfig.wordMatch).toBe(wordMatch);
+            vm.searchButtonClicked();
+            var saved = QuranSearchLink.parameters(location.read());
+            expect(saved.surah ?? null).toBe(reference.surah);
+            expect(saved.ayah ?? null).toBe(reference.ayah);
+            expect(vm.reference).toEqual(jasmine.objectContaining(reference));
+        }
+        var before = structuredClone(vm.queryBlocks);
+        for (var wrong of [{ surah: 115, ayah: null }, { surah: null, ayah: 287 }, { surah: 0, ayah: null }])
+            expect(vm.applyAssistantProposal(plan([QuranQueryBuilder.create('text', 'نور')], wrong))).toBe(false);
+        var unknown = plan([QuranQueryBuilder.create('text', 'نور')]);
+        unknown.settings = { searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false, wordMatch: 'other' };
+        expect(vm.applyAssistantProposal(unknown)).toBe(false);
+        expect(vm.queryBlocks).toEqual(before);
+    });
     it('rejects malformed global settings without replacing the draft', function () {
         var before = structuredClone(vm.queryBlocks),
             candidate = plan([QuranQueryBuilder.create('text', 'نور')]);

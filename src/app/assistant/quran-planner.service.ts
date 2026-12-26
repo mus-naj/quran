@@ -26,6 +26,7 @@ export interface PlannerSuggestion {
         searchFromBeginning?: boolean;
         searchOnEnd?: boolean;
         removeLastHarakah?: boolean;
+        wordMatch?: string;
     };
 }
 

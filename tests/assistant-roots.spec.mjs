@@ -94,6 +94,14 @@ describe('Assistant root choice', () => {
         expect(all.roots).toEqual([true, false]);
     });
 
+    it('widens an exclusion that is written after a letter', async () => {
+        const blocks = [{ type: 'letter', value: 'ن', letterMode: 'specific' }, { type: 'exclude', choices: [{ value: 'رحمة' }] }];
+        const reading = { quotes: ['ن', 'رحمة'], roots: [false, true], literal: false };
+        const result = await chooseRoots(make(...blocks), reading, tools);
+        expect(result.unsupported).toBe(false);
+        expect(roots(result)).toEqual([['رحمة', 'رحم', 'asked']]);
+    });
+
     it('refuses roots for parts of words', async () => {
         const proposal = make({ type: 'text', value: 'رحم', matchMode: 'starts' });
         expect(canChooseRoots(proposal)).toBe(false);

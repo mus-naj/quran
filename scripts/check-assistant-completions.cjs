@@ -33,7 +33,8 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 
             // A plain word leads to a phrase, and a phrase to a Quran word.
             await box.click();
-            assert.equal(await list.getByRole('option').count(), 8);
+            // Every phrase can be found by scrolling.
+            assert.ok(await list.getByRole('option').count() > 80);
             await box.pressSequentially('بعد');
             await press(option('اجمع ٣ كلمات بعد «…»'));
             assert.equal(await box.inputValue(), 'اجمع ٣ كلمات بعد «»');
@@ -45,9 +46,10 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             await press(option('ولكن'));
             assert.equal(await box.inputValue(), 'اجمع ٣ كلمات بعد «ولكن»');
             await page.locator('#assistant-check[data-state=supported]').waitFor();
-            // A complete request can only go on with a next part.
-            await list.locator('li:only-child', { hasText: 'تتبعها' }).waitFor();
-            await press(page.locator('.assistant-conditions').getByRole('button', { name: 'في بداية الآية فقط', exact: true }));
+            // A complete request goes on with a next part or a condition.
+            await list.locator('li:first-child', { hasText: 'تتبعها' }).waitFor();
+            await press(option('في بداية الآية فقط'));
+            assert.equal(await box.inputValue(), 'اجمع ٣ كلمات بعد «ولكن»، في بداية الآية فقط');
             await press(search);
             await page.locator('.searched-for', { hasText: 'جمع 3 من الكلمات بعد «ولكن»' }).waitFor();
             assert.equal(await page.locator('#search-from-beginning').isChecked(), true);
@@ -96,6 +98,46 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             assert.match((await page.locator('#data-list > li').first().innerText()).replace(/[\u064B-\u0652\u0670]/g, ''), /الله غفور رحيم/);
             if (process.env.ASSISTANT_SCREENSHOT)
                 await page.screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-results-' + width + '.png') });
+
+            // Conditions are chosen one after the other: words to exclude, a surah, and whole words.
+            await box.fill('');
+            await box.pressSequentially('ابحث عن نص «رحم»');
+            await press(option('واستبعد الآيات التي تحتوي جذر «…»'));
+            await box.pressSequentially('عذب');
+            await press(option('عذب'));
+            await press(option('في سورة …'));
+            await box.pressSequentially('الب');
+            await press(option('البقرة'));
+            assert.equal(await box.inputValue(), 'ابحث عن نص «رحم» واستبعد الآيات التي تحتوي جذر «عذب»، في سورة البقرة');
+            await press(option('مطابقة البحث كله من بداية كلمة'));
+            await page.locator('#assistant-check[data-state=supported]').waitFor();
+            await press(search);
+            await page.locator('.searched-for', { hasText: 'البقرة' }).waitFor();
+            await page.locator('#data-list > li').first().waitFor();
+            assert.equal(await page.locator('.query-builder').isVisible(), false);
+            // The link gives the same search again.
+            const found = await summary.innerText();
+            await page.reload();
+            await page.locator('#data-list > li').first().waitFor();
+            assert.equal(await summary.innerText(), found);
+
+            // «تتصل بها» goes on inside the word.
+            await box.fill('');
+            await box.pressSequentially('ابحث عن نص «عل»');
+            await press(option('تتصل بها'));
+            await press(option('تتصل بها الحرف «…» مع كسرة'));
+            await box.pressSequentially('م');
+            await page.locator('#assistant-check[data-state=supported]').waitFor();
+            await press(search);
+            await page.locator('.searched-for', { hasText: '«عل»' }).waitFor();
+            await page.locator('#data-list > li').first().waitFor();
+            await box.fill('');
+            await box.pressSequentially('الله');
+            await press(search);
+            await page.locator('.searched-for', { hasText: '«الله»' }).waitFor();
+            await box.fill('ابحث عن كلمة «الله» كاملة تتبعها كلمة من جذر «غفر» تتبعها كلمة «رحيم»');
+            await press(search);
+            await page.locator('.searched-for', { hasText: 'غ ف ر' }).waitFor();
 
             // The parts are there to edit, and a manual search empties the box.
             await page.locator('.manual-search > summary').click();

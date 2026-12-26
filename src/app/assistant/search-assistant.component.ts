@@ -6,7 +6,7 @@ import { toLatin } from '../core/numerals.mjs';
 import { QuranSearchBlocks as QuranQueryBuilder } from '../core/quran-engine.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
 import { releaseVersion } from '../core/release';
-import { absentTexts, conditionsFor, describeBlocks, planRequest, suggest } from './assistant-phrases.mjs';
+import { absentTexts, describeSearch, planRequest, suggest } from './assistant-phrases.mjs';
 import { askForRoots, canChooseRoots, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
 import {
     type PlannerManifest,
@@ -21,7 +21,7 @@ type RequestStatus = 'ready' | 'thinking' | 'clarify';
 type ModelStatus = 'idle' | 'checking' | 'unavailable' | 'error' | 'loading' | 'on';
 
 interface Completion {
-    kind: 'phrase' | 'text' | 'surah' | 'next';
+    kind: 'phrase' | 'text' | 'surah' | 'next' | 'condition';
     label: string;
     hint: string;
     text: string;
@@ -49,6 +49,7 @@ interface RootChoice {
     missing: string[];
     unsupported: boolean;
     repeated: [string, string] | null;
+    absentForm: string | null;
 }
 
 type RequestReading = ReturnType<typeof readRequest>;
@@ -127,7 +128,6 @@ export class SearchAssistantComponent {
     readonly completions = signal<Completion[]>([]);
     /** The completion chosen with the arrow keys; -1 for none. */
     readonly activeCompletion = signal(-1);
-    readonly conditions = computed<{ label: string; text: string }[]>(() => conditionsFor(this.state().text));
     private readonly modelOn = computed(() => this.state().model === 'on');
     private readonly text = computed(() => this.state().text);
     readonly check = computed<RequestCheck>(() => {
@@ -142,7 +142,7 @@ export class SearchAssistantComponent {
                 : plan.reading.quotes.filter((_: string, at: number) => plan.reading.roots[at]);
             return result(
                 'supported',
-                'سأبحث عن: ' + describeBlocks(plan.proposal.blocks) + (roots.length ? '، مع كل كلمات جذر «' + roots.join('» و«') + '»' : ''),
+                'سأبحث عن: ' + describeSearch(plan.proposal) + (roots.length ? '، مع كل كلمات جذر «' + roots.join('» و«') + '»' : ''),
                 absentTexts(plan)[0] ?? '',
             );
         }
@@ -306,11 +306,6 @@ export class SearchAssistantComponent {
         this.setRequest(completion.text, completion.caret);
         // Go on with the next text that is missing, or with «تتبعها».
         this.complete();
-    }
-
-    addCondition(text: string): void {
-        this.setRequest(text, text.length);
-        this.closeCompletions();
     }
 
     searchExample(text: string): void {
@@ -477,7 +472,7 @@ export class SearchAssistantComponent {
                 index,
                 model: () => QuranRoots.loadModel(releaseVersion),
             })) as RootChoice | null;
-            if (choice?.missing.length || choice?.repeated) return choice;
+            if (choice?.missing.length || choice?.repeated || choice?.absentForm) return choice;
             return choice && !QuranQueryBuilder.compile(choice.proposal.blocks).error ? choice : null;
         } catch {
             // The suggestion still works as typed unless the user asked for roots.
@@ -496,6 +491,7 @@ export class SearchAssistantComponent {
     private rootProblem(choice: RootChoice | 'unavailable' | null): string {
         if (choice === 'unavailable') return 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
         if (choice?.missing.length) return 'لم أجد جذراً للكلمة «' + choice.missing[0] + '».';
+        if (choice?.absentForm) return 'لم أجد الصيغة «' + choice.absentForm + '» بين كلمات هذا الجذر. اختر من الاقتراحات.';
         if (choice?.repeated)
             return '«' + choice.repeated[0] + '» و«' + choice.repeated[1] + '» من الجذر نفسه. اكتب كلمة من جذر آخر.';
         if (choice?.unsupported)
