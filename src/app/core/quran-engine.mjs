@@ -188,14 +188,18 @@ function getRegexPatternForString(text, config) {
  * the other parts, and compile() returns it in requirements. With no other part to find, its words are the matches.
  * «فاصل آية» can also mean «anywhere in the next ayah» (ayahMode 'anywhere'): compile() writes ANYWHERE_BREAK there,
  * and the search page looks for the query on each side of it by itself.
+ * «ومعه في الآية نفسها» (sameAyah) does the same within one ayah: SAME_AYAH stands between parts that may come in any
+ * order and at any distance.
  */
-var ANYWHERE_BREAK = '\uE005';
+var ANYWHERE_BREAK = '\uE005', SAME_AYAH = '\uE007';
 var QuranSearchBlocks = (function () {
     var rootType = {value: 'root', label: 'كلمات من جذر', hint: 'اكتب جذراً مثل «ر ح م» أو أي كلمة، فتطابق كل كلمات هذا الجذر في القرآن كلماتٍ كاملة. يمكنك اختيار ما تريد من كلماته.'};
     var types = QuranQueryBuilder.types.slice();
     types.splice(types.findIndex(function (type) { return type.value === 'alternatives'; }) + 1, 0, rootType);
     var allRootsType = {value: 'allRoots', label: 'آية تجمع جذور كلمتين أو أكثر', hint: 'اكتب كلمتين أو أكثر، أو جذورها، فتظهر الآيات التي وردت فيها كلمة من كل جذر، بأي ترتيب ومهما تباعدت.'};
     types.splice(types.indexOf(rootType) + 1, 0, allRootsType);
+    var sameAyahType = {value: 'sameAyah', label: 'ومعه في الآية نفسها', hint: 'ضعه بين جزأين لتظهر الآيات التي ورد فيها كل منهما، بأي ترتيب ومهما تباعدا. ويمكنك تكراره لأجزاء أخرى.'};
+    types.splice(types.findIndex(function (type) { return type.value === 'ayahBreak'; }) + 1, 0, sameAyahType);
     var minRoots = 2, maxRoots = 10;
     // New «المسافة بين عبارتين» parts start with this distance. normalise() keeps the older default,
     // because saved links leave out 'atLeastOne'.
@@ -358,13 +362,27 @@ var QuranSearchBlocks = (function () {
     function isAnywhereBreak(block) {
         return Boolean(block) && block.type === 'ayahBreak' && block.ayahMode === 'anywhere';
     }
+    function isSameAyah(block) {
+        return Boolean(block) && block.type === sameAyahType.value;
+    }
+    /** Parts that stand between two others and find nothing themselves. */
+    function isBreak(block) {
+        return Boolean(block) && (block.type === 'ayahBreak' || isSameAyah(block));
+    }
     function compile(blocks) {
-        var compiled = compileConditions(blocks);
-        if (compiled.error || !blocks.some(isAnywhereBreak)) return compiled;
+        if (!Array.isArray(blocks) || !blocks.some(function (block) { return isAnywhereBreak(block) || isSameAyah(block); })) return compileConditions(blocks);
+        var placed = blocks.filter(function (block) { return !isCondition(block); });
+        if (placed.some(function (block, index) { return isSameAyah(block) && (!index || index === placed.length - 1 || isBreak(placed[index - 1]) || isBreak(placed[index + 1])); }))
+            return {error: 'ضع «' + sameAyahType.label + '» بين جزأين للبحث.'};
+        var compiled = compileConditions(blocks.map(function (block) {
+            return isSameAyah(block) ? Object.assign({}, block, {type: 'ayahBreak'}) : block;
+        }));
+        if (compiled.error) return compiled;
         // Only the breaks write this character, in their own order.
-        var breaks = blocks.filter(function (block) { return block.type === 'ayahBreak'; }), next = 0;
+        var breaks = blocks.filter(isBreak), next = 0;
         return Object.assign({}, compiled, {query: compiled.query.replace(/\uE004/g, function (edge) {
-            return isAnywhereBreak(breaks[next++]) ? ANYWHERE_BREAK : edge;
+            var block = breaks[next++];
+            return isSameAyah(block) ? SAME_AYAH : isAnywhereBreak(block) ? ANYWHERE_BREAK : edge;
         })});
     }
     function compileConditions(blocks) {
@@ -452,6 +470,7 @@ var QuranSearchBlocks = (function () {
                 return '«' + Array.from(entry.root).join(' ') + '»' + (entry.lemmas && entry.lemmas.length ? ' (' + entry.lemmas.join('، ') + ')' : '');
             }).join(' و');
         }
+        if (isSameAyah(block)) return 'ومعه في الآية نفسها ← بأي ترتيب';
         if (isAnywhereBreak(block)) return 'فاصل آية ← في أي موضع من الآية التالية في السورة نفسها';
         if (block.type !== 'root') return QuranQueryBuilder.preview(block) + rootWordsPreview(block);
         return rootPreview(block);
@@ -474,7 +493,7 @@ var QuranSearchBlocks = (function () {
     function separates(left, right) {
         return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
     }
-    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, ayahModes: ayahModes, isAnywhereBreak: isAnywhereBreak, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
+    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, ayahModes: ayahModes, isAnywhereBreak: isAnywhereBreak, isSameAyah: isSameAyah, isBreak: isBreak, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
 }());
 
 var QuranSearchLink = {
@@ -759,7 +778,7 @@ function surah_name(id) {
 }
 
 export {
-    ANYWHERE_BREAK,
+    ANYWHERE_BREAK, SAME_AYAH,
     all_ayat, all_suwar, QuranQueryBuilder, QuranSearchBlocks, QuranSearchLink, QuranResults,
     FATHATAN, DAMMATAN, KASRATAN, FATHA, DAMMA, KASRA, SHADDA, SUKUN,
     ANY_SINGLE_LETTER, quran_symbols, any_word_letter, alharakat_mufradah,

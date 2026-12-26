@@ -16,6 +16,7 @@ import {
     QuranResults,
     QuranSearchLink,
     removeHarakatOfLastHarf,
+    SAME_AYAH,
     SHADDA,
     SUKUN,
     uniqueItems,
@@ -26,6 +27,7 @@ const PAGE_SIZE = 20;
 const INITIAL_FREQUENCIES = 200;
 const MORE_FREQUENCIES = 1000;
 const BOUNDARY = '\uE004';
+const SIDES = new RegExp('([' + ANYWHERE_BREAK + SAME_AYAH + '])');
 const ayatByReference = new Map(
     all_ayat.map((ayah) => [referenceKey(ayah), ayah]),
 );
@@ -411,15 +413,19 @@ export function createSearchState({
         return { values, ranges, count };
     }
 
-    /** regexes: one per side of «في أي موضع من الآيتين»; each side has its own ayat, and all sides must match. */
+    /**
+     * regexes: one per side of «في أي موضع من الآيتين» and «ومعه في الآية نفسها»; all sides must match.
+     * The sides of the second one share their ayah.
+     */
     function matchAyat(query, regexes) {
         const exclusions = vm.queryExclusions;
         const wordRules = exclusions.some((rule) => rule.scope === 'word');
         let ayahCount = 0;
-        const sides = query.split(ANYWHERE_BREAK).map((side, index) => {
-            const from = ayahCount;
-            ayahCount += side.split(BOUNDARY).length;
-            return { regex: regexes[index], from, to: ayahCount };
+        const pieces = query.split(SIDES);
+        const sides = regexes.map((regex, index) => {
+            const from = index && pieces[2 * index - 1] === SAME_AYAH ? ayahCount - 1 : ayahCount;
+            ayahCount = from + pieces[2 * index].split(BOUNDARY).length;
+            return { regex, from, to: ayahCount };
         });
         const groups = [];
 
@@ -447,18 +453,17 @@ export function createSearchState({
             if (!ranges) continue;
             const exact_match = [];
             let occurrenceCount = 0;
-            let start = 0;
             for (const { regex, from, to } of sides) {
+                const start = parts.slice(0, from).reduce((sum, part) => sum + part.text.length + BOUNDARY.length, 0);
                 const sideText = parts.slice(from, to).map((part) => part.text).join(BOUNDARY);
                 const found = findIn(sideText, regex, exclusions, wordRules);
                 occurrenceCount = found.count;
                 if (!found.count) break;
                 exact_match.push(...found.values);
                 for (const [first, last] of found.ranges) ranges.push([first + start, last + start]);
-                start += sideText.length + BOUNDARY.length;
             }
             if (!occurrenceCount) continue;
-            // Ayat that match together are one match, however often each word is in them.
+            // Sides that match together are one match, however often each word is in them.
             if (sides.length > 1) occurrenceCount = 1;
 
             let position = 0;
@@ -600,14 +605,14 @@ export function createSearchState({
 
     function startSearchingByEnteredText(query) {
         vm.foundAyat = [];
-        const sides = query.split(ANYWHERE_BREAK);
-        vm.resultsCrossAyah = sides.length > 1 || query.includes(BOUNDARY);
+        const sides = query.split(SIDES).filter((_, index) => index % 2 === 0);
+        vm.resultsCrossAyah = query.includes(ANYWHERE_BREAK) || query.includes(BOUNDARY);
         vm.resultsHaveCaptures = vm.queryBlocks.some(
             (block) =>
                 ['capture', 'context'].includes(block.type) ||
                 (block.type === 'symbol' && block.symbolMode !== 'only'),
         );
-        // The start and end of the ayah are those of the first and the last ayah.
+        // The first part is at the start of its ayah, and the last part at the end of its own.
         const regexes = sides.map((side, index) =>
             getRegexPatternForString(side, {
                 ...vm.searchConfig,
@@ -943,9 +948,9 @@ export function createSearchState({
             .slice(-1)[0];
         return (
             previous &&
-            previous.type !== 'ayahBreak' &&
+            !QuranQueryBuilder.isBreak(previous) &&
             !QuranQueryBuilder.isCondition(vm.queryBlocks[index]) &&
-            vm.queryBlocks[index].type !== 'ayahBreak' &&
+            !QuranQueryBuilder.isBreak(vm.queryBlocks[index]) &&
             !vm.canConnect(index)
         );
     };
