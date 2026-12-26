@@ -110,7 +110,7 @@ function addQuotes(text) {
 }
 
 /** «ر ح م» and «ر-ح-م» name the root «رحم». */
-function joinRootLetters(text) {
+export function joinRootLetters(text) {
     const letters = text.trim().split(/[\s\-ـ،,]+/).filter(Boolean);
     return letters.length > 2 && letters.every((letter) => QuranRoots.normalizeWord(letter).length === 1)
         ? letters.join('')
@@ -268,6 +268,7 @@ export function askForRoots(reading, proposal) {
 /**
  * The proposal with root words, or null when nothing changes.
  * chosen: [{text, root, letters, reason: 'asked' | 'absent', guessed}]; missing: words with no known root.
+ * repeated: two words of one root in «آية تجمع جذور كلمتين أو أكثر», which needs different roots; or null.
  * tools: {index, model()}, from QuranRoots; the model is only loaded for words outside the Quran.
  */
 export async function chooseRoots(proposal, reading, tools) {
@@ -275,6 +276,7 @@ export async function chooseRoots(proposal, reading, tools) {
     const chosen = [];
     const missing = [];
     let unsupported = false;
+    let repeated = null;
     if (reading.literal) return null;
 
     async function rootOf(word, wholeText) {
@@ -287,9 +289,11 @@ export async function chooseRoots(proposal, reading, tools) {
         return candidates[0] ?? null;
     }
 
+    const queryOf = (candidate) =>
+        QuranRoots.formsQuery(tools.index.details(candidate.rootId).lemmas.flatMap((group) => group.forms));
+
     function widen(block, field, index, word, candidate, wholeText) {
-        const forms = tools.index.details(candidate.rootId).lemmas.flatMap((group) => group.forms);
-        const query = QuranRoots.formsQuery(forms);
+        const query = queryOf(candidate);
         if (block.type === 'text' && wholeText) {
             const { join } = block;
             for (const key of Object.keys(block)) delete block[key];
@@ -313,6 +317,21 @@ export async function chooseRoots(proposal, reading, tools) {
 
     let quote = 0;
     for (const block of blocks) {
+        if (block.type === 'allRoots') {
+            quote += block.roots.length;
+            for (const [at, entry] of block.roots.entries()) {
+                const candidate = await rootOf(entry.value, true);
+                if (!candidate) {
+                    missing.push(entry.value);
+                    continue;
+                }
+                const same = block.roots.slice(0, at).find((other) => other.root === candidate.root);
+                if (same) repeated ??= [same.value, entry.value];
+                Object.assign(entry, { root: candidate.root, query: queryOf(candidate) });
+                note(entry.value, candidate, 'asked');
+            }
+            continue;
+        }
         for (const field of fieldsOf(block)) {
             const text = QuranSearchBlocks.fieldText(block, field) || (field === 'value' ? String(block.value ?? '') : '');
             const asked = reading.quotes[quote] === text && reading.roots[quote] === true;
@@ -363,5 +382,5 @@ export async function chooseRoots(proposal, reading, tools) {
         }
     }
     if (!chosen.length && !missing.length && !unsupported) return null;
-    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported };
+    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported, repeated };
 }

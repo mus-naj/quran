@@ -19,6 +19,7 @@ const index = new QuranRoots.RootIndex(json('data/quran-roots.json'));
 const TEXTS = {
     text: ['الله', 'غفور رحيم', 'عَلِمَ'], word: ['رحمة', 'نور', 'هدى'], phrase: ['رب العالمين', 'إن الله', 'الحمد لله'],
     start: ['است', 'وال', 'ي'], end: ['ون', 'ين', 'م'], letter: ['ن', 'أ', 'ة'], root: ['رحم', 'صبر', 'علم'],
+    roots: ['غفر', 'رحمة', 'ع ل م'],
     choices: ['علم', 'نور', 'هدى'], excluded: ['كفر', 'ون', 'ظلم'],
 };
 const NUMBERS = { words: [1, 20], gap: [0, 50], letters: [1, 50], surah: [2, 2], ayah: [255, 1] };
@@ -33,6 +34,7 @@ function fill(say, round = 0) {
         if (NUMBERS[kind]) return String(NUMBERS[kind][number++ % 2]);
         if (kind === 'choices') return TEXTS.choices.map((value) => '«' + value + '»').join(' أو ');
         if (kind === 'excluded') return TEXTS.excluded.slice(0, 1 + round).map((value) => '«' + value + '»').join(' أو ');
+        if (kind === 'roots') return TEXTS.roots.slice(0, 2 + (round % 2)).map((value) => '«' + value + '»').join(' و');
         return '«' + TEXTS[kind][quote++ % 3] + '»';
     });
 }
@@ -44,17 +46,21 @@ const understood = new Set();
 async function expectUnderstood(item, context) {
     if (understood.has(item.text)) return;
     understood.add(item.text);
-    const text = item.text.replace(/«\s*»/g, '«رحمة»').replace(/«([^\s»]+) »/g, '«$1 العالمين»');
+    // Roots must differ, so each missing one gets a word of its own.
+    const samples = ['عسل', 'النحل'];
+    const text = item.text.replace(/«\s*»/g, () => (/جذور «/.test(item.text) ? '«' + samples.pop() + '»' : '«رحمة»')).replace(/«([^\s»]+) »/g, '«$1 العالمين»');
     const letters = text.replace(/الحرف الاختياري «رحمة»/, 'الحرف الاختياري «ن»').replace(/الحرف «رحمة»/, 'الحرف «ن»')
         .replace(/العبارة الكاملة «رحمة»/, 'العبارة الكاملة «رب العالمين»');
     const plan = planRequest(letters);
-    if (!plan || plan.problem || QuranSearchBlocks.compile(plan.proposal.blocks).error) {
+    // «آية تجمع جذور» compiles once its roots are found.
+    const waits = plan?.proposal?.blocks[0].type === 'allRoots';
+    if (!plan || plan.problem || (!waits && QuranSearchBlocks.compile(plan.proposal.blocks).error)) {
         fail(context + ' → ' + item.text + ' : ' + (plan ? plan.problem : 'not understood'));
         return;
     }
     if (!plan.reading.roots.includes(true)) return;
     const choice = await chooseRoots(plan.proposal, plan.reading, { index, model: async () => fail('needs the root model: ' + item.text) });
-    if (!choice || choice.missing.length || choice.unsupported) fail(context + ' → no root: ' + item.text);
+    if (!choice || choice.missing.length || choice.unsupported || choice.repeated || QuranSearchBlocks.compile(choice.proposal.blocks).error) fail(context + ' → no root: ' + item.text);
 }
 
 describe('Assistant phrases', () => {
@@ -97,11 +103,34 @@ describe('Assistant phrases', () => {
     it('keep root words for the phrases with roots', async () => {
         for (const phrase of supportedPhrases.filter((candidate) => candidate.root)) {
             const plan = planRequest(fill(phrase.say));
-            const roots = phrase.quotes.filter((kind) => kind === 'root').length;
+            const roots = phrase.quotes.filter((kind) => kind === 'root').length + (phrase.quotes.includes('roots') ? 2 : 0);
             expect(plan?.reading.roots.filter(Boolean).length).withContext(phrase.say).toBe(roots);
             const choice = await chooseRoots(plan.proposal, plan.reading, { index });
             expect(choice.chosen.length).withContext(phrase.say).toBe(roots);
             expect(choice.missing).toEqual([]);
+        }
+    });
+
+    it('plan an ayah with several roots', async () => {
+        const run = async (request) => {
+            const plan = planRequest(request);
+            return plan?.proposal && chooseRoots(plan.proposal, plan.reading, { index, model: async () => ({ predict: () => [] }) });
+        };
+        const values = (choice) => choice.proposal.blocks[0].roots.map((entry) => entry.root);
+        for (const request of ['ابحث عن آية تجمع جذور «مغفرة» و«رحمة»', 'ابحث عن آيات تجمع الجذرين «غ ف ر» و «ر ح م»',
+            'ابحث عن آية فيها جذر «غفر» وجذر «رحم»', 'ابحث عن آيات فيها جذر «غفور» و جذر «رحيم»']) {
+            const choice = await run(request);
+            expect(choice?.proposal.blocks.map((block) => block.type)).withContext(request).toEqual(['allRoots']);
+            expect(values(choice)).withContext(request).toEqual(['غفر', 'رحم']);
+            expect(QuranSearchBlocks.compile(choice.proposal.blocks).error).withContext(request).toBeUndefined();
+        }
+        expect(values(await run('ابحث عن آية تجمع جذور «علم» و«حكم» و«عمل»'))).toEqual(['علم', 'حكم', 'عمل']);
+        expect((await run('ابحث عن آية تجمع جذور «غفور» و«مغفرة»')).repeated).toEqual(['غفور', 'مغفرة']);
+        expect((await run('ابحث عن آية تجمع جذور «غفور» و«الله»')).missing).toEqual(['الله']);
+        for (const request of ['ابحث عن آية تجمع جذور «علم» و«علم»', 'ابحث عن آية تجمع جذور «علم» و«»', 'ابحث عن آية تجمع جذور «علم» و«غفور رحيم»',
+            'ابحث عن آية تجمع جذور «علم» و«عمل»، مطابقة الخيارات كنهايات كلمات']) {
+            expect(planRequest(request)?.problem).withContext(request).toBeTruthy();
+            expect(planRequest(request)?.proposal).toBeNull();
         }
     });
 
@@ -180,6 +209,15 @@ describe('Assistant completions', () => {
         expect(typed.text).toBe('ابحث عن «الله» في سورة ١٠٨ آية ١');
         typed = choose({ text: 'ابحث عن العبارة الكاملة «رب', caret: 27 }, 'رب');
         expect(choose(type(typed, 'العا'), 'رب العالمين').text).toBe('ابحث عن العبارة الكاملة «رب العالمين»');
+    });
+
+    it('separate the words of several roots', () => {
+        const offered = (typed) => suggest(typed, typed.length, { index }).items.map((item) => item.text);
+        expect(offered('آية تجمع جذور غفر ورحم')).toContain('ابحث عن آية تجمع جذور «غفر» و«رحم»');
+        expect(offered('آية تجمع جذور خلف وعد')).toContain('ابحث عن آية تجمع جذور «خلف» و«وعد»');
+        // A root is not offered twice.
+        expect(offered('ابحث عن آية تجمع جذور «غفر» و«رح')).toContain('ابحث عن آية تجمع جذور «غفر» و«رحم»');
+        expect(offered('ابحث عن آية تجمع جذور «غفر» و«غف')).not.toContain('ابحث عن آية تجمع جذور «غفر» و«غفر»');
     });
 
     it('offer only words and phrases that the search finds', () => {
