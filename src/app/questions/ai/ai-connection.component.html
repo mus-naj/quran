@@ -1,0 +1,60 @@
+@if (connection(); as current) {
+    <div class="ai-connected">
+        <p>
+            تجيب عن أسئلتك <strong>{{providers[current.provider].name}}</strong> بمفتاحك المنتهي بـ <bdi dir="ltr">{{current.ending}}</bdi>.
+            <span>{{current.remembered ? 'المفتاح محفوظ مشفّراً في هذا المتصفح.' : 'يُنسى المفتاح عند إغلاق الصفحة أو تحديثها.'}}</span>
+        </p>
+        <button type="button" (click)="forget()">احذف المفتاح</button>
+    </div>
+} @else {
+    <button type="button" class="ai-toggle" [attr.aria-expanded]="open()" aria-controls="ai-connection-form"
+            (click)="open() ? cancel() : open.set(true)">
+        أجب عن أسئلتي بـ Claude أو ChatGPT
+    </button>
+    @if (open()) {
+        <form id="ai-connection-form" class="ai-form" (ngSubmit)="connect()" autocomplete="off">
+            <label for="ai-key">مفتاح API الخاص بك</label>
+            <input id="ai-key" type="password" dir="ltr" placeholder="sk-…" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   maxlength="420" [ngModel]="key()" (ngModelChange)="key.set($event)" [ngModelOptions]="{standalone: true}"
+                   aria-describedby="ai-key-hint">
+            <p id="ai-key-hint" class="questions-input-hint">
+                أنشئ مفتاحاً في
+                <a [href]="providers.claude.keysPage" target="_blank" rel="noopener noreferrer">حساب Claude للمطورين</a> أو
+                <a [href]="providers.openai.keysPage" target="_blank" rel="noopener noreferrer">حساب OpenAI للمطورين</a>.
+                اشتراك Claude أو ChatGPT وحده لا يكفي، وتُحسب تكلفة كل سؤال على حسابك.
+            </p>
+            @if (provider(); as service) {
+                <label for="ai-model">نموذج {{providers[service].name}}</label>
+                <select id="ai-model" [ngModel]="chosenModel()" (ngModelChange)="model.set($event)" [ngModelOptions]="{standalone: true}">
+                    @for (item of models(); track item.id) {
+                        <option [value]="item.id">{{item.label}}</option>
+                    }
+                </select>
+            }
+            @if (canRemember) {
+                <label class="ai-check">
+                    <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" [ngModelOptions]="{standalone: true}">
+                    <span>احفظ المفتاح مشفّراً في هذا المتصفح. لا تختره على جهاز مشترك.</span>
+                </label>
+            }
+            @if (megabytes()) {
+                <label class="ai-check">
+                    <input type="checkbox" [ngModel]="meaning()" (ngModelChange)="meaning.set($event)" [ngModelOptions]="{standalone: true}">
+                    <span>استخدم نموذج البحث بالمعنى أيضاً. ينزّل نحو {{megabytes()}} ميغابايت.</span>
+                </label>
+            }
+            <ul class="ai-privacy">
+                <li>يُرسل المفتاح من متصفحك إلى Claude أو OpenAI مباشرة. لا يصل إلى هذا الموقع، ولا يظهر في الروابط.</li>
+                <li>يُرسل سؤالك والآيات التي وجدها البحث إلى الخدمة نفسها.</li>
+                <li>يُفضّل مفتاح خاص بهذا الموقع مع حد للإنفاق، لتلغيه متى شئت.</li>
+            </ul>
+            <div class="ai-actions">
+                <button type="submit" class="questions-primary" [disabled]="busy() || !key().trim()">{{busy() ? 'يجري التحقق…' : 'استخدم هذا المفتاح'}}</button>
+                <button type="button" (click)="cancel()">إلغاء</button>
+            </div>
+        </form>
+    }
+}
+@if (message()) {
+    <p class="questions-state questions-error" role="alert">{{message()}}</p>
+}

@@ -41,6 +41,8 @@ const runSemantic = process.argv.includes('--semantic');
             0,
         );
         const input = page.locator('#questions-input');
+        // Angular draws the answer just after the click returns.
+        const drawn = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         async function ask(question) {
             await input.fill(question);
             await page
@@ -54,11 +56,13 @@ const runSemantic = process.argv.includes('--semantic');
                 (url) => url.hash === '#!/questions?q=v1.' + token,
             );
             await page.locator('.questions-response').waitFor();
+            await drawn();
         }
         await page
             .locator('.questions-examples')
             .getByRole('button', { name: 'كيف أدخل الجنة؟', exact: true })
             .click();
+        await drawn();
         assert.ok(
             await page
                 .locator('.questions-answer a[href="#!/surah?id=4#ayah-124"]')
