@@ -1,0 +1,4882 @@
+#1
+1 sifat rahma
+2 hamd tawhid nima
+3 sifat rahma
+4 mulk qiyama hisab
+5 tawhid dua ikhlas
+6 dua huda
+7 dua huda nima kitabi
+#2
+1 huruf tahaddi
+2 quran taqwa
+3 iman salah infaq muminun
+4 iman quran kutub muminun
+5 huda muminun
+6 kufr
+7 kufr huda waid
+8-9 nifaq
+10 nifaq waid
+11-12 nifaq fasad
+13-14 nifaq
+15 nifaq waid
+16 nifaq huda
+17 nifaq amthal huda
+18 nifaq huda
+19-20 nifaq amthal qudra
+21 tawhid taqwa insan
+22 tawhid kawn nima rizq shirk
+23 tahaddi quran nabi
+24 tahaddi nar
+25 janna muminun salih_amal
+26 amthal huda
+27 ahd walidayn fasad
+28 tawhid insan baath qudra
+29 kawn nima ilm
+30 adam malaika ilm insan
+31 adam malaika fikr
+32 adam malaika ilm adl
+33 adam malaika ilm
+34 adam malaika shaytan kibr
+35 adam janna
+36 adam shaytan
+37 adam tawba rahma
+38 adam huda
+39 kufr nar
+40 israil nima ahd taqwa
+41 israil quran taqwa
+42 israil kitabi
+43 israil salah infaq
+44 israil dawa
+45 sabr salah
+46 iman taqwa hisab
+47 israil nima
+48 qiyama taqwa shafaa
+49 israil firawn nima ibtila
+50 israil musa firawn nima mujiza
+51 israil musa shirk kutub
+52 israil tawba shukr
+53 israil musa kutub huda
+54 israil musa tawba shirk
+55 israil musa waid
+56 israil shukr qudra
+57 israil nima rizq zulm
+58 israil tawba nima
+59 israil zulm waid
+60 israil musa mujiza rizq fasad
+61 israil musa kufr takdhib
+62 iman salih_amal kitabi hisab
+63 israil ahd kutub
+64 israil rahma ahd
+65 israil waid
+66 israil umam
+67-71 israil musa
+72 israil hudud
+73 israil baath qudra mujiza
+74 israil ghafla taqwa ilm
+75 israil kitabi kutub
+76 israil kitabi nifaq
+77 israil ilm
+78 israil kitabi
+79 israil kitabi kutub waid
+80 israil jadal
+81 nar hisab shirk
+82 janna salih_amal iman
+83 israil tawhid walidayn yatama salah infaq ahd
+84 israil ahd hudud
+85 israil ahd zulm waid
+86 israil dunya waid
+87 israil musa isa rusul takdhib hawa
+88 israil kufr
+89 israil quran nabi kufr
+90 israil kufr waid
+91 israil quran takdhib
+92 israil musa mujiza shirk
+93 israil musa ahd shirk
+94-95 israil jadal mawt
+96 israil dunya mawt
+97 israil malaika quran
+98 malaika kitabi kufr
+99 quran nabi
+100 israil ahd
+101 israil nabi quran kitabi
+102 sulayman shaytan israil kufr ibtila
+103 israil iman taqwa
+104 adab_nabi kitabi lisan
+105 kitabi kufr rahma
+106 quran qudra
+107 mulk
+108 adab_nabi kufr
+109 kitabi afw qudra
+110 salah infaq salih_amal hisab
+111 kitabi jadal janna
+112 janna ikhlas salih_amal
+113 kitabi jadal hisab
+114 masajid zulm waid
+115 mulk salah ilm
+116 tanzih mulk
+117 qudra kawn
+118 takdhib mujiza
+119 nabi
+120 kitabi wala huda hawa
+121 kitabi tilawa iman
+122 israil nima
+123 qiyama taqwa shafaa
+124 ibrahim ibtila zulm
+125 ibrahim ismail hajj salah masajid tahara
+126 ibrahim dua rizq waid
+127 ibrahim ismail dua hajj
+128 ibrahim dua tawba hajj
+129 ibrahim dua nabi quran
+130 ibrahim huda
+131 ibrahim ikhlas
+132 ibrahim iman
+133 qisas tawhid mawt ismail
+134 umam taklif hisab
+135 kitabi ibrahim huda
+136 iman rusul kutub
+137 kitabi iman nabi
+138 iman tawhid
+139 kitabi jadal ikhlas taklif
+140 kitabi jadal rusul
+141 umam taklif hisab
+142 salah kitabi huda mulk
+143 umam salah nabi ibtila
+144 salah kitabi nabi
+145 kitabi salah hawa
+146 kitabi nabi
+147 quran nabi
+148 salah salih_amal baath qudra
+149 salah
+150 salah nima
+151 nabi quran nima
+152 dhikr shukr
+153 sabr salah
+154 shuhada
+155 ibtila sabr
+156 sabr baath
+157 sabr rahma
+158 hajj salih_amal
+159 kitabi waid
+160 tawba rahma
+161 kufr waid
+162 nar waid
+163 tawhid rahma
+164 tawhid kawn tabia fikr nima
+165 shirk tawhid waid iman
+166 shirk qiyama
+167 shirk qiyama nar
+168 taam shaytan
+169 shaytan lisan
+170 kufr fikr
+171 kufr amthal
+172 taam shukr
+173 taam rahma
+174 kitabi waid
+175 kitabi nar
+176 kitabi kutub
+177 iman infaq yatama salah ahd sabr riqab muminun
+178 hudud afw
+179 hudud taqwa
+180 mirath mawt
+181 mirath
+182 mirath maruf
+183 siyam taqwa
+184 siyam infaq taklif
+185 siyam quran taklif shukr
+186 dua sifat
+187 siyam nikah masajid tawba
+188 mal hukm
+189 hajj kawn taqwa
+190 jihad
+191 jihad masajid
+192 jihad rahma
+193 jihad
+194 jihad hudud taqwa
+195 infaq jihad salih_amal
+196 hajj siyam infaq
+197 hajj taqwa lisan
+198 hajj dhikr mal
+199 hajj tawba
+200 hajj dhikr dunya
+201 dua
+202 hisab salih_amal
+203 hajj dhikr taqwa
+204 nifaq lisan yamin
+205 nifaq fasad
+206 nifaq kibr nar
+207 muminun jihad ikhlas
+208 iman shaytan
+209 waid huda
+210 qiyama hisab malaika sifat
+211 israil nima waid
+212 dunya kufr rizq qiyama
+213 rusul kutub huda umam
+214 ibtila janna rusul
+215 infaq walidayn yatama
+216 jihad ilm
+217 jihad ridda kufr hudud masajid
+218 hijra jihad rahma
+219 khamr infaq fikr
+220 yatama ukhuwwa
+221 nikah shirk
+222 nikah tahara tawba
+223 nikah baath taqwa
+224-225 yamin
+226 yamin talaq nikah
+227 talaq
+228-230 talaq nikah
+231 talaq zulm nima taqwa
+232 talaq nikah
+233 walidayn talaq taklif
+234 talaq mawt
+235 nikah talaq
+236 talaq
+237 talaq afw
+238 salah
+239 salah dhikr
+240 mawt talaq mirath
+241-242 talaq
+243 qisas mawt baath shukr
+244 jihad
+245 infaq rizq
+246-248 talut israil jihad ibtila
+249 talut israil jihad ibtila sabr
+250 talut dua sabr
+251 talut dawud jihad
+252 nabi quran
+253 rusul isa qadar
+254 infaq qiyama shafaa
+255 tawhid sifat ilm mulk shafaa
+256 iman tawhid huda
+257 iman huda nar
+258 ibrahim jadal tawhid qudra
+259 baath qisas qudra
+260 ibrahim baath qudra
+261 infaq amthal
+262-263 infaq lisan
+264-266 infaq ikhlas amthal
+267 infaq mal
+268 shaytan bukhl infaq
+269 ilm huda
+270 infaq yamin
+271 infaq ikhlas
+272 infaq huda ikhlas
+273 infaq iffa
+274 infaq
+275 riba mal nar
+276 riba infaq
+277 iman salih_amal salah infaq
+278-279 riba taqwa
+280 mal afw infaq
+281 hisab taqwa qiyama
+282 mal shahada
+283 mal shahada ahd
+284 mulk ilm hisab qudra
+285 iman rusul kutub malaika muminun
+286 taklif dua tawba
+#3
+1 huruf
+2 tawhid sifat
+3 quran kutub
+4 quran kutub waid
+5 ilm
+6 insan tawhid qudra
+7 quran ilm
+8 dua huda
+9 dua baath
+10 kufr nar fitna_mal
+11 firawn umam takdhib
+12 kufr nar badr
+13 badr jihad
+14 dunya
+15 janna taqwa
+16 dua muminun tawba
+17 muminun sabr sidq infaq tawba
+18 tawhid malaika adl fikr
+19 iman kitabi
+20 iman dawa jadal kitabi
+21 kufr rusul waid israil
+22 kufr waid
+23 kitabi hukm
+24 kitabi nar
+25 qiyama hisab
+26 mulk qudra dua
+27 kawn qudra rizq
+28 wala taqwa
+29 ilm qudra
+30 hisab qiyama rahma
+31 nabi iman tawba
+32 nabi iman kufr
+33-34 rusul
+35 maryam dua ikhlas
+36 maryam shaytan
+37 maryam zakariya rizq
+38 zakariya dua
+39 zakariya malaika
+40 zakariya qudra
+41 zakariya dhikr
+42 maryam malaika
+43 maryam salah
+44 maryam nabi quran
+45 maryam isa malaika
+46 isa mujiza
+47 maryam isa qudra
+48 isa kutub
+49 isa mujiza rusul
+50 isa kutub taqwa
+51 isa tawhid
+52 isa iman
+53 isa dua iman
+54 isa
+55 isa qiyama
+56 isa kufr waid
+57 iman salih_amal
+58 isa quran
+59 isa adam qudra
+60 isa quran
+61 isa jadal
+62 isa tawhid
+63 fasad kufr
+64 kitabi tawhid dawa
+65-66 kitabi ibrahim jadal
+67 ibrahim kitabi tawhid
+68 ibrahim iman
+69 kitabi
+70 kitabi kufr
+71 kitabi kutub
+72 kitabi
+73 kitabi huda ilm
+74 rahma nabi
+75 kitabi ahd mal
+76 ahd taqwa
+77 ahd yamin waid
+78 kitabi kutub
+79 rusul tawhid fikr
+80 shirk malaika rusul
+81 ahd rusul nabi
+82 kufr ahd
+83 iman mulk
+84 iman rusul kutub
+85 iman
+86 ridda huda
+87 kufr ridda waid
+88 nar
+89 tawba rahma
+90 ridda tawba
+91 kufr nar
+92 infaq
+93 israil taam kutub
+94 zulm lisan
+95 ibrahim tawhid huda
+96 hajj masajid
+97 hajj ibrahim
+98 kitabi kufr
+99 kitabi
+100 kitabi wala ridda
+101 quran nabi huda tawakkul
+102 taqwa iman mawt
+103 ukhuwwa nima quran huda
+104 maruf dawa
+105 ukhuwwa kitabi waid
+106 qiyama kufr nar
+107 janna
+108 quran adl
+109 mulk
+110 umam maruf kitabi iman
+111 kitabi jihad
+112 israil waid kufr
+113 kitabi tilawa salah
+114 iman maruf salih_amal
+115 salih_amal taqwa
+116 kufr nar fitna_mal
+117 kufr infaq amthal
+118-119 wala nifaq
+120 wala sabr taqwa
+121 uhud jihad
+122 uhud tawakkul
+123 badr taqwa shukr
+124-125 badr malaika sabr
+126 badr malaika jihad
+127 badr kufr
+128 tawba qadar
+129 mulk rahma
+130 riba taqwa
+131 nar taqwa
+132 nabi rahma
+133 janna taqwa tawba
+134 infaq afw salih_amal
+135 tawba dhikr
+136 janna tawba
+137 uhud umam takdhib
+138 quran huda taqwa
+139 uhud iman jihad
+140 uhud shuhada ibtila
+141 uhud ibtila
+142 janna jihad sabr ibtila
+143 uhud jihad mawt
+144 uhud nabi ridda mawt shukr
+145 mawt qadar dunya shukr
+146 rusul jihad sabr
+147 dua jihad tawba
+148 jihad salih_amal janna
+149 wala ridda
+150 jihad tawakkul
+151 shirk jihad nar
+152 uhud ghanaim ibtila afw
+153 uhud
+154 uhud nifaq qadar mawt
+155 uhud shaytan afw
+156 mawt qadar kufr
+157 shuhada rahma
+158 mawt baath
+159 uhud adab_nabi nabi afw tawakkul
+160 tawakkul jihad
+161 ghanaim hisab
+162-163 hisab janna nar
+164 nabi nima quran
+165 uhud badr qudra
+166 uhud qadar ibtila
+167 uhud nifaq mawt jihad
+168 uhud nifaq mawt
+169-171 shuhada janna
+172 uhud jihad taqwa
+173 uhud iman tawakkul
+174 uhud nima
+175 shaytan iman taqwa
+176-177 kufr waid
+178 kufr waid ibtila
+179 nifaq ibtila ilm iman
+180 bukhl nar infaq
+181 israil waid tanzih
+182 waid adl
+183 israil rusul takdhib
+184 rusul takdhib tathbit
+185 mawt dunya janna hisab
+186 ibtila sabr taqwa kitabi
+187 kitabi ahd kutub
+188 waid kibr
+189 mulk qudra
+190 kawn fikr
+191 dhikr fikr dua kawn
+192 dua nar
+193 dua iman tawba
+194 dua qiyama
+195 dua hijra jihad janna salih_amal
+196-197 dunya kufr nar
+198 janna taqwa
+199 kitabi iman
+200 sabr jihad taqwa
+#4
+1 taqwa insan walidayn
+2 yatama mal
+3 nikah yatama adl
+4 nikah
+5 mal lisan
+6 yatama mal shahada
+7 mirath
+8 mirath yatama infaq
+9 yatama taqwa
+10 yatama nar mal
+11-12 mirath
+13 mirath janna
+14 nar waid
+15 hudud shahada iffa
+16 hudud iffa tawba
+17 tawba
+18 tawba mawt kufr
+19 nikah sabr
+20 nikah talaq mal
+21 nikah ahd
+22-23 nikah
+24 nikah iffa riqab
+25 nikah iffa riqab hudud
+26 huda tawba
+27 tawba hawa
+28 taklif tabaii
+29 mal hudud
+30 zulm nar
+31 salih_amal tawba janna
+32 qadar dua rizq
+33 mirath ahd
+34 nikah
+35 nikah maruf
+36 tawhid walidayn yatama kibr riqab
+37 bukhl waid
+38 infaq ikhlas shaytan
+39 iman infaq
+40 hisab adl
+41 qiyama nabi rusul
+42 qiyama kufr
+43 salah khamr tahara
+44 israil kitabi
+45 israil
+46 israil adab_nabi kutub
+47 kitabi quran waid
+48 shirk tawba
+49 kibr ilm
+50 lisan
+51 israil shirk
+52 israil waid
+53 israil bukhl
+54 israil ibrahim nabi kibr
+55 kitabi iman nar
+56 kufr nar
+57 janna iman salih_amal
+58 ahd hukm
+59 hukm nabi iman
+60 nifaq hukm shaytan
+61 nifaq hukm
+62 nifaq yamin
+63 nifaq dawa
+64 rusul tawba nabi
+65 hukm iman nabi
+66-68 nifaq huda iman
+69 muminun janna rusul shuhada
+70 rahma ilm
+71 jihad
+72-73 nifaq jihad
+74 jihad shuhada dunya
+75 jihad zulm dua
+76 jihad shaytan
+77 jihad dunya taqwa salah infaq
+78 mawt qadar
+79 qadar nabi
+80 nabi
+81 nifaq tawakkul
+82 quran fikr
+83 nifaq lisan hukm rahma shaytan
+84 jihad nabi
+85 maruf hisab
+86 adab
+87 tawhid baath qiyama
+88 nifaq huda
+89 nifaq wala hijra jihad
+90 silm jihad ahd
+91 nifaq jihad
+92 hudud riqab siyam ahd
+93 hudud nar
+94 jihad hudud ghanaim
+95 jihad infaq
+96 jihad janna rahma
+97 hijra malaika nar
+98-99 hijra afw
+100 hijra mawt
+101-102 salah jihad
+103 salah dhikr
+104 jihad
+105 quran hukm
+106 tawba nabi
+107 ahd zulm
+108 ilm ahd
+109 qiyama hisab
+110 tawba rahma
+111 hisab ilm
+112 lisan zulm
+113 nabi rahma quran
+114 lisan infaq maruf
+115 nabi umam nar
+116 shirk tawba
+117 shirk shaytan
+118-120 shaytan
+121 shaytan nar
+122 janna iman salih_amal
+123 hisab kitabi salih_amal
+124 janna salih_amal iman
+125 ibrahim ikhlas salih_amal
+126 mulk ilm
+127 nisa yatama nikah
+128 nikah bukhl
+129 nikah adl
+130 talaq rizq
+131 mulk taqwa kitabi
+132 mulk
+133 qudra umam
+134 dunya
+135 shahada adl hawa
+136 iman rusul kutub malaika kufr
+137 ridda huda
+138 nifaq waid
+139 nifaq wala
+140 nifaq wala adab nar
+141 nifaq jihad
+142 nifaq salah
+143 nifaq huda
+144 wala
+145 nifaq nar
+146 nifaq tawba ikhlas
+147 shukr iman
+148 lisan zulm
+149 afw
+150 rusul kufr kitabi
+151 kufr waid
+152 iman rusul
+153 israil musa shirk mujiza
+154 israil ahd
+155 israil ahd kufr
+156 israil maryam lisan
+157 israil isa
+158 isa
+159 isa kitabi qiyama
+160 israil taam zulm
+161 israil riba mal
+162 kitabi iman salah infaq
+163 rusul nabi quran
+164 rusul musa sifat
+165 rusul
+166 nabi quran malaika
+167-168 kufr huda
+169 kufr nar
+170 nabi iman mulk
+171 kitabi isa tawhid tanzih
+172 isa malaika kibr
+173 iman salih_amal kibr waid
+174 quran nabi
+175 iman janna quran huda
+176 mirath
+#5
+1 ahd taam hajj
+2 hajj adl maruf taqwa
+3 taam iman nima taqwa
+4 taam taqwa
+5 taam nikah kitabi iffa
+6 tahara salah taklif nima
+7 nima ahd taqwa
+8 adl shahada taqwa
+9 iman salih_amal janna
+10 kufr nar
+11 nima tawakkul taqwa
+12 israil ahd salah infaq janna
+13 israil ahd kutub afw
+14 kitabi ahd
+15 kitabi nabi quran
+16 quran huda
+17 isa tawhid mulk shirk
+18 kitabi mulk hisab
+19 kitabi nabi rusul
+20 musa israil nima
+21-22 musa israil jihad
+23 musa israil jihad tawakkul
+24 musa israil jihad
+25 musa dua israil
+26 musa israil waid
+27-28 ibnay taqwa
+29-31 ibnay hudud
+32 hudud israil fasad
+33 hudud fasad
+34 hudud tawba
+35 taqwa jihad salih_amal
+36 kufr qiyama waid
+37 nar
+38 hudud mal
+39 tawba hudud
+40 mulk qudra
+41 nifaq israil tathbit kutub
+42 israil hukm adl mal
+43 israil hukm kutub
+44 kutub israil hukm
+45 hudud hukm israil afw
+46 isa kutub
+47 isa hukm kutub
+48 quran hukm kutub ibtila
+49 hukm hawa israil
+50 hukm
+51 wala kitabi
+52 nifaq wala
+53 nifaq yamin
+54 ridda jihad muminun
+55 wala salah infaq
+56 wala
+57 wala jadal taqwa kitabi
+58 salah jadal
+59 kitabi iman
+60 israil waid
+61 nifaq israil
+62 israil zulm mal
+63 israil maruf
+64 israil sifat rizq fasad
+65 kitabi iman taqwa janna
+66 kitabi kutub rizq
+67 nabi dawa
+68 kitabi kutub quran
+69 iman kitabi salih_amal
+70 israil ahd rusul takdhib hawa
+71 israil tawba
+72 isa shirk tawhid nar
+73 kitabi shirk tawhid waid
+74 kitabi tawba rahma
+75 isa maryam rusul
+76 shirk
+77 kitabi hawa
+78 israil dawud isa waid
+79 israil maruf
+80 israil wala waid
+81 israil wala iman
+82 kitabi israil wala
+83 kitabi iman quran
+84 iman dua
+85 janna
+86 kufr nar
+87 taam
+88 taam taqwa
+89 yamin infaq riqab siyam shukr
+90 khamr shaytan shirk
+91 khamr shaytan salah dhikr
+92 nabi taqwa
+93 khamr taqwa iman
+94 hajj ibtila
+95 hajj taam
+96 hajj taam taqwa
+97 hajj ilm
+98 rahma waid
+99 nabi ilm
+100 taqwa mal
+101 taklif adab_nabi
+102 taklif umam
+103 shirk taam
+104 kufr fikr
+105 huda maruf hisab
+106 shahada mirath mawt yamin
+107-108 shahada yamin
+109 qiyama rusul ilm
+110 isa mujiza nima
+111 isa iman
+112-114 isa mujiza dua
+115 isa mujiza waid
+116 isa qiyama tawhid ilm
+117 isa tawhid
+118 isa rahma
+119 sidq janna qiyama
+120 mulk qudra
+#6
+1 hamd kawn shirk
+2 insan baath mawt
+3 tawhid ilm
+4 kufr
+5 takdhib waid
+6 umam takdhib waid
+7 takdhib kufr
+8-9 takdhib malaika nabi
+10 takdhib tathbit umam
+11 umam takdhib
+12 mulk rahma baath
+13 mulk sifat
+14 tawhid rizq
+15 taqwa qiyama
+16 rahma qiyama
+17 qudra ibtila
+18 sifat qudra
+19 quran tawhid nabi shirk
+20 kitabi nabi
+21 zulm shirk
+22-24 shirk qiyama
+25 kufr quran jadal huda
+26 kufr
+27 nar kufr
+28 kufr nar
+29 baath kufr
+30 baath waid qiyama
+31 saa baath hisab
+32 dunya taqwa
+33 tathbit takdhib
+34 tathbit rusul sabr
+35 tathbit mujiza huda
+36 huda baath
+37 mujiza qudra
+38 tabia ilm baath
+39 kufr huda
+40 dua shirk saa
+41 dua tawhid
+42 rusul umam ibtila
+43 ibtila shaytan umam
+44 ibtila ghafla waid
+45 umam zulm hamd
+46 qudra tawhid insan
+47 waid zulm
+48 rusul iman salih_amal
+49 takdhib waid
+50 nabi ilm fikr
+51 quran taqwa shafaa
+52 dua ikhlas nabi ukhuwwa
+53 ibtila shukr
+54 rahma tawba
+55 quran
+56 tawhid hawa shirk
+57-58 nabi waid ilm
+59 ilm
+60 mawt baath insan
+61 malaika mawt qudra
+62 hisab baath
+63 dua shukr
+64 shirk nima
+65 qudra waid
+66 quran takdhib nabi
+67 waid
+68 adab quran shaytan
+69 taqwa dawa
+70 dunya quran shafaa nar
+71 shirk huda ridda shaytan
+72 salah taqwa baath
+73 kawn saa mulk ilm
+74 ibrahim shirk
+75 ibrahim iman kawn
+76-78 ibrahim tawhid kawn
+79 ibrahim tawhid
+80 ibrahim jadal tawhid
+81 ibrahim shirk tawakkul
+82 iman huda shirk
+83 ibrahim ilm
+84 ibrahim nuh dawud sulayman ayyub yusuf musa rusul
+85 zakariya isa ilyas rusul
+86 ismail yunus lut rusul ilyas
+87 rusul huda
+88 huda shirk
+89 rusul kutub iman
+90 rusul huda dawa
+91 kutub musa kitabi quran
+92 quran salah baath
+93 mawt malaika zulm waid
+94 baath hisab shirk shafaa
+95 qudra tabia tawhid
+96 kawn qudra
+97 kawn nima
+98 insan qudra
+99 tabia kawn nima fikr
+100 shirk jinn tanzih
+101 tanzih qudra ilm
+102 tawhid
+103 sifat ilm
+104 huda quran nabi
+105 quran takdhib
+106 tawhid quran
+107 qadar shirk nabi
+108 lisan shirk hisab
+109 mujiza yamin
+110 huda kufr
+111 kufr mujiza huda
+112 shaytan rusul jinn
+113 shaytan kufr
+114 quran hukm kitabi
+115 quran sidq
+116 huda kufr
+117 ilm huda
+118 taam dhikr
+119 taam hawa
+120 taqwa waid
+121 taam shaytan shirk
+122 huda iman kufr
+123 fasad kibr
+124 kufr rusul kibr waid
+125 huda iman
+126 huda
+127 janna
+128 jinn shaytan nar qiyama
+129 zulm
+130 rusul jinn qiyama
+131 adl rusul
+132 hisab
+133 rahma qudra umam
+134 baath waid
+135 waid zulm
+136 shirk
+137 shirk shaytan
+138-139 shirk taam
+140 shirk hudud taam
+141 tabia infaq rizq
+142 tabia taam shaytan
+143-144 taam shirk
+145 taam
+146 israil taam
+147 rahma waid takdhib
+148 shirk qadar jadal
+149 qadar huda
+150 shirk shahada hawa
+151 tawhid walidayn hudud iffa
+152 yatama mal adl ahd
+153 huda taqwa
+154 musa kutub baath
+155 quran taqwa
+156 quran kitabi
+157 quran zulm waid
+158 saa malaika iman
+159 ukhuwwa hisab
+160 hisab adl
+161 ibrahim tawhid huda
+162 salah ikhlas tawhid
+163 tawhid ikhlas
+164 tawhid hisab taklif
+165 ibtila rahma insan
+#7
+1 huruf
+2 quran dawa
+3 quran wala
+4 umam waid
+5 umam zulm
+6-7 hisab rusul
+8-9 hisab
+10 nima rizq shukr
+11 adam malaika shaytan insan
+12-13 shaytan kibr adam
+14-15 shaytan
+16-17 shaytan huda
+18 shaytan nar
+19 adam janna
+20-21 adam shaytan
+22 adam shaytan iffa
+23 adam tawba dua
+24 adam insan
+25 insan mawt baath
+26 nima taqwa iffa
+27 shaytan iffa adam
+28 zulm fikr shirk
+29 adl ikhlas masajid baath
+30 huda shaytan
+31 masajid taam adab
+32 taam rizq nima
+33 iffa zulm shirk
+34 umam qadar
+35 rusul taqwa salih_amal
+36 takdhib kibr nar
+37 zulm mawt shirk malaika
+38 nar jinn
+39 nar
+40 takdhib kibr waid janna
+41 nar
+42 janna salih_amal taklif
+43 janna hamd huda
+44 janna nar qiyama
+45 kufr zulm
+46 qiyama janna
+47 qiyama nar dua
+48 qiyama nar kibr
+49 janna
+50 nar janna
+51 dunya kufr ghafla
+52 quran huda
+53 qiyama shafaa kufr
+54 kawn sifat qudra tawhid
+55 dua
+56 fasad dua rahma
+57 tabia baath rahma
+58 amthal tabia shukr
+59 nuh tawhid
+60-62 nuh
+63 nuh taqwa
+64 nuh takdhib waid
+65 hud tawhid
+66-68 hud
+69 hud nima
+70 hud shirk
+71 hud shirk waid
+72 hud waid
+73 salih tawhid mujiza
+74 salih nima fasad
+75-76 salih kibr iman
+77 salih kibr
+78 salih waid
+79 salih dawa
+80-81 lut iffa
+82 lut
+83-84 lut waid
+85 shuayb tawhid mal fasad
+86 shuayb fasad nima
+87 shuayb hukm sabr
+88 shuayb kibr
+89 shuayb tawakkul
+90 shuayb kufr
+91-92 shuayb waid
+93 shuayb dawa
+94-95 umam ibtila rusul
+96 umam taqwa rizq takdhib
+97-99 waid umam ghafla
+100 umam waid
+101 umam rusul takdhib
+102 umam ahd
+103 musa firawn mujiza fasad
+104 musa firawn rusul
+105 musa firawn israil mujiza
+106 musa firawn
+107-108 musa mujiza
+109-116 musa firawn
+117 musa mujiza
+118-119 musa firawn
+120-122 musa iman
+123-124 musa firawn zulm
+125 musa sabr baath
+126 musa iman dua sabr
+127 musa firawn zulm
+128 musa sabr taqwa
+129 musa israil ibtila
+130 firawn ibtila
+131 firawn musa qadar
+132 firawn musa kufr
+133 firawn mujiza kibr musa
+134-135 firawn musa ahd
+136 firawn waid takdhib
+137 israil sabr firawn
+138-139 israil musa shirk
+140 israil musa tawhid nima
+141 israil firawn nima ibtila
+142 musa
+143 musa sifat tawba
+144 musa sifat shukr
+145 musa kutub
+146 kibr takdhib ghafla
+147 takdhib hisab
+148 israil musa shirk
+149 israil musa tawba
+150 musa israil
+151 musa dua rahma
+152 israil shirk waid
+153 tawba rahma iman
+154 musa kutub taqwa
+155 musa israil dua ibtila
+156 musa rahma taqwa infaq
+157 nabi maruf taam iman
+158 nabi tawhid iman mulk
+159 israil huda adl
+160 israil musa mujiza rizq
+161 israil
+162 israil zulm waid
+163 israil ibtila
+164 israil maruf
+165 israil maruf waid
+166-167 israil waid
+168 israil ibtila
+169 israil kitabi dunya kutub ahd
+170 kutub salah salih_amal
+171 israil kutub ahd
+172-173 ahd tawhid insan shirk
+174 quran shirk
+175 qisas shaytan israil
+176 qisas amthal hawa dunya
+177 takdhib amthal zulm
+178 huda
+179 nar ghafla jinn fikr
+180 sifat dua
+181 huda adl umam
+182-183 takdhib waid
+184 nabi fikr
+185 fikr kawn mawt
+186 huda
+187 saa ilm
+188 nabi ilm
+189 insan nikah dua
+190-195 shirk
+196 tawakkul quran
+197-198 shirk
+199 afw maruf
+200 shaytan dua
+201 taqwa shaytan dhikr
+202 shaytan
+203 quran mujiza
+204 tilawa
+205 dhikr ghafla
+206 malaika dhikr
+#8
+1 ghanaim badr taqwa ukhuwwa
+2 muminun quran tawakkul
+3 muminun salah infaq
+4 muminun janna
+5-6 badr jihad
+7-8 badr
+9 badr dua malaika
+10 badr malaika
+11 badr tahara
+12 badr malaika
+13 badr waid
+14 badr nar
+15 jihad
+16 jihad waid
+17 badr ibtila
+18 badr
+19 badr kufr
+20 iman nabi
+21 kufr nifaq
+22-23 kufr huda
+24 iman huda baath
+25 ibtila maruf taqwa
+26 nima hijra shukr
+27 ahd
+28 fitna_mal ibtila walidayn
+29 taqwa tawba
+30 nabi hijra kufr
+31 kufr quran
+32 kufr
+33 nabi tawba
+34 masajid kufr taqwa
+35 masajid kufr badr salah
+36 kufr fitna_mal nar
+37 kufr nar
+38 tawba kufr umam
+39 jihad shirk
+40 jihad wala
+41 ghanaim badr
+42 badr qadar
+43-44 badr
+45 jihad dhikr
+46 jihad ukhuwwa sabr
+47 kibr badr
+48 shaytan badr
+49 nifaq tawakkul badr
+50 mawt malaika kufr
+51 adl waid
+52 firawn umam waid
+53 nima umam
+54 firawn umam takdhib
+55 kufr
+56 ahd israil
+57 jihad ahd
+58 ahd jihad
+59 kufr qudra
+60 jihad infaq
+61 silm tawakkul
+62-63 ukhuwwa silm nima
+64 tawakkul nabi
+65-66 jihad sabr
+67 jihad badr dunya ghanaim
+68 ghanaim badr
+69 ghanaim taqwa
+70 badr jihad ghanaim
+71 ahd jihad
+72 hijra jihad wala ahd
+73 wala kufr
+74 hijra jihad muminun
+75 hijra jihad mirath
+#9
+1-2 ahd shirk
+3 ahd shirk hajj tawba
+4 ahd taqwa
+5 jihad shirk tawba salah infaq
+6 silm quran dawa
+7 ahd shirk taqwa
+8 ahd shirk
+9 kufr
+10 ahd shirk zulm
+11 tawba salah infaq ukhuwwa
+12 ahd jihad
+13 jihad ahd
+14 jihad
+15 jihad tawba
+16 jihad ibtila wala
+17 masajid shirk
+18 masajid salah infaq iman
+19 masajid jihad iman hajj
+20 iman hijra jihad
+21 janna rahma
+22 janna
+23 wala
+24 nabi jihad dunya
+25-26 hunayn
+27 tawba
+28 shirk masajid rizq
+29 jihad kitabi
+30 kitabi shirk tanzih isa
+31 kitabi shirk tawhid
+32 kufr nabi
+33 nabi
+34 kitabi mal bukhl infaq
+35 bukhl nar
+36 kawn jihad zulm
+37 kufr shaytan
+38 jihad dunya tabuk
+39 jihad waid tabuk
+40 hijra nabi tabuk
+41 jihad infaq tabuk
+42 tabuk nifaq yamin
+43 tabuk nifaq adab_nabi
+44 jihad iman tabuk
+45-48 tabuk nifaq jihad
+49 tabuk nifaq nar
+50 nifaq
+51 qadar tawakkul
+52 jihad shuhada nifaq
+53 nifaq infaq
+54 nifaq infaq salah
+55 nifaq fitna_mal dunya
+56 nifaq yamin
+57 nifaq
+58 nifaq infaq
+59 nifaq qadar tawakkul
+60 infaq riqab
+61 nifaq adab_nabi
+62 nifaq yamin
+63 nifaq nar
+64 nifaq quran
+65-66 nifaq adab_nabi tabuk
+67 nifaq maruf bukhl
+68 nifaq nar
+69 nifaq dunya umam
+70 umam rusul zulm
+71 muminun maruf salah infaq wala
+72 janna muminun
+73 jihad nifaq nar
+74 nifaq yamin ridda tawba
+75 nifaq ahd infaq
+76 nifaq bukhl
+77 nifaq ahd lisan
+78 nifaq ilm
+79 nifaq infaq adab
+80 nifaq tawba
+81 tabuk nifaq nar jihad
+82 nifaq nar tabuk
+83 nifaq jihad tabuk
+84 nifaq mawt
+85 nifaq fitna_mal dunya
+86-87 nifaq jihad
+88 jihad nabi
+89 janna
+90 tabuk jihad
+91 jihad taklif
+92 jihad tabuk infaq
+93 jihad nifaq
+94 tabuk nifaq
+95 nifaq yamin nar
+96 nifaq yamin
+97 nifaq kufr ilm
+98 nifaq infaq
+99 iman infaq dua
+100 hijra muminun janna
+101 nifaq waid
+102 tawba salih_amal
+103 infaq tawba dua
+104 tawba infaq
+105 salih_amal hisab ilm
+106 tawba tabuk
+107 nifaq masajid
+108 masajid tahara taqwa salah
+109 taqwa masajid nifaq
+110 nifaq
+111 jihad janna ahd shuhada
+112 muminun tawba hamd siyam salah maruf
+113 shirk dua nar
+114 ibrahim dua shirk
+115 huda ilm
+116 mulk mawt
+117 tabuk tawba hijra
+118 tawba tabuk
+119 taqwa sidq
+120 jihad salih_amal
+121 jihad infaq
+122 ilm jihad dawa
+123 jihad taqwa
+124 quran iman nifaq
+125 nifaq quran
+126 nifaq ibtila
+127 nifaq quran
+128 nabi rahma
+129 tawakkul tawhid
+#10
+1 huruf quran
+2 nabi quran takdhib
+3 kawn tawhid sifat shafaa
+4 baath hisab nar
+5 kawn ilm nima
+6 kawn taqwa
+7 baath dunya ghafla
+8 nar
+9 janna iman huda
+10 janna dhikr hamd
+11 rahma kufr dua
+12 tabaii dua ibtila
+13 umam zulm waid
+14 umam ibtila
+15 quran takdhib nabi
+16 quran nabi fikr
+17 zulm takdhib
+18 shirk shafaa
+19 umam kufr qadar
+20 mujiza ilm
+21 tabaii malaika kufr
+22 tabaii dua nima ikhlas
+23 zulm dunya hisab
+24 dunya amthal
+25 janna huda
+26 janna salih_amal
+27 nar waid
+28-29 qiyama shirk
+30 hisab shirk
+31 tawhid rizq kawn qudra
+32 tawhid
+33 kufr
+34 baath shirk qudra
+35 huda shirk
+36 shirk fikr
+37 quran kutub
+38 tahaddi quran
+39 quran takdhib umam
+40 iman kufr quran
+41 nabi hisab takdhib
+42-43 huda kufr
+44 adl zulm
+45 baath dunya
+46 waid nabi
+47 rusul adl umam
+48 saa takdhib
+49 qadar umam
+50 waid
+51 waid iman
+52 nar waid
+53 baath waid
+54 waid qiyama zulm
+55 mulk baath
+56 mawt qudra baath
+57 quran huda rahma
+58 rahma quran dunya
+59 taam lisan rizq
+60 lisan nima shukr
+61 ilm tilawa
+62 muminun
+63 muminun taqwa
+64 muminun janna
+65 tathbit mulk
+66 mulk shirk
+67 kawn nima
+68 tanzih mulk
+69 tanzih lisan
+70 dunya waid
+71 nuh tawakkul
+72 nuh dawa
+73 nuh takdhib waid
+74 rusul takdhib umam
+75 musa firawn kibr
+76-77 musa firawn takdhib
+78 musa firawn kufr
+79-80 musa firawn
+81 musa fasad
+82 musa
+83 musa firawn israil iman
+84 musa iman tawakkul
+85 musa tawakkul dua
+86 musa dua
+87 musa salah
+88 musa dua firawn dunya
+89 musa dua
+90 firawn israil mujiza
+91 firawn tawba mawt
+92 firawn ghafla
+93 israil rizq nima
+94 quran kitabi nabi
+95 takdhib
+96 kufr huda
+97 kufr waid
+98 yunus tawba iman
+99 huda qadar iman
+100 huda iman
+101 fikr kawn kufr
+102 waid umam
+103 rusul muminun
+104 tawhid iman
+105 tawhid ikhlas shirk
+106 shirk
+107 qadar rahma ibtila
+108 huda quran nabi
+109 sabr quran tathbit
+#11
+1 huruf quran
+2 tawhid nabi
+3 tawba waid
+4 baath qudra
+5 ilm kufr
+6 rizq ilm
+7 kawn baath ibtila
+8 waid takdhib
+9-10 tabaii ibtila
+11 sabr salih_amal
+12 tathbit takdhib nabi
+13 tahaddi quran
+14 quran tawhid tahaddi
+15 dunya hisab
+16 nar dunya
+17 quran kutub iman nar
+18 zulm qiyama lisan
+19 kufr baath
+20 waid kufr
+21 shirk waid
+22 waid
+23 janna iman salih_amal
+24 amthal iman kufr
+25 nuh
+26 nuh tawhid
+27 nuh kibr
+28 nuh
+29 nuh dawa
+30 nuh
+31 nuh ilm
+32 nuh jadal
+33 nuh qudra
+34 nuh huda qadar
+35-40 nuh
+41 nuh dhikr
+42-43 nuh
+44 nuh qudra
+45-46 nuh
+47 nuh dua ilm
+48 nuh
+49 nuh quran sabr nabi
+50 hud tawhid
+51 hud dawa
+52 hud tawba rizq
+53-55 hud shirk
+56 hud tawakkul
+57 hud
+58 hud waid
+59 hud kibr waid
+60 hud waid
+61 salih tawhid tawba insan
+62 salih shirk
+63 salih
+64 salih mujiza
+65-68 salih waid
+69-70 ibrahim malaika
+71-73 ibrahim malaika rahma
+74-76 ibrahim lut
+77 lut malaika
+78-79 lut iffa
+80 lut
+81 lut malaika
+82-83 lut waid
+84 shuayb tawhid mal
+85 shuayb mal fasad
+86 shuayb mal
+87 shuayb salah mal
+88 shuayb tawakkul rizq
+89 shuayb umam waid
+90 shuayb tawba rahma
+91 shuayb kufr
+92 shuayb ilm
+93-95 shuayb waid
+96 musa mujiza
+97 musa firawn
+98-99 firawn nar waid
+100 umam quran
+101 umam zulm shirk
+102 umam waid zulm
+103 qiyama umam
+104 qiyama qadar
+105 qiyama hisab
+106-107 nar
+108 janna
+109 shirk waid
+110 musa kutub quran qadar
+111 hisab
+112 taqwa tawba
+113 zulm wala nar
+114 salah salih_amal tawba dhikr
+115 sabr
+116 maruf fasad umam dunya
+117 adl umam
+118 qadar umam
+119 qadar rahma nar
+120 qisas tathbit rusul
+121-122 waid
+123 ilm tawakkul mulk
+#12
+1 huruf quran
+2 quran
+3 quran qisas
+4 yusuf
+5 yusuf shaytan
+6-17 yusuf
+18 yusuf sabr
+19-20 yusuf
+21 yusuf qadar
+22 yusuf ilm
+23 yusuf iffa
+24 yusuf iffa ikhlas
+25 yusuf iffa
+26-28 yusuf
+29 yusuf tawba
+30-31 yusuf
+32 yusuf iffa
+33 yusuf iffa dua
+34 yusuf dua
+35-36 yusuf
+37 yusuf iman
+38 yusuf tawhid ibrahim shukr
+39 yusuf tawhid
+40 yusuf tawhid shirk hukm
+41 yusuf
+42 yusuf shaytan
+43-50 yusuf
+51 yusuf iffa sidq
+52 yusuf ahd
+53 yusuf hawa rahma
+54-55 yusuf
+56 yusuf rahma salih_amal
+57 yusuf taqwa iman
+58-63 yusuf
+64 yusuf tawakkul
+65 yusuf
+66 yusuf ahd
+67 yusuf tawakkul qadar
+68 yusuf qadar ilm
+69-75 yusuf
+76 yusuf ilm qadar
+77-82 yusuf
+83 yusuf sabr
+84-85 yusuf
+86 yusuf dua
+87 yusuf rahma
+88 yusuf infaq
+89 yusuf
+90 yusuf sabr taqwa
+91 yusuf
+92 yusuf afw rahma
+93-96 yusuf
+97-98 yusuf tawba
+99 yusuf walidayn
+100 yusuf walidayn nima shaytan
+101 yusuf dua mulk
+102 yusuf quran nabi
+103 nabi kufr
+104 dawa quran
+105 kawn ghafla fikr
+106 shirk
+107 waid saa
+108 dawa tawhid nabi
+109 rusul umam taqwa
+110 rusul tathbit
+111 qisas quran fikr huda
+#13
+1 huruf quran
+2 kawn sifat qudra baath
+3 kawn tabia nima fikr
+4 tabia qudra fikr
+5 baath kufr nar
+6 waid rahma umam
+7 mujiza nabi rusul
+8 ilm insan qadar
+9 ilm sifat
+10 ilm
+11 malaika nima qadar
+12 tabia qudra
+13 malaika tabia qudra jadal
+14 dua shirk amthal tawhid
+15 mulk
+16 tawhid shirk qudra
+17 amthal huda
+18 hisab janna nar
+19-20 huda ahd fikr
+21 walidayn taqwa hisab
+22 sabr salah infaq afw
+23 janna malaika
+24 janna sabr malaika
+25 ahd walidayn fasad waid
+26 rizq dunya
+27 mujiza huda
+28 dhikr iman
+29 iman salih_amal janna
+30 nabi quran tawakkul tawhid
+31 quran mujiza huda waid
+32 rusul takdhib tathbit waid
+33 shirk ilm huda
+34 waid nar
+35 janna taqwa nar
+36 kitabi quran tawhid
+37 quran hawa
+38 rusul mujiza qadar
+39 qadar
+40 nabi hisab dawa
+41 hukm hisab qudra
+42 umam ilm waid
+43 nabi takdhib kitabi
+#14
+1 huruf quran huda
+2 mulk waid
+3 dunya kufr
+4 rusul quran huda
+5 musa israil sabr shukr
+6 musa israil nima firawn
+7 shukr nima waid
+8 musa kufr hamd
+9 umam rusul takdhib
+10 rusul tawhid takdhib
+11 rusul tawakkul mujiza
+12 rusul tawakkul sabr
+13 rusul zulm waid
+14 rusul taqwa
+15 rusul dua kibr
+16 nar
+17 nar mawt
+18 kufr amthal
+19 kawn qudra umam
+20 qudra
+21 qiyama kufr nar
+22 shaytan qiyama
+23 janna iman salih_amal
+24-25 amthal tawhid iman
+26 amthal kufr
+27 iman tathbit mawt huda
+28-29 kufr nima nar
+30 shirk nar
+31 salah infaq qiyama
+32 kawn nima tabia rizq
+33 kawn nima
+34 nima tabaii
+35 ibrahim ismail dua hajj shirk
+36 ibrahim shirk rahma
+37 ibrahim ismail dua hajj salah rizq shukr
+38 ibrahim ilm dua
+39 ibrahim ismail hamd dua
+40 ibrahim salah dua
+41 ibrahim dua tawba walidayn
+42 zulm qiyama
+43 qiyama
+44 zulm qiyama waid
+45 umam zulm amthal
+46 kufr
+47 rusul waid
+48 qiyama
+49 qiyama nar
+50 nar
+51 hisab
+52 quran tawhid
+#15
+1 huruf quran
+2 kufr qiyama
+3 dunya kufr ghafla
+4-5 umam qadar
+6-7 takdhib nabi malaika
+8 malaika waid
+9 quran
+10-11 rusul takdhib tathbit
+12-13 kufr takdhib umam
+14-15 kufr mujiza
+16 kawn
+17-18 kawn shaytan
+19 kawn tabia
+20 rizq nima
+21 rizq qadar
+22 tabia nima qudra
+23 qudra mawt mulk
+24 ilm umam
+25 baath hisab
+26 adam insan
+27 jinn
+28-29 adam malaika insan
+30-31 adam malaika shaytan
+32-33 adam shaytan kibr
+34-35 adam shaytan
+36-39 shaytan
+40 shaytan ikhlas
+41 huda ikhlas
+42 shaytan ikhlas
+43-44 nar shaytan
+45-46 janna taqwa
+47 janna ukhuwwa
+48 janna
+49 rahma tawba
+50 waid
+51-55 ibrahim malaika
+56 ibrahim rahma
+57 ibrahim malaika
+58-65 lut malaika
+66 lut waid
+67-71 lut iffa
+72 lut qasam nabi ghafla
+73-74 lut waid
+75-77 lut fikr
+78-79 shuayb zulm waid
+80 salih takdhib
+81 salih mujiza
+82-84 salih waid
+85 kawn saa afw
+86 sifat ilm qudra
+87 quran nabi
+88 dunya nabi
+89 nabi dawa
+90-91 quran kitabi kufr
+92-93 hisab qiyama
+94 dawa nabi
+95-96 nabi waid shirk
+97 tathbit nabi
+98 dhikr salah nabi
+99 mawt nabi
+#16
+1 saa waid tanzih
+2 malaika tawhid rusul taqwa
+3 kawn tawhid
+4 insan baath
+5-8 nima tabia
+9 huda qadar
+10 nima tabia
+11 tabia fikr nima
+12 kawn nima fikr
+13 nima fikr tabia
+14 nima tabia shukr rizq
+15 nima tabia
+16 kawn nima
+17 tawhid shirk fikr
+18 nima rahma
+19 ilm
+20 shirk
+21 shirk baath
+22 tawhid kibr baath
+23 ilm kibr
+24 quran takdhib
+25 hisab waid
+26 umam waid
+27 qiyama shirk ilm
+28 mawt malaika kufr
+29 nar kibr
+30 quran taqwa salih_amal janna
+31 janna taqwa
+32 janna mawt malaika
+33 waid zulm mawt umam malaika
+34 waid
+35 shirk qadar rusul
+36 rusul tawhid huda umam
+37 huda
+38-39 baath
+40 baath qudra
+41 hijra sabr janna
+42 sabr tawakkul hijra
+43 rusul ilm
+44 quran rusul nabi fikr
+45-46 waid qudra
+47 waid rahma
+48 kawn mulk
+49 malaika mulk
+50 malaika sifat
+51 tawhid
+52 mulk tawhid taqwa
+53 nima dua ibtila
+54 shirk nima tabaii
+55 kufr nima waid
+56 shirk rizq hisab
+57 tanzih shirk
+58-59 shirk nisa
+60 sifat kufr
+61 rahma zulm qadar
+62 shirk nar tanzih
+63 shaytan umam rusul
+64 quran huda rahma
+65 tabia nima baath
+66 tabia nima
+67 tabia nima khamr rizq
+68 tabia
+69 tabia nima fikr
+70 insan mawt ilm qudra
+71 rizq nima shirk
+72 nikah nima rizq shirk
+73 shirk rizq
+74 tanzih shirk ilm
+75-76 amthal shirk tawhid
+77 ilm saa qudra
+78 insan nima shukr ilm
+79 tabia qudra
+80-81 nima
+82 dawa nabi
+83 nima kufr nabi
+84 qiyama rusul kufr
+85 nar zulm
+86-87 qiyama shirk
+88 kufr nar fasad
+89 qiyama nabi quran
+90 adl salih_amal walidayn infaq zulm
+91 ahd yamin
+92 ahd yamin amthal
+93 huda qadar hisab
+94 yamin ahd
+95 ahd dunya
+96 dunya sabr
+97 salih_amal iman
+98 tilawa shaytan dua
+99 shaytan iman tawakkul
+100 shaytan shirk
+101 quran takdhib
+102 quran malaika tathbit
+103 quran takdhib nabi
+104 kufr quran
+105 lisan kufr
+106 ridda iman
+107 dunya kufr
+108 ghafla kufr
+109 kufr
+110 hijra jihad sabr ibtila
+111 qiyama hisab adl
+112 amthal nima waid
+113 takdhib nabi waid
+114 taam nima shukr
+115 taam
+116 taam lisan
+117 waid dunya
+118 taam israil zulm
+119 tawba rahma
+120 ibrahim tawhid
+121 ibrahim shukr huda
+122 ibrahim
+123 ibrahim tawhid nabi
+124 israil hisab
+125 dawa
+126 hudud sabr
+127 sabr nabi tathbit
+128 taqwa salih_amal
+#17
+1 nabi mujiza masajid tanzih
+2 musa kutub israil tawhid
+3 nuh shukr
+4-5 israil fasad
+6 israil nima
+7 israil salih_amal hisab masajid
+8 israil waid rahma nar
+9 quran huda salih_amal
+10 waid baath
+11 tabaii dua
+12 kawn nima
+13-14 hisab qiyama
+15 huda hisab adl rusul
+16 umam waid fasad
+17 umam ilm nuh
+18 dunya nar
+19 salih_amal iman
+20 rizq
+21 rizq dunya
+22 shirk
+23 walidayn tawhid
+24 walidayn dua
+25 ilm tawba walidayn
+26 infaq walidayn
+27 infaq shaytan
+28 infaq lisan
+29 infaq bukhl
+30 rizq ilm
+31 rizq fasad hudud
+32 iffa
+33 hudud
+34 yatama ahd
+35 mal
+36 ilm taklif
+37 kibr
+38 salih_amal
+39 shirk quran nar
+40 shirk tanzih
+41 quran kufr
+42-43 tawhid tanzih shirk
+44 dhikr hamd tanzih kawn sifat
+45 quran kufr
+46 quran kufr tawhid
+47-48 quran takdhib nabi
+49-50 baath takdhib
+51 baath qudra
+52 baath qiyama
+53 lisan shaytan
+54 ilm rahma nabi
+55 rusul dawud ilm
+56 shirk dua
+57 shirk taqwa rahma
+58 waid qadar umam
+59 mujiza salih waid
+60 nabi ibtila waid
+61 adam shaytan kibr malaika
+62 adam shaytan
+63 shaytan nar
+64 shaytan fitna_mal
+65 shaytan ikhlas
+66 nima rahma rizq
+67 dua tabaii shirk nima
+68-69 waid qudra
+70 insan nima rizq
+71 qiyama hisab
+72 kufr qiyama huda
+73 nabi quran
+74 nabi tathbit
+75 nabi waid
+76 nabi hijra waid
+77 rusul umam
+78 salah tilawa
+79 salah nabi shafaa
+80 dua nabi
+81 huda shirk
+82 quran rahma
+83 tabaii nima
+84 huda ilm
+85 insan ilm
+86-87 quran rahma nabi
+88 tahaddi quran jinn
+89 quran amthal kufr
+90-93 mujiza kufr
+94-95 rusul takdhib malaika
+96 nabi ilm
+97 huda qiyama nar
+98 baath nar takdhib
+99 baath qudra kufr
+100 bukhl tabaii rahma
+101 musa mujiza firawn
+102 musa firawn mujiza
+103 firawn waid
+104 israil qiyama
+105 quran nabi
+106 quran tilawa
+107 quran ilm iman
+108-109 quran iman tanzih
+110 sifat dua salah
+111 hamd tanzih tawhid
+#18
+1 hamd quran nabi
+2 quran waid janna salih_amal
+3 janna
+4 tanzih shirk
+5 tanzih shirk lisan
+6 nabi tathbit
+7 dunya ibtila
+8 dunya
+9 kahf qudra
+10 kahf dua
+11-12 kahf
+13 kahf iman huda
+14 kahf tawhid
+15 kahf shirk
+16 kahf hijra rahma
+17 kahf huda
+18 kahf
+19 kahf taam
+20 kahf
+21 kahf baath masajid
+22 kahf jadal ilm
+23 adab qadar
+24 adab dhikr
+25 kahf
+26 kahf ilm sifat
+27 quran tilawa
+28 sabr dhikr ikhlas hawa dunya
+29 huda nar zulm
+30 iman salih_amal
+31 janna
+32-33 amthal nima
+34 amthal kibr fitna_mal
+35-36 amthal saa kibr
+37 insan kufr amthal
+38 tawhid amthal
+39 amthal nima dhikr
+40-41 amthal waid
+42 amthal shirk
+43 amthal
+44 wala
+45 dunya amthal
+46 dunya salih_amal fitna_mal dhikr
+47 qiyama
+48 qiyama baath
+49 hisab adl
+50 adam shaytan jinn malaika
+51 shirk shaytan kawn
+52 qiyama shirk
+53 nar
+54 quran amthal tabaii jadal
+55 kufr waid
+56 rusul jadal kufr
+57 zulm kufr
+58 rahma waid
+59 umam zulm waid
+60-65 khadir musa
+66 khadir musa ilm
+67-81 khadir musa
+82 khadir musa yatama
+83-86 qarnayn
+87 qarnayn zulm waid
+88 qarnayn iman salih_amal
+89-93 qarnayn
+94 qarnayn fasad
+95-97 qarnayn
+98 qarnayn saa rahma
+99 saa qiyama
+100 nar kufr
+101 kufr ghafla
+102 shirk nar
+103-104 kufr salih_amal
+105 kufr hisab
+106 nar kufr
+107-108 janna iman
+109 sifat ilm
+110 nabi tawhid salih_amal ikhlas
+#19
+1 huruf
+2 zakariya rahma
+3-6 zakariya dua
+7-8 zakariya
+9 zakariya qudra
+10 zakariya mujiza
+11 zakariya dhikr
+12 zakariya kutub ilm
+13 zakariya taqwa
+14 zakariya walidayn
+15 zakariya
+16-17 maryam malaika
+18 maryam iffa taqwa
+19 maryam malaika isa
+20 maryam iffa
+21 maryam isa qudra
+22-25 maryam
+26 maryam siyam
+27-28 maryam
+29 maryam isa
+30 isa mujiza kutub
+31 isa salah infaq
+32 isa walidayn kibr
+33 isa baath
+34 isa maryam kitabi
+35 isa tanzih qudra
+36 isa tawhid
+37 isa kitabi kufr qiyama
+38 qiyama zulm
+39 qiyama ghafla janna nar
+40 mulk mawt hisab
+41 ibrahim sidq
+42 ibrahim shirk walidayn
+43 ibrahim dawa ilm walidayn
+44 ibrahim shaytan
+45 ibrahim waid
+46 ibrahim shirk
+47 ibrahim dua lisan walidayn
+48 ibrahim dua
+49-50 ibrahim rahma
+51 musa rusul
+52 musa sifat
+53 musa rahma
+54 ismail sidq ahd
+55 ismail salah infaq
+56-57 ilyas sidq
+58 rusul huda tilawa
+59 salah hawa waid
+60 tawba salih_amal janna
+61-62 janna
+63 janna taqwa
+64 malaika mulk
+65 tawhid sabr sifat
+66 baath insan
+67 baath insan qudra
+68 baath nar shaytan
+69-70 nar
+71 nar qiyama
+72 taqwa nar zulm
+73 kufr dunya
+74 umam waid
+75 waid huda saa
+76 huda salih_amal
+77-78 kufr fitna_mal
+79 kufr waid lisan
+80 qiyama fitna_mal
+81 shirk
+82 shirk qiyama
+83 shaytan kufr
+84 waid
+85 taqwa qiyama
+86 nar qiyama
+87 shafaa
+88-91 tanzih shirk
+92 tanzih
+93 mulk qiyama
+94 ilm
+95 qiyama
+96 iman salih_amal
+97 quran taqwa
+98 umam waid
+#20
+1 huruf
+2 quran nabi
+3 quran taqwa
+4 quran kawn
+5 sifat
+6 mulk
+7 ilm
+8 tawhid sifat
+9-12 musa
+13 musa rusul
+14 musa tawhid salah dhikr
+15 musa saa hisab
+16 musa saa hawa
+17-18 musa
+19-23 musa mujiza
+24 musa firawn dawa
+25-32 musa dua
+33-34 musa dua dhikr
+35 musa dua sifat
+36 musa dua
+37 musa nima
+38 musa
+39 musa sifat
+40 musa nima
+41 musa
+42 musa dhikr
+43 musa firawn dawa
+44 musa firawn dawa lisan
+45 musa firawn
+46 musa sifat
+47 musa firawn israil
+48 musa waid takdhib
+49 musa firawn
+50 musa firawn kawn huda
+51 firawn umam
+52 musa ilm qadar
+53 nima tabia
+54 nima tabia fikr
+55 insan baath mawt
+56 firawn takdhib mujiza
+57-60 musa firawn
+61 musa lisan waid
+62-66 musa firawn
+67-68 musa
+69 musa mujiza
+70 musa mujiza iman
+71 firawn iman ibtila
+72 iman firawn dunya
+73 iman tawba firawn
+74 nar kufr
+75 janna iman salih_amal
+76 janna
+77 musa israil
+78 musa firawn waid
+79 firawn huda
+80 israil nima musa
+81 taam waid israil
+82 tawba salih_amal huda
+83-84 musa
+85 musa israil ibtila
+86 musa israil ahd shirk
+87 israil musa
+88-89 israil shirk
+90 israil musa tawhid
+91 israil shirk
+92-96 musa israil
+97 musa israil waid shirk
+98 tawhid ilm
+99 qisas quran
+100 quran qiyama
+101 qiyama nar
+102 qiyama
+103-104 qiyama dunya
+105-108 qiyama
+109 shafaa qiyama
+110 ilm
+111 sifat qiyama zulm
+112 salih_amal iman adl
+113 quran waid taqwa
+114 quran sifat mulk ilm dua
+115 adam ahd
+116 adam shaytan malaika
+117 adam shaytan
+118-119 adam janna
+120 adam shaytan
+121 adam
+122 adam tawba
+123 adam huda
+124 dhikr ghafla qiyama
+125-126 qiyama ghafla
+127 waid
+128 umam fikr
+129 waid qadar
+130 sabr dhikr salah nabi
+131 dunya ibtila rizq
+132 salah rizq taqwa
+133 mujiza quran kufr
+134 rusul waid
+135 waid huda
+#21
+1 hisab ghafla
+2 quran ghafla
+3 ghafla kufr nabi
+4 ilm
+5 quran takdhib mujiza
+6 umam mujiza kufr
+7 rusul ilm
+8 rusul mawt
+9 rusul waid
+10 quran
+11 umam zulm waid
+12-15 umam waid zulm
+16 kawn fikr
+17 tanzih
+18 huda tanzih waid
+19-20 malaika mulk dhikr
+21 shirk
+22 tawhid tanzih shirk
+23 mulk tawhid
+24 shirk kutub
+25 rusul tawhid
+26-27 malaika tanzih
+28 malaika shafaa ilm
+29 malaika shirk nar
+30 kawn tabia qudra
+31 tabia nima
+32 kawn ghafla
+33 kawn
+34 mawt nabi
+35 mawt ibtila
+36 kufr takdhib nabi
+37 tabaii waid
+38 kufr waid
+39 nar kufr
+40 saa
+41 rusul takdhib tathbit
+42 ghafla qudra
+43 shirk
+44 dunya nima waid
+45 quran nabi ghafla
+46 waid zulm
+47 hisab adl qiyama
+48 musa kutub taqwa
+49 taqwa saa
+50 quran
+51 ibrahim huda
+52-54 ibrahim shirk
+55 ibrahim
+56 ibrahim tawhid kawn
+57-67 ibrahim shirk
+68 ibrahim
+69 ibrahim mujiza
+70 ibrahim
+71 ibrahim lut hijra
+72 ibrahim
+73 ibrahim salah infaq rusul
+74 lut ilm
+75 lut rahma
+76-77 nuh dua
+78 dawud sulayman hukm
+79 dawud sulayman hukm ilm
+80 dawud nima shukr
+81 sulayman
+82 sulayman shaytan
+83 ayyub dua sabr
+84 ayyub dua rahma
+85 ismail ilyas sabr
+86 rahma rusul
+87 yunus dua tawba tawhid
+88 yunus dua
+89 zakariya dua
+90 zakariya dua taqwa
+91 maryam isa iffa
+92 rusul tawhid
+93 hisab
+94 iman salih_amal
+95 umam waid
+96 saa qarnayn
+97 saa ghafla
+98-99 nar shirk
+100 nar
+101-102 janna
+103 janna malaika qiyama
+104 qiyama baath
+105 kutub salih_amal
+106 quran
+107 nabi rahma
+108 tawhid
+109 nabi ilm dawa
+110 ilm
+111 ibtila waid
+112 dua nabi
+#22
+1 taqwa saa
+2 saa
+3 baath jadal shaytan
+4 shaytan nar
+5 insan baath tabia qudra
+6 tawhid qudra baath
+7 saa baath
+8-9 jadal kibr waid
+10 adl waid
+11 ibtila ridda nifaq
+12-13 shirk
+14 janna iman salih_amal
+15 nabi
+16 quran huda
+17 hisab kitabi shirk
+18 kawn mulk
+19-22 nar kufr
+23 janna iman salih_amal
+24 huda hamd lisan
+25 masajid kufr hudaybiya waid
+26 ibrahim masajid hajj tawhid
+27 hajj ibrahim
+28 hajj dhikr infaq
+29 hajj
+30 hajj taam shirk lisan
+31 tawhid shirk amthal ikhlas
+32 hajj taqwa
+33 hajj
+34 hajj dhikr tawhid
+35 dhikr sabr salah infaq
+36 hajj shukr infaq dhikr
+37 hajj ikhlas taqwa
+38 muminun
+39 jihad zulm
+40 jihad masajid hijra
+41 salah infaq maruf
+42-44 umam takdhib tathbit
+45 umam zulm waid
+46 umam fikr ghafla
+47 waid qiyama
+48 umam zulm waid
+49 nabi dawa
+50 iman salih_amal janna
+51 nar quran
+52 rusul shaytan
+53 shaytan nifaq ibtila
+54 quran ilm iman huda
+55 kufr saa
+56 mulk hisab janna
+57 nar kufr
+58 hijra shuhada janna rizq
+59 janna hijra
+60 hudud zulm afw
+61 kawn qudra sifat
+62 tawhid shirk sifat
+63 tabia nima
+64 mulk
+65 nima kawn rahma
+66 qudra insan baath tabaii
+67 dawa jadal taklif
+68 jadal
+69 hisab
+70 ilm
+71 shirk
+72 kufr nar quran
+73 shirk amthal
+74 shirk sifat
+75 malaika rusul
+76 ilm
+77 salah salih_amal
+78 jihad taklif salah infaq ibrahim
+#23
+1 muminun
+2 muminun salah
+3 muminun lisan
+4 muminun infaq
+5-7 muminun iffa
+8 muminun ahd
+9 muminun salah
+10-11 muminun janna
+12-14 insan qudra
+15 mawt
+16 baath
+17 kawn
+18 tabia qudra nima
+19-20 tabia nima
+21-22 nima tabia
+23 nuh tawhid
+24-25 nuh takdhib
+26 nuh dua
+27 nuh
+28 nuh hamd
+29 nuh dua
+30 nuh fikr ibtila
+31 hud umam
+32 hud tawhid
+33-34 hud takdhib
+35-37 hud baath
+38 hud takdhib
+39 hud dua
+40-41 hud waid
+42 umam
+43 umam qadar
+44 rusul umam takdhib
+45-46 musa firawn kibr
+47-48 musa firawn takdhib
+49 musa kutub
+50 isa maryam mujiza
+51 taam rusul salih_amal
+52 rusul ukhuwwa taqwa
+53 ukhuwwa
+54 ghafla waid
+55-56 dunya ibtila
+57 muminun taqwa
+58 muminun iman
+59 muminun tawhid
+60 muminun infaq taqwa
+61 muminun salih_amal
+62 taklif hisab adl
+63 ghafla kufr
+64-65 waid
+66 quran kufr
+67 kibr kufr
+68 quran fikr
+69-70 nabi kufr
+71 hawa quran
+72 nabi dawa
+73 nabi huda
+74 baath kufr
+75 kufr rahma
+76 ibtila kufr dua
+77 waid
+78 nima insan shukr
+79 insan baath
+80 qudra kawn
+81-83 baath kufr
+84-85 mulk tawhid
+86-87 mulk tawhid taqwa
+88-89 mulk tawhid
+90 kufr
+91 tanzih tawhid
+92 ilm tanzih
+93-94 dua zulm
+95 waid qudra
+96 afw
+97-98 shaytan dua
+99-100 mawt
+101 qiyama
+102 hisab
+103 hisab nar
+104 nar
+105 nar takdhib
+106-108 nar
+109 muminun dua rahma
+110 lisan ghafla
+111 sabr janna
+112-114 dunya qiyama
+115 baath insan
+116 tawhid mulk tanzih
+117 shirk hisab
+118 dua rahma
+#24
+1 quran
+2 hudud iffa
+3 iffa nikah
+4 hudud iffa shahada
+5 tawba
+6-9 talaq shahada iffa
+10 rahma tawba
+11 azwaj lisan nifaq
+12 azwaj lisan ukhuwwa
+13 azwaj lisan shahada
+14 azwaj lisan rahma
+15 lisan azwaj
+16-17 azwaj lisan
+18 quran ilm
+19 iffa waid
+20 rahma
+21 shaytan rahma tahara
+22 afw infaq yamin walidayn hijra
+23 iffa lisan waid
+24-25 hisab qiyama
+26 iffa
+27-29 adab
+30 iffa
+31 iffa nisa tawba
+32 nikah rizq riqab
+33 iffa nikah riqab
+34 quran amthal
+35 huda amthal sifat
+36 masajid dhikr
+37 salah infaq dhikr
+38 rizq salih_amal
+39-40 amthal kufr
+41 dhikr kawn ilm
+42 mulk
+43 tabia qudra
+44 kawn fikr
+45 tabia qudra
+46 quran huda
+47 nifaq iman
+48-49 nifaq hukm
+50 nifaq hukm zulm
+51 muminun hukm nabi
+52 taqwa nabi
+53 nifaq yamin jihad
+54 nabi dawa
+55 iman salih_amal tawhid
+56 salah infaq nabi
+57 waid nar
+58 adab riqab
+59 adab
+60 nisa iffa
+61 adab taam taklif
+62 adab_nabi iman
+63 adab_nabi nifaq
+64 mulk ilm hisab
+#25
+1 quran nabi sifat
+2 mulk tanzih kawn
+3 shirk
+4-5 quran takdhib
+6 quran ilm rahma
+7-9 nabi takdhib
+10 nima nabi
+11 saa takdhib nar
+12-14 nar
+15-16 janna taqwa
+17-18 qiyama shirk
+19 shirk waid
+20 rusul ibtila sabr
+21 kufr malaika kibr
+22 malaika mawt
+23 kufr salih_amal
+24 janna
+25 qiyama malaika sifat
+26 qiyama mulk
+27-29 qiyama wala shaytan
+30 quran nabi
+31 rusul tathbit
+32 quran tathbit
+33 quran jadal
+34 nar kufr
+35-36 musa firawn
+37 nuh umam takdhib
+38 umam hud salih
+39 umam amthal
+40 lut umam baath
+41-42 nabi takdhib shirk
+43 hawa
+44 ghafla
+45-46 kawn
+47 kawn nima
+48-49 tabia nima
+50 tabia nima kufr
+51-52 nabi quran jihad
+53 tabia qudra
+54 insan nikah qudra
+55 shirk
+56 nabi
+57 nabi dawa
+58 tawakkul sifat dhikr
+59 kawn sifat
+60 kufr
+61 kawn
+62 kawn shukr
+63 muminun lisan kibr
+64 muminun salah
+65-66 muminun dua nar
+67 muminun infaq
+68 muminun shirk hudud iffa
+69 waid
+70 tawba salih_amal
+71 tawba
+72 muminun lisan
+73 muminun quran
+74 muminun dua walidayn
+75-76 janna sabr muminun
+77 dua takdhib waid
+#26
+1 huruf
+2 quran
+3 nabi
+4 mujiza iman
+5-6 quran takdhib waid
+7-8 tabia fikr
+9 sifat rahma
+10-11 musa firawn
+12-14 musa
+15-23 musa firawn
+24 musa tawhid
+25 musa firawn
+26 musa tawhid
+27 musa firawn
+28 musa tawhid
+29 musa firawn
+30 musa mujiza
+31 musa firawn
+32-33 musa mujiza
+34-44 musa firawn
+45 musa mujiza
+46-48 musa iman
+49 firawn iman ibtila
+50-51 iman tawba firawn sabr
+52 musa israil
+53-56 firawn
+57-59 firawn israil waid
+60 firawn musa
+61 musa firawn
+62 musa tawakkul
+63 musa mujiza
+64-66 musa firawn waid
+67 musa fikr
+68 sifat rahma
+69-76 ibrahim shirk
+77 ibrahim tawhid
+78 ibrahim huda qudra
+79 ibrahim rizq
+80 ibrahim nima
+81 ibrahim mawt baath
+82 ibrahim tawba
+83-85 ibrahim dua
+86 ibrahim dua walidayn
+87 ibrahim dua baath
+88-89 qiyama ikhlas fitna_mal
+90 janna taqwa
+91 nar
+92-93 qiyama shirk
+94-95 nar shaytan
+96-99 nar shirk
+100 shafaa nar
+101 nar wala
+102 nar iman
+103 ibrahim fikr
+104 sifat rahma
+105 nuh takdhib rusul
+106 nuh taqwa
+107 nuh
+108 nuh taqwa
+109 nuh dawa
+110 nuh taqwa
+111 nuh kibr
+112-113 nuh hisab
+114-115 nuh dawa
+116 nuh
+117-118 nuh dua
+119-120 nuh
+121 nuh fikr
+122 sifat rahma
+123 hud takdhib rusul
+124 hud taqwa
+125 hud
+126 hud taqwa
+127 hud dawa
+128-130 hud kibr zulm dunya
+131 hud taqwa
+132-134 hud nima
+135 hud waid
+136-138 hud takdhib
+139 hud waid
+140 sifat rahma
+141 salih takdhib rusul
+142 salih taqwa
+143 salih
+144 salih taqwa
+145 salih dawa
+146-149 salih nima dunya
+150 salih taqwa
+151-152 salih fasad
+153 salih takdhib
+154 salih takdhib mujiza
+155-156 salih mujiza
+157 salih
+158 salih waid
+159 sifat rahma
+160 lut takdhib rusul
+161 lut taqwa
+162 lut
+163 lut taqwa
+164 lut dawa
+165-166 lut iffa
+167 lut
+168 lut iffa
+169 lut dua
+170-171 lut
+172-173 lut waid
+174 lut fikr
+175 sifat rahma
+176 shuayb takdhib rusul
+177 shuayb taqwa
+178 shuayb
+179 shuayb taqwa
+180 shuayb dawa
+181-182 shuayb mal
+183 shuayb mal fasad
+184 shuayb taqwa insan
+185-187 shuayb takdhib
+188 shuayb ilm
+189 shuayb waid
+190 shuayb fikr
+191 sifat rahma
+192-194 quran malaika nabi
+195 quran
+196 quran kutub
+197 quran kitabi
+198-199 quran kufr
+200-201 quran kufr waid
+202-204 waid
+205-207 dunya waid
+208-209 rusul adl waid
+210-212 quran shaytan
+213 shirk waid
+214 nabi dawa
+215 nabi muminun kibr
+216 nabi wala
+217 tawakkul sifat
+218-219 salah nabi
+220 sifat ilm
+221-223 shaytan lisan
+224-226 lisan huda
+227 iman dhikr lisan zulm
+#27
+1 huruf quran
+2 quran huda
+3 muminun salah infaq
+4-5 kufr waid
+6 quran nabi
+7 musa
+8 musa tanzih
+9 musa sifat
+10 musa mujiza
+11 tawba rahma zulm
+12 musa mujiza firawn
+13 firawn mujiza
+14 firawn kufr kibr
+15 dawud sulayman ilm hamd
+16 sulayman dawud nima
+17 sulayman jinn
+18 sulayman tabia
+19 sulayman shukr dua walidayn
+20-21 sulayman
+22 sulayman saba
+23 saba
+24 saba shirk shaytan
+25 saba shirk ilm
+26 tawhid saba
+27-28 sulayman saba
+29-31 saba sulayman
+32-35 saba
+36 sulayman saba dunya
+37 sulayman saba
+38-39 sulayman jinn
+40 sulayman shukr ilm
+41 sulayman saba
+42 sulayman saba ilm
+43 saba shirk
+44 saba sulayman iman
+45 salih tawhid
+46 salih tawba
+47 salih ibtila
+48 salih fasad
+49 salih yamin
+50-52 salih waid zulm
+53 salih iman taqwa
+54-55 lut iffa
+56-57 lut
+58 lut waid
+59 hamd rusul shirk
+60 tawhid kawn tabia shirk
+61 tawhid tabia shirk
+62 dua tawhid shirk
+63 huda tabia tawhid shirk
+64 baath rizq tawhid
+65 ilm baath
+66-68 baath kufr
+69 umam fikr
+70 nabi tathbit
+71-72 waid
+73 nima shukr
+74 ilm
+75 ilm qadar
+76 quran israil
+77 quran huda rahma
+78 hisab sifat
+79 tawakkul nabi
+80 kufr huda
+81 huda iman
+82 saa takdhib
+83-85 qiyama takdhib
+86 kawn nima fikr
+87 qiyama saa
+88 qudra qiyama
+89 salih_amal janna
+90 nar shirk
+91 tawhid masajid nabi
+92 quran nabi tilawa huda
+93 hamd ilm
+#28
+1 huruf
+2 quran
+3 musa firawn qisas
+4 firawn fasad israil
+5-6 israil firawn
+7-13 musa
+14 musa ilm
+15 musa shaytan
+16 musa tawba dua
+17 musa nima
+18-20 musa
+21 musa dua
+22 musa huda
+23 musa
+24 musa dua
+25 musa
+26 musa mal
+27 musa nikah
+28 musa ahd
+29 musa
+30 musa sifat
+31-32 musa mujiza
+33-34 musa
+35 musa firawn
+36 musa firawn takdhib
+37 musa zulm
+38 firawn kufr
+39 firawn kibr baath
+40 firawn waid
+41-42 firawn nar
+43 musa kutub
+44-46 nabi quran musa
+47 rusul waid
+48 quran kutub kufr
+49 quran kutub tahaddi
+50 hawa zulm huda
+51 quran
+52-53 kitabi quran iman
+54 sabr infaq afw
+55 lisan
+56 huda nabi
+57 nima masajid shukr kufr
+58 umam nima waid
+59 rusul umam adl zulm
+60 dunya
+61 janna dunya
+62-64 qiyama shirk
+65-66 qiyama rusul
+67 tawba salih_amal iman
+68 qudra qadar tanzih
+69 ilm
+70 tawhid hamd hukm
+71-72 kawn tawhid nima
+73 kawn nima shukr
+74 qiyama shirk
+75 qiyama rusul shirk
+76 qarun fitna_mal kibr
+77 qarun dunya infaq fasad
+78 qarun kibr umam
+79 qarun dunya
+80 qarun ilm sabr
+81 qarun waid
+82 qarun rizq
+83 kibr fasad taqwa janna
+84 hisab salih_amal
+85 quran nabi huda
+86 quran nabi rahma
+87 nabi dawa shirk
+88 tawhid sifat hukm
+#29
+1 huruf
+2-3 ibtila iman
+4 waid
+5 baath
+6 jihad sifat
+7 iman salih_amal tawba
+8 walidayn shirk
+9 iman salih_amal
+10 nifaq ibtila
+11 iman nifaq ilm
+12-13 kufr hisab lisan
+14-15 nuh
+16 ibrahim tawhid taqwa
+17 ibrahim shirk rizq shukr
+18 takdhib umam nabi
+19-20 baath qudra
+21 hisab rahma
+22 qudra
+23 kufr rahma waid
+24 ibrahim mujiza
+25 ibrahim shirk qiyama
+26 lut ibrahim hijra
+27 ibrahim rusul kutub
+28-29 lut iffa
+30 lut dua fasad
+31 ibrahim lut malaika
+32 ibrahim lut
+33 lut malaika
+34 lut waid
+35 lut fikr
+36 shuayb tawhid fasad
+37 shuayb waid
+38 hud salih shaytan
+39 qarun firawn musa kibr
+40 umam waid zulm
+41 amthal shirk
+42 shirk ilm
+43 amthal ilm
+44 kawn
+45 tilawa salah dhikr
+46 kitabi dawa kutub
+47 quran kitabi
+48 nabi quran
+49 quran ilm
+50 mujiza nabi
+51 quran rahma
+52 nabi ilm kufr
+53-54 waid nar
+55 nar
+56 hijra tawhid
+57 mawt
+58 janna iman salih_amal
+59 sabr tawakkul
+60 rizq
+61 kawn tawhid
+62 rizq ilm
+63 tabia hamd tawhid
+64 dunya
+65-66 dua ikhlas shirk nima
+67 masajid nima kufr
+68 takdhib zulm nar
+69 jihad huda
+#30
+1 huruf
+2-5 umam mujiza qadar
+6 ahd
+7 dunya ghafla
+8 fikr kawn baath
+9 umam fikr zulm
+10 waid takdhib
+11 baath qudra
+12 saa qiyama
+13 shirk shafaa
+14-15 qiyama janna iman
+16 nar baath takdhib
+17-18 dhikr hamd tanzih
+19 baath tabia qudra
+20 insan qudra
+21 nikah qudra fikr
+22 kawn insan qudra
+23 kawn nima
+24 tabia qudra
+25 kawn baath qudra
+26 mulk
+27 baath sifat qudra
+28 amthal shirk
+29 hawa shirk huda
+30 tawhid huda insan
+31 tawba taqwa salah shirk
+32 ukhuwwa hawa
+33 dua tabaii shirk
+34 kufr nima waid
+35 shirk
+36 tabaii nima
+37 rizq ibtila
+38 infaq walidayn ikhlas
+39 riba infaq ikhlas
+40 rizq tawhid baath mawt
+41 fasad waid
+42 umam shirk fikr
+43 huda qiyama
+44 kufr salih_amal hisab
+45 iman salih_amal
+46 tabia nima shukr
+47 rusul umam waid
+48-49 tabia nima
+50 tabia baath rahma
+51 kufr nima tabia
+52-53 huda kufr
+54 insan qudra
+55 saa dunya
+56 ilm baath
+57 qiyama zulm
+58 quran amthal kufr
+59 kufr
+60 sabr tathbit
+#31
+1 huruf
+2 quran
+3 quran huda rahma
+4 muminun salah infaq
+5 muminun huda
+6 lisan huda waid
+7 quran kibr waid
+8-9 janna iman salih_amal
+10 kawn tabia
+11 shirk kawn
+12 luqman shukr
+13 luqman shirk
+14 walidayn shukr
+15 walidayn shirk
+16 luqman ilm hisab
+17 luqman salah maruf sabr
+18 luqman kibr
+19 luqman kibr lisan
+20 nima kawn jadal
+21 kufr shaytan hawa
+22 ikhlas salih_amal
+23 kufr hisab tathbit
+24 dunya nar
+25 tawhid hamd kawn
+26 mulk sifat
+27 sifat ilm
+28 baath qudra
+29 kawn qudra ilm
+30 tawhid shirk sifat
+31 nima sabr shukr
+32 dua ikhlas kufr
+33 taqwa qiyama dunya shaytan
+34 ilm saa
+#32
+1 huruf
+2 quran
+3 quran takdhib nabi
+4 kawn sifat shafaa
+5 qudra mulk
+6 ilm sifat
+7-8 insan qudra
+9 insan nima shukr
+10 baath kufr
+11 mawt malaika
+12 qiyama baath
+13 huda nar qadar
+14 nar ghafla
+15 muminun dhikr kibr
+16 muminun salah dua infaq
+17 janna salih_amal
+18 iman kufr
+19 janna iman salih_amal
+20 nar kufr
+21 waid ibtila tawba
+22 zulm waid
+23 musa kutub israil
+24 israil sabr iman
+25 hisab
+26 umam fikr
+27 tabia baath nima
+28-29 waid kufr hisab
+30 nabi waid
+#33
+1 taqwa nabi nifaq
+2 quran nabi ilm
+3 tawakkul
+4 talaq nikah hukm
+5 hukm ukhuwwa
+6 nabi azwaj mirath
+7 rusul ahd
+8 sidq hisab kufr
+9 ahzab nima
+10-11 ahzab ibtila
+12-13 ahzab nifaq
+14 ahzab nifaq ridda
+15 ahzab nifaq ahd
+16 ahzab mawt nifaq
+17 qadar nifaq
+18 ahzab nifaq jihad
+19 ahzab nifaq bukhl
+20 ahzab nifaq
+21 nabi dhikr
+22 ahzab iman
+23 ahzab ahd shuhada sidq
+24 sidq nifaq tawba
+25 ahzab jihad
+26-27 ahzab kitabi ghanaim
+28-29 azwaj dunya
+30-31 azwaj
+32 azwaj iffa lisan
+33 azwaj iffa salah infaq
+34 azwaj quran
+35 muminun sidq sabr dhikr siyam infaq iffa nisa
+36 hukm iman nabi
+37 azwaj nabi nikah talaq
+38 nabi nikah qadar
+39 rusul taqwa
+40 nabi
+41-42 dhikr
+43 rahma malaika
+44 janna
+45-46 nabi dawa
+47 muminun janna
+48 tawakkul nabi nifaq
+49 talaq nikah
+50 azwaj nabi nikah
+51-52 azwaj nabi
+53 adab_nabi azwaj adab iffa
+54 ilm
+55 iffa azwaj nisa
+56 adab_nabi malaika
+57 adab_nabi waid
+58 lisan ukhuwwa
+59 iffa nisa azwaj
+60-61 nifaq waid
+62 nifaq umam
+63 saa ilm
+64-65 nar kufr
+66 nar
+67-68 nar huda
+69 adab_nabi musa
+70 taqwa lisan
+71 nabi tawba
+72 taklif tabaii ahd
+73 nifaq shirk tawba
+#34
+1 hamd mulk
+2 ilm rahma
+3 saa ilm
+4 iman salih_amal hisab
+5 waid
+6 quran ilm
+7 baath takdhib
+8 nabi baath takdhib
+9 kawn qudra waid
+10 dawud nima
+11 dawud salih_amal
+12 sulayman jinn
+13 sulayman jinn shukr dawud
+14 sulayman jinn mawt
+15 saba nima shukr
+16-17 saba kufr waid
+18 saba nima
+19 saba zulm waid
+20 shaytan
+21 shaytan ibtila
+22 shirk
+23 shafaa malaika sifat
+24 rizq tawhid huda
+25 hisab
+26 hisab qiyama sifat
+27 shirk tawhid
+28 nabi
+29-30 qiyama
+31 quran kufr qiyama
+32 qiyama kufr
+33 qiyama kufr nar
+34 rusul kufr fitna_mal
+35 fitna_mal kufr
+36 rizq ibtila
+37 fitna_mal iman salih_amal janna
+38 waid nar
+39 rizq infaq
+40 malaika shirk qiyama
+41 malaika shirk qiyama jinn
+42 qiyama shirk nar
+43 quran takdhib nabi
+44 takdhib kutub
+45 umam takdhib waid
+46 nabi fikr
+47 nabi dawa
+48 ilm huda
+49 huda
+50 huda quran
+51 qiyama waid
+52 iman qiyama
+53 kufr
+54 kufr waid
+#35
+1 hamd malaika qudra
+2 rahma qudra
+3 nima rizq tawhid
+4 tathbit takdhib rusul
+5 dunya baath shaytan
+6 shaytan nar
+7 kufr iman waid salih_amal
+8 huda shaytan tathbit
+9 tabia baath
+10 salih_amal lisan waid
+11 insan ilm qadar
+12 tabia nima shukr
+13 kawn mulk shirk
+14 shirk dua qiyama
+15 sifat
+16-17 qudra
+18 hisab salah adl
+19-22 amthal iman kufr huda
+23 nabi
+24 nabi rusul
+25 tathbit rusul takdhib
+26 waid umam
+27 tabia qudra
+28 ilm tabia taqwa
+29-30 tilawa salah infaq
+31 quran kutub
+32 quran salih_amal
+33 janna
+34 janna hamd
+35 janna
+36 nar kufr
+37 nar
+38 ilm
+39 kufr insan
+40 shirk
+41 kawn qudra
+42 yamin kufr nabi
+43 kibr umam waid
+44 umam qudra fikr
+45 rahma waid qadar
+#36
+1 huruf
+2 qasam quran
+3-4 nabi
+5 quran
+6 nabi ghafla
+7 kufr waid
+8-9 kufr huda
+10 kufr
+11 quran taqwa
+12 baath hisab salih_amal
+13-14 qisas rusul amthal
+15 qisas rusul takdhib
+16-17 qisas rusul dawa
+18-19 qisas rusul
+20-21 qisas dawa maruf
+22 qisas tawhid
+23-24 qisas shirk
+25 qisas iman shuhada
+26 qisas janna shuhada
+27 qisas janna
+28-29 qisas umam waid
+30 takdhib rusul
+31 umam baath
+32 baath hisab
+33 baath tabia
+34 tabia nima
+35 nima shukr rizq
+36 tanzih kawn tabia
+37-40 kawn qudra
+41 nima nuh
+42 nima
+43 qudra
+44 rahma
+45 kufr taqwa
+46 kufr takdhib
+47 infaq bukhl kufr
+48 baath takdhib
+49-50 saa
+51-52 baath qiyama
+53 baath hisab
+54 hisab adl
+55-58 janna
+59 qiyama
+60 shaytan qiyama
+61 tawhid huda
+62 shaytan
+63-64 nar kufr
+65 qiyama hisab
+66-67 qudra kufr
+68 insan baath
+69 nabi quran
+70 quran waid
+71-72 nima tabia
+73 nima shukr tabia
+74-75 shirk
+76 tathbit ilm
+77 insan baath jadal
+78 baath kufr
+79 baath ilm
+80 baath qudra tabia
+81 qudra kawn baath
+82 qudra
+83 tanzih mulk baath
+#37
+1-3 qasam malaika
+4 tawhid qasam
+5 mulk kawn
+6 kawn
+7-10 kawn shaytan
+11 insan baath qudra
+12-14 kufr takdhib
+15 takdhib mujiza
+16-17 baath takdhib
+18-20 baath qiyama
+21 qiyama hisab
+22-23 qiyama shirk nar
+24 hisab qiyama
+25-26 qiyama
+27-32 qiyama jadal kufr
+33-34 qiyama waid
+35 shirk kibr tawhid
+36 takdhib shirk nabi
+37 nabi rusul
+38 waid nar
+39 hisab
+40 ikhlas janna
+41-51 janna
+52-53 janna baath
+54-55 janna nar
+56-57 janna huda nar
+58-60 janna
+61 janna salih_amal
+62-68 nar
+69-70 kufr hawa
+71 umam kufr
+72 rusul umam
+73 umam waid
+74 ikhlas
+75 nuh dua
+76-79 nuh
+80 nuh salih_amal
+81 nuh iman
+82 nuh waid
+83-84 ibrahim iman
+85-87 ibrahim shirk
+88-90 ibrahim
+91-93 ibrahim shirk
+94 ibrahim
+95-96 ibrahim shirk tawhid
+97-98 ibrahim mujiza
+99 ibrahim hijra huda
+100 ibrahim dua
+101 ibrahim ismail
+102 ibrahim ismail sabr walidayn
+103 ibrahim ismail
+104-105 ibrahim salih_amal
+106 ibrahim ibtila
+107 ibrahim ismail
+108-113 ibrahim
+114-116 musa israil
+117-122 musa kutub
+123 ilyas rusul
+124-126 ilyas shirk tawhid
+127-128 ilyas takdhib
+129-132 ilyas
+133-136 lut
+137-138 lut fikr
+139-142 yunus
+143-144 yunus dhikr
+145-148 yunus
+149-150 shirk malaika
+151-152 shirk tanzih
+153-157 shirk jadal
+158 shirk jinn malaika
+159 tanzih
+160 ikhlas
+161-162 shirk qadar
+163 shirk qadar nar
+164-166 malaika dhikr
+167-170 kufr quran
+171-173 rusul tathbit jihad
+174-175 tathbit waid
+176-177 waid
+178-179 tathbit waid
+180 tanzih
+181 rusul
+182 hamd
+#38
+1 huruf quran qasam
+2 kufr kibr
+3 umam waid
+4 takdhib nabi
+5 shirk takdhib tawhid
+6-7 shirk takdhib
+8 takdhib quran nabi
+9 rahma mulk nabi
+10 mulk
+11 waid shirk
+12-13 umam takdhib
+14 takdhib waid
+15 waid saa
+16 takdhib hisab
+17 dawud sabr tathbit
+18-19 dawud dhikr
+20 dawud
+21-22 dawud hukm
+23 dawud
+24 dawud zulm tawba ibtila
+25 dawud tawba
+26 dawud hukm adl hawa
+27 kawn kufr
+28 muminun adl
+29 quran fikr
+30 sulayman dawud
+31-33 sulayman
+34 sulayman ibtila tawba
+35 sulayman dua
+36-40 sulayman
+41 ayyub dua ibtila shaytan
+42-43 ayyub rahma
+44 ayyub yamin sabr
+45-47 ibrahim rusul
+48 ismail rusul ilyas
+49 janna taqwa quran
+50-54 janna
+55-58 nar
+59-64 nar jadal
+65 tawhid nabi
+66 mulk sifat
+67-68 quran ghafla
+69-70 nabi malaika
+71-72 adam malaika insan
+73 malaika adam
+74 shaytan kibr adam
+75 shaytan kibr adam sifat
+76 shaytan kibr adam
+77-81 shaytan
+82-83 shaytan ikhlas
+84-85 shaytan nar
+86 nabi dawa
+87 quran
+88 quran waid
+#39
+1 quran
+2 quran ikhlas
+3 ikhlas shirk shafaa
+4 tanzih tawhid
+5 kawn qudra
+6 insan tabia tawhid
+7 kufr shukr hisab
+8 tabaii dua kufr shirk
+9 salah ilm muminun fikr
+10 taqwa sabr hijra
+11-12 ikhlas tawhid
+13 taqwa qiyama
+14 ikhlas
+15 shirk qiyama waid
+16 nar taqwa
+17 tawhid tawba muminun
+18 huda muminun
+19 waid nar
+20 janna taqwa
+21 tabia fikr dunya
+22 huda iman ghafla
+23 quran huda taqwa
+24 nar qiyama
+25-26 umam takdhib waid
+27 quran amthal
+28 quran taqwa
+29 amthal shirk tawhid
+30 mawt nabi
+31 qiyama
+32 kufr shirk takdhib nar
+33 sidq taqwa iman
+34 janna salih_amal
+35 tawba janna
+36 tathbit nabi shirk
+37 huda sifat
+38 shirk tawakkul tawhid
+39-40 waid shirk
+41 quran huda nabi
+42 mawt qudra fikr
+43 shafaa shirk
+44 shafaa mulk
+45 shirk kufr
+46 dua sifat hisab
+47 qiyama kufr
+48 qiyama hisab
+49 tabaii nima ibtila
+50-51 umam waid kufr
+52 rizq
+53 tawba rahma
+54 tawba
+55 quran huda
+56-58 qiyama tawba
+59 takdhib kibr kufr
+60 qiyama kufr kibr nar
+61 taqwa janna
+62 mulk qudra
+63 mulk kufr
+64 tawhid shirk
+65 shirk rusul
+66 tawhid shukr
+67 sifat qudra shirk qiyama
+68 saa baath
+69 qiyama hisab adl
+70 hisab
+71 nar kufr rusul malaika
+72 nar kibr
+73 janna taqwa malaika
+74 janna hamd
+75 malaika hamd qiyama
+#40
+1 huruf
+2 quran sifat
+3 sifat tawba tawhid
+4 jadal kufr
+5 umam jadal takdhib
+6 waid nar
+7 malaika dua tawba dhikr nar
+8-9 malaika dua janna
+10 nar kufr
+11 nar baath kufr
+12 shirk kufr
+13 tabia rizq qudra
+14 ikhlas dua
+15 sifat rusul qiyama
+16 qiyama mulk
+17 hisab adl
+18 qiyama shafaa zulm
+19 ilm
+20 adl shirk sifat
+21 umam fikr
+22 umam rusul kufr
+23 musa mujiza
+24 musa firawn takdhib qarun
+25-26 musa firawn
+27 musa kibr
+28 musa firawn iman dawa
+29 firawn dawa
+30-31 umam dawa firawn
+32-33 qiyama dawa firawn
+34 yusuf rusul kufr
+35 jadal kibr
+36-37 firawn musa kufr
+38 dawa firawn
+39 dunya dawa firawn
+40 hisab salih_amal janna
+41-42 dawa shirk firawn
+43 shirk dawa nar
+44 tawakkul dawa firawn
+45 firawn waid
+46 firawn nar mawt
+47-48 nar kibr jadal
+49-50 nar malaika dua
+51 rusul muminun qiyama
+52 qiyama zulm
+53-54 musa kutub israil
+55 sabr tawba dhikr tathbit
+56 jadal kibr
+57 baath kawn qudra
+58 iman kufr
+59 saa
+60 dua kibr nar
+61 nima kawn shukr
+62 tawhid qudra
+63 kufr
+64 nima kawn insan rizq
+65 tawhid ikhlas hamd sifat
+66 tawhid shirk nabi
+67 insan mawt
+68 qudra mawt
+69 jadal
+70-72 nar takdhib kutub
+73-74 nar shirk
+75 nar
+76 nar kibr
+77 sabr tathbit waid
+78 rusul mujiza
+79-80 nima tabia
+81 qudra kufr
+82 umam fikr
+83 umam rusul kufr
+84 umam iman waid
+85 iman umam waid
+#41
+1 huruf
+2 quran rahma
+3 quran
+4 quran kufr
+5 kufr quran
+6 tawhid nabi tawba
+7 shirk infaq baath
+8 iman salih_amal janna
+9 shirk kawn
+10 kawn rizq
+11-12 kawn qudra
+13 waid umam
+14 umam rusul kufr
+15 hud kibr
+16 hud waid
+17 salih waid huda
+18 umam taqwa muminun
+19-20 qiyama hisab nar
+21 qiyama hisab
+22-23 ilm qiyama
+24 nar
+25 shaytan kufr jinn
+26 quran kufr
+27 waid kufr
+28 nar kufr
+29 nar shaytan jinn
+30 iman malaika janna
+31-32 malaika janna
+33 dawa salih_amal
+34 afw salih_amal
+35 afw sabr
+36 shaytan dua
+37 kawn tawhid salah
+38 malaika dhikr kibr
+39 tabia baath qudra
+40 quran waid qiyama
+41-42 quran
+43 tathbit takdhib rusul
+44 quran huda
+45 musa kutub israil
+46 hisab salih_amal adl
+47 saa ilm shirk qiyama
+48 qiyama shirk
+49 tabaii
+50 tabaii kufr nima baath
+51 tabaii kufr dua
+52 quran kufr
+53 quran kawn insan
+54 baath ilm
+#42
+1-2 huruf
+3 quran rusul
+4 mulk sifat
+5 malaika dua dhikr sifat
+6 shirk hisab nabi
+7 quran qiyama nabi nar janna
+8 huda qadar zulm
+9 shirk baath qudra
+10 hukm tawakkul
+11 sifat tanzih tabia nikah
+12 mulk rizq
+13 rusul iman ukhuwwa tawhid
+14 kitabi ukhuwwa jadal
+15 dawa iman kutub adl
+16 jadal waid
+17 kutub adl saa
+18 saa
+19 rizq sifat
+20 dunya ikhlas
+21 shirk hukm waid
+22 qiyama janna
+23 janna nabi salih_amal walidayn
+24 takdhib quran nabi
+25 tawba ilm
+26 dua iman waid
+27 rizq
+28 tabia rahma
+29 kawn qudra baath
+30 ibtila afw
+31 qudra
+32-33 tabia qudra sabr shukr
+34 afw qudra
+35 jadal waid
+36 dunya janna tawakkul muminun
+37 muminun afw iffa
+38 muminun salah hukm infaq
+39 muminun zulm
+40 afw hudud
+41 zulm hudud
+42 zulm fasad waid
+43 sabr afw
+44 huda qiyama zulm
+45 nar qiyama zulm
+46 qiyama huda
+47 iman qiyama
+48 nabi tabaii kufr
+49-50 mulk insan qudra
+51 sifat rusul
+52-53 quran huda nabi
+#43
+1 huruf
+2 qasam quran
+3-4 quran
+5 quran kufr
+6-8 rusul takdhib umam
+9 qudra kawn shirk
+10 kawn nima
+11 tabia baath nima
+12 tabia nima
+13-14 nima dhikr dua
+15 shirk kufr tabaii
+16 shirk
+17-18 shirk nisa
+19 shirk malaika
+20 shirk qadar jadal
+21 shirk jadal
+22-23 kufr hawa umam
+24 kufr rusul hawa
+25 umam waid
+26-28 ibrahim tawhid
+29 kufr nabi
+30-31 takdhib quran nabi
+32 rizq nabi rahma
+33-35 dunya
+36-37 shaytan ghafla quran
+38 shaytan qiyama
+39 shaytan nar qiyama
+40 huda nabi
+41-42 tathbit waid
+43 quran tathbit
+44 quran hisab
+45 rusul tawhid
+46-47 musa firawn mujiza
+48 musa firawn mujiza waid
+49-50 musa firawn ahd
+51-52 firawn kibr musa
+53 firawn takdhib musa
+54 firawn
+55-56 firawn waid
+57-58 isa jadal shirk
+59 isa israil
+60 malaika qudra
+61 isa saa
+62 shaytan
+63 isa taqwa mujiza
+64 isa tawhid
+65 isa ukhuwwa waid
+66 saa
+67 qiyama taqwa wala
+68 janna taqwa
+69-73 janna
+74-76 nar zulm
+77-78 nar malaika
+79 kufr waid
+80 ilm malaika hisab
+81-82 tanzih shirk
+83 waid kufr
+84 tawhid sifat
+85 mulk saa
+86 shafaa shirk
+87 shirk insan
+88 nabi kufr
+89 afw nabi waid
+#44
+1 huruf
+2-3 quran qasam siyam
+4 qadar malaika
+5 qadar rusul
+6 rahma rusul sifat
+7 mulk kawn
+8 tawhid mawt
+9 kufr
+10-12 waid dua
+13-14 takdhib nabi
+15 waid kufr
+16 waid qiyama
+17-21 musa firawn
+22 musa dua
+23-24 musa firawn
+25-28 firawn waid israil
+29 firawn waid
+30-31 israil firawn
+32-33 israil
+34-36 baath takdhib
+37 umam waid
+38-39 kawn
+40 qiyama
+41-42 qiyama rahma
+43-50 nar
+51 janna taqwa
+52-57 janna
+58 quran
+59 tathbit waid
+#45
+1 huruf
+2 quran
+3 kawn fikr
+4 insan tabia fikr
+5 kawn tabia fikr
+6 quran iman
+7 waid lisan
+8 kibr quran waid
+9 kufr waid quran
+10 nar kufr
+11 quran huda waid
+12 tabia nima shukr
+13 nima kawn fikr
+14 afw muminun
+15 hisab salih_amal
+16 israil kutub nima
+17 israil ukhuwwa
+18 hukm hawa nabi
+19 wala hawa
+20 quran huda
+21 adl muminun kufr
+22 kawn hisab adl
+23 hawa huda
+24 baath kufr
+25 baath jadal
+26 baath mawt
+27 mulk saa
+28 qiyama hisab
+29 hisab malaika
+30 janna iman
+31 qiyama kufr kibr
+32 saa kufr
+33 qiyama kufr
+34 nar ghafla
+35 nar dunya
+36 hamd mulk
+37 sifat
+#46
+1 huruf
+2 quran
+3 kawn kufr
+4 shirk jadal
+5 shirk dua
+6 shirk qiyama
+7 takdhib quran
+8 takdhib quran nabi
+9 nabi rusul
+10 quran kitabi kibr
+11 takdhib quran kufr
+12 kutub quran musa
+13 iman muminun
+14 janna salih_amal
+15 walidayn insan shukr tawba
+16 salih_amal janna
+17 walidayn baath kufr
+18 waid kufr jinn
+19 hisab adl
+20 nar dunya kibr
+21 hud tawhid dawa
+22-23 hud takdhib
+24-25 hud waid
+26 hud umam waid
+27 umam waid
+28 umam shirk
+29 jinn quran
+30 jinn quran dawa kutub
+31-32 jinn quran dawa
+33 baath qudra kawn
+34 nar qiyama
+35 sabr tathbit rusul
+#47
+1 kufr
+2 iman salih_amal
+3 kufr iman
+4 jihad ghanaim shuhada
+5-6 shuhada janna
+7 jihad iman
+8-9 kufr quran
+10 umam fikr waid
+11 iman kufr wala
+12 janna kufr dunya nar
+13 umam waid
+14 huda hawa
+15 janna nar
+16 nifaq hawa
+17 huda taqwa
+18 saa
+19 tawhid tawba
+20-21 jihad nifaq
+22 fasad walidayn
+23 nifaq huda
+24 quran fikr nifaq
+25 ridda shaytan
+26 nifaq ridda
+27 mawt malaika nifaq
+28 nifaq kufr
+29-30 nifaq
+31 jihad ibtila sabr
+32 kufr
+33 iman salih_amal
+34 kufr mawt
+35 jihad silm
+36 dunya iman taqwa
+37-38 infaq bukhl
+#48
+1 hudaybiya
+2-3 hudaybiya nabi nima
+4 hudaybiya iman
+5 janna muminun
+6 nifaq shirk waid
+7 qudra mulk
+8 nabi
+9 nabi iman dhikr adab_nabi
+10 hudaybiya ahd sifat
+11-12 hudaybiya nifaq
+13 kufr nar
+14 mulk rahma
+15 hudaybiya ghanaim nifaq
+16 jihad nifaq
+17 jihad taklif janna
+18 hudaybiya ahd muminun
+19 hudaybiya ghanaim
+20-21 ghanaim hudaybiya
+22 jihad kufr
+23 qadar jihad
+24 hudaybiya silm
+25 hudaybiya masajid
+26 hudaybiya taqwa
+27 hudaybiya hajj masajid
+28 nabi huda
+29 nabi muminun salah amthal
+#49
+1 taqwa hukm adab_nabi
+2-5 adab_nabi
+6 lisan
+7 nabi iman
+8 nima huda
+9 ukhuwwa silm adl jihad
+10 ukhuwwa taqwa
+11 lisan ukhuwwa
+12 lisan zulm
+13 insan taqwa umam
+14 iman nifaq
+15 iman jihad sidq
+16 ilm
+17 huda nima
+18 ilm
+#50
+1 huruf qasam quran
+2 takdhib nabi
+3 baath kufr
+4 baath ilm
+5 takdhib quran
+6 kawn
+7 kawn tabia
+8 kawn fikr
+9-10 tabia nima
+11 tabia rizq baath
+12-14 umam takdhib waid
+15 baath qudra
+16 insan ilm
+17-18 malaika hisab lisan
+19 mawt
+20 baath saa
+21 qiyama malaika
+22 qiyama ghafla
+23 hisab malaika
+24-26 nar kufr shirk
+27 shaytan qiyama
+28 qiyama waid
+29 adl hisab
+30 nar
+31 janna taqwa
+32-33 janna tawba taqwa
+34-35 janna
+36 umam waid
+37 fikr umam
+38 kawn qudra
+39-40 sabr salah dhikr
+41-42 baath saa
+43 mawt baath
+44 baath hisab
+45 nabi quran dawa
+#51
+1-4 qasam tabia malaika
+5-6 baath hisab
+7 qasam kawn
+8-9 takdhib kufr
+10-11 kufr ghafla
+12 hisab takdhib
+13-14 nar
+15-16 janna taqwa salih_amal
+17 salah muminun
+18 tawba muminun
+19 infaq muminun
+20 kawn fikr
+21 insan fikr
+22 rizq qadar
+23 qasam baath
+24-25 ibrahim malaika adab
+26-27 ibrahim adab
+28 ibrahim malaika
+29-30 ibrahim malaika qudra
+31-34 ibrahim lut malaika
+35-37 lut
+38-40 musa firawn
+41-42 hud
+43-45 salih
+46 nuh
+47 kawn qudra
+48 kawn nima
+49 qudra fikr
+50 huda iman
+51 shirk tawhid
+52-53 takdhib rusul
+54 nabi
+55 dawa nabi
+56 tawhid insan jinn
+57-58 rizq sifat
+59 zulm waid
+60 kufr waid
+#52
+1-6 qasam kawn
+7-8 waid qiyama
+9-10 saa
+11-12 takdhib waid
+13-16 nar
+17 janna taqwa
+18 janna taqwa nar
+19-20 janna salih_amal
+21 janna iman hisab
+22-24 janna
+25-27 janna taqwa
+28 janna dua sifat
+29 nabi dawa
+30-31 takdhib nabi
+32 takdhib
+33 takdhib quran
+34 tahaddi quran
+35 insan tawhid jadal
+36 kawn kufr
+37 mulk jadal
+38 jadal
+39 shirk
+40 nabi dawa
+41 ilm
+42 kufr nabi
+43 tawhid shirk
+44 kufr takdhib
+45-46 qiyama waid
+47 waid zulm
+48 sabr dhikr tathbit sifat
+49 dhikr salah
+#53
+1-2 qasam nabi
+3-4 nabi quran
+5-10 nabi malaika
+11 nabi
+12-18 nabi malaika mujiza
+19-22 shirk
+23 shirk hawa
+24-25 shirk mulk
+26 shafaa malaika
+27-28 shirk malaika kufr
+29-30 dunya ilm ghafla
+31 mulk hisab
+32 tawba ilm insan
+33-34 bukhl kufr
+35 bukhl ilm
+36-37 kutub musa ibrahim
+38-39 hisab adl
+40-41 hisab
+42 qiyama
+43 qudra insan
+44 qudra mawt
+45-46 insan qudra
+47 baath
+48 rizq
+49 mulk shirk
+50 hud
+51 salih
+52 nuh
+53-54 lut
+55 nima
+56 nabi rusul
+57-58 saa
+59-61 quran kufr ghafla
+62 salah tawhid
+#54
+1 saa mujiza
+2 takdhib mujiza
+3 takdhib hawa
+4 umam waid
+5 quran kufr
+6-8 qiyama baath
+9 nuh takdhib
+10 nuh dua
+11-15 nuh
+16 nuh waid
+17 quran fikr
+18-21 hud waid
+22 quran fikr
+23-26 salih takdhib
+27-28 salih mujiza ibtila
+29-31 salih waid
+32 quran fikr
+33 lut takdhib
+34-35 lut shukr
+36-39 lut waid
+40 quran fikr
+41-42 firawn takdhib waid
+43 kufr waid
+44 kufr
+45 badr kufr
+46 saa
+47-48 nar
+49 qadar
+50 qudra
+51 umam fikr
+52-53 hisab malaika
+54-55 janna taqwa
+#55
+1-2 rahma quran
+3-4 insan nima
+5 kawn
+6 kawn dhikr
+7 kawn adl
+8-9 adl mal
+10-12 kawn nima rizq
+13 nima shukr jinn
+14 insan adam
+15 jinn
+16 nima
+17 kawn mulk
+18 nima
+19-20 tabia qudra
+21 nima
+22 tabia nima
+23 nima
+24 tabia nima
+25 nima
+26 mawt
+27 sifat
+28 nima
+29 sifat qudra rizq
+30 nima
+31 hisab jinn
+32 nima
+33 qudra jinn
+34 nima
+35 waid nar
+36 nima
+37 saa
+38 nima
+39 qiyama hisab
+40 nima
+41 qiyama nar malaika
+42 nima
+43-44 nar
+45 nima
+46 janna taqwa
+47 nima
+48 janna
+49 nima
+50 janna
+51 nima
+52 janna
+53 nima
+54 janna
+55 nima
+56 janna
+57 nima
+58 janna
+59 nima
+60 janna salih_amal
+61 nima
+62 janna
+63 nima
+64 janna
+65 nima
+66 janna
+67 nima
+68 janna
+69 nima
+70 janna
+71 nima
+72 janna
+73 nima
+74 janna
+75 nima
+76 janna
+77 nima
+78 sifat dhikr
+#56
+1-3 saa qiyama
+4-6 saa
+7-9 qiyama hisab
+10-14 janna muminun
+15-40 janna
+41-44 nar
+45-46 kufr dunya
+47-48 baath kufr
+49-50 baath qiyama
+51-56 nar
+57 insan baath
+58-59 insan qudra
+60-61 mawt baath qudra
+62 insan baath
+63-67 tabia rizq qudra
+68-70 tabia nima shukr
+71-73 nima tabia
+74 dhikr tanzih
+75-76 qasam kawn
+77-78 quran
+79 quran tahara
+80 quran
+81 quran takdhib
+82 kufr shukr
+83-87 mawt
+88-91 mawt janna
+92-94 mawt nar takdhib
+95 quran
+96 dhikr tanzih
+#57
+1 dhikr tanzih
+2 mulk qudra
+3 sifat ilm
+4 kawn sifat ilm
+5 mulk
+6 kawn ilm
+7 iman infaq
+8 iman ahd
+9 quran huda rahma
+10 infaq jihad hudaybiya
+11 infaq
+12 qiyama janna muminun
+13 qiyama nifaq
+14 nifaq shaytan
+15 nifaq nar
+16 dhikr quran kitabi
+17 baath tabia
+18 infaq
+19 iman shuhada nar
+20 dunya amthal
+21 janna tawba
+22 qadar ibtila
+23 qadar kibr
+24 bukhl
+25 rusul adl kutub nima
+26 nuh ibrahim rusul
+27 isa rusul kutub kitabi
+28 iman taqwa
+29 kitabi nima
+#58
+1 talaq sifat nisa
+2 talaq lisan
+3 talaq riqab hukm
+4 talaq siyam taam hukm
+5 kufr waid
+6 qiyama hisab ilm
+7 ilm
+8 israil lisan adab_nabi nar
+9 lisan taqwa adab
+10 shaytan lisan tawakkul
+11 adab ilm muminun
+12 adab_nabi infaq
+13 adab_nabi salah infaq
+14 nifaq wala israil
+15 nifaq waid
+16 nifaq yamin
+17 nifaq nar fitna_mal
+18 nifaq yamin qiyama
+19 shaytan nifaq
+20 kufr waid
+21 rusul qadar
+22 wala iman janna
+#59
+1 dhikr tanzih
+2 nadir fikr kitabi
+3-4 nadir waid
+5 nadir
+6 nadir ghanaim
+7 ghanaim taqwa yatama nabi
+8 hijra sidq muminun
+9 ukhuwwa bukhl infaq muminun
+10 dua ukhuwwa muminun
+11 nifaq nadir kitabi
+12 nifaq nadir
+13 nifaq
+14 nadir jihad
+15 waid nadir badr
+16-17 shaytan nifaq nar
+18 taqwa hisab
+19 ghafla
+20 janna nar
+21 quran amthal fikr
+22 tawhid sifat ilm
+23 tawhid sifat mulk
+24 sifat dhikr
+#60
+1 wala hijra jihad
+2 wala
+3 wala qiyama
+4 ibrahim wala tawakkul
+5 ibrahim dua
+6 ibrahim wala
+7 ukhuwwa qudra
+8 silm adl wala
+9 wala
+10 nisa hijra nikah hukm
+11 nikah ghanaim taqwa
+12 nisa ahd iffa
+13 wala
+#61
+1 dhikr tanzih
+2-3 sidq ahd
+4 jihad
+5 musa israil
+6 isa nabi takdhib
+7 kufr zulm
+8 kufr quran
+9 nabi huda
+10-11 jihad iman
+12 janna jihad
+13 jihad
+14 jihad isa israil
+#62
+1 dhikr tanzih mulk
+2-3 nabi quran huda
+4 nabi nima
+5 israil kutub amthal
+6-7 israil mawt
+8 mawt hisab
+9 salah dhikr
+10 salah rizq dhikr
+11 salah dunya rizq
+#63
+1 nifaq nabi
+2 nifaq yamin
+3 nifaq ridda
+4 nifaq
+5 nifaq kibr tawba
+6 nifaq
+7 nifaq infaq rizq
+8 nifaq kibr
+9 dhikr dunya fitna_mal
+10 infaq mawt
+11 mawt
+#64
+1 dhikr mulk hamd
+2 insan iman kufr
+3 kawn insan
+4 ilm
+5 umam waid
+6 umam rusul kufr
+7 baath hisab
+8 iman quran
+9 qiyama janna iman
+10 nar kufr
+11 qadar ibtila huda
+12 taqwa nabi
+13 tawhid tawakkul
+14 afw ibtila nikah
+15 ibtila fitna_mal
+16 taqwa infaq bukhl
+17 infaq
+18 ilm sifat
+#65
+1 talaq taqwa
+2 talaq shahada taqwa
+3 taqwa tawakkul rizq qadar
+4 talaq taqwa
+5 taqwa hukm
+6-7 talaq infaq
+8-9 umam waid
+10 taqwa waid quran
+11 nabi quran iman janna
+12 kawn qudra ilm
+#66
+1 nabi azwaj hukm
+2 yamin
+3 azwaj nabi
+4 azwaj tawba malaika
+5 azwaj
+6 nar taqwa walidayn malaika
+7 nar kufr
+8 tawba janna dua
+9 jihad nifaq nar
+10 amthal kufr nuh lut
+11 amthal firawn iman dua janna
+12 amthal maryam iffa
+#67
+1 mulk qudra
+2 mawt ibtila
+3-4 kawn qudra
+5 kawn shaytan nar
+6-7 nar
+8-9 nar rusul takdhib
+10-11 nar ghafla
+12 taqwa
+13-14 ilm
+15 nima rizq baath
+16-17 waid sifat
+18 umam takdhib waid
+19 tabia qudra
+20 kufr qudra
+21 rizq kufr
+22 amthal huda
+23 insan nima shukr
+24 baath insan
+25-26 saa ilm
+27 qiyama kufr
+28 kufr waid
+29 iman tawakkul
+30 tabia nima
+#68
+1 huruf qasam nabi
+2-4 nabi tathbit
+5-6 nabi waid
+7 ilm huda
+8-9 nabi
+10-11 lisan yamin
+12-13 bukhl zulm
+14 fitna_mal
+15 takdhib quran
+16 waid
+17-18 qisas ibtila yamin
+19-25 qisas bukhl
+26-28 qisas
+29 qisas tanzih tawba
+30-32 qisas tawba
+33 qisas waid
+34 janna taqwa
+35-36 adl
+37-39 jadal kufr
+40-41 jadal shirk
+42 qiyama salah sifat
+43 qiyama salah kibr
+44-45 waid takdhib
+46-47 nabi jadal ilm
+48 sabr yunus tathbit
+49-50 yunus nima
+51 nabi quran kufr
+52 quran
+#69
+1-3 saa
+4 umam takdhib
+5 salih waid
+6-8 hud waid
+9 firawn lut umam
+10 rusul waid umam
+11-12 nuh fikr
+13-15 saa
+16 saa kawn
+17 qiyama malaika
+18 hisab
+19-20 hisab janna
+21-24 janna
+25-29 hisab qiyama
+30-32 nar
+33 kufr nar
+34 bukhl nar
+35-37 nar
+38-39 qasam
+40-47 quran nabi
+48 quran taqwa
+49-50 quran takdhib
+51 quran
+52 dhikr tanzih
+#70
+1-2 waid
+3 sifat
+4 malaika qiyama
+5 sabr tathbit
+6-7 qiyama kufr
+8-9 saa
+10-14 qiyama
+15-17 nar
+18 nar fitna_mal bukhl
+19-21 tabaii bukhl
+22-23 salah
+24-25 infaq
+26 baath iman
+27-28 taqwa
+29-31 iffa
+32 ahd
+33 shahada
+34 salah
+35 janna
+36-37 kufr
+38 kufr janna
+39 insan
+40-41 qasam qudra
+42 waid kufr
+43-44 baath qiyama
+#71
+1-2 nuh dawa
+3 nuh taqwa tawhid
+4 nuh mawt
+5-9 nuh dawa
+10 nuh tawba
+11-12 nuh tawba rizq
+13 nuh sifat
+14 nuh insan
+15-16 nuh kawn
+17-18 nuh insan baath
+19-20 nuh nima kawn
+21-22 nuh kufr fitna_mal
+23-24 nuh shirk
+25 nuh waid
+26-27 nuh dua kufr
+28 nuh dua walidayn
+#72
+1-2 jinn quran iman
+3 jinn tanzih
+4-5 jinn tanzih shaytan
+6 jinn shirk
+7 jinn baath
+8-9 jinn kawn
+10-11 jinn
+12 jinn qudra
+13 jinn iman quran
+14-15 jinn iman nar
+16 huda rizq
+17 ibtila ghafla waid
+18 masajid tawhid
+19 jinn nabi quran
+20 tawhid shirk
+21-22 nabi
+23 nabi nar
+24 waid
+25 ilm waid
+26 ilm
+27 ilm rusul malaika
+28 rusul ilm
+#73
+1-3 salah nabi
+4 salah tilawa
+5 quran
+6-7 salah nabi
+8 dhikr
+9 tawhid tawakkul
+10 sabr tathbit
+11 waid takdhib
+12-13 nar
+14 saa
+15 nabi musa firawn
+16 firawn waid
+17-18 qiyama saa
+19 quran huda
+20 salah tilawa infaq tawba jihad
+#74
+1-2 nabi dawa
+3 tawhid
+4 tahara
+5 shirk
+6 ikhlas infaq
+7 sabr
+8-10 baath qiyama
+11-14 fitna_mal nima
+15-17 kufr fitna_mal waid
+18-25 takdhib quran
+26-29 nar
+30 nar malaika
+31 malaika iman kitabi huda
+32-34 qasam kawn
+35-37 nar
+38 hisab
+39-41 janna
+42 nar
+43 nar salah
+44 nar infaq
+45-47 nar kufr baath
+48 shafaa
+49-51 ghafla kufr
+52-53 kufr baath
+54-55 quran
+56 taqwa qadar
+#75
+1-2 qasam qiyama
+3-4 baath qudra
+5-6 baath kufr
+7-10 saa qiyama
+11-12 qiyama
+13-15 hisab
+16-19 quran nabi
+20-21 dunya
+22-23 qiyama janna
+24-25 qiyama
+26-30 mawt
+31-32 kufr salah takdhib
+33 kibr
+34-35 waid
+36 insan taklif
+37-39 insan qudra
+40 baath qudra
+#76
+1 insan
+2 insan ibtila
+3 huda insan
+4 nar
+5-6 janna
+7 ahd qiyama taqwa
+8 infaq yatama riqab
+9 ikhlas infaq
+10 taqwa qiyama
+11 janna
+12 janna sabr
+13-21 janna
+22 janna salih_amal
+23 quran
+24 sabr nabi tathbit
+25 dhikr
+26 salah dhikr
+27 dunya
+28 insan qudra
+29 quran huda
+30 qadar
+31 rahma waid
+#77
+1-4 qasam tabia malaika
+5-6 qasam malaika
+7 baath
+8-10 saa
+11-12 saa rusul
+13-14 qiyama
+15 takdhib waid
+16-18 umam waid
+19 takdhib waid
+20-23 insan qudra
+24 takdhib waid
+25-26 kawn nima
+27 kawn nima tabia
+28 takdhib waid
+29-33 nar
+34 takdhib waid
+35-36 qiyama
+37 takdhib waid
+38-39 qiyama
+40 takdhib waid
+41-43 janna taqwa
+44 salih_amal janna
+45 takdhib waid
+46 dunya waid
+47 takdhib waid
+48 salah kibr
+49 takdhib waid
+50 quran
+#78
+1-3 baath takdhib quran
+4-5 waid baath
+6-7 kawn nima
+8 insan nikah
+9 nima insan
+10-11 nima kawn
+12-13 kawn
+14-16 tabia nima
+17 qiyama
+18 baath saa
+19-20 saa
+21-26 nar
+27-28 baath takdhib
+29 hisab ilm
+30 nar
+31 janna taqwa
+32-36 janna
+37 sifat mulk rahma
+38 malaika shafaa qiyama
+39 qiyama salih_amal
+40 qiyama kufr
+#79
+1-3 qasam malaika mawt
+4-5 qasam malaika
+6-7 saa baath
+8-9 qiyama
+10-12 baath kufr
+13-14 baath
+15-16 musa
+17-19 musa firawn dawa
+20 musa mujiza firawn
+21-24 firawn kufr kibr
+25-26 firawn waid fikr
+27 baath kawn insan
+28-29 kawn qudra
+30 kawn
+31-33 tabia nima kawn
+34 qiyama
+35-36 qiyama hisab
+37-39 dunya nar
+40-41 taqwa hawa janna
+42-45 saa ilm
+46 saa dunya
+#80
+1-4 nabi dawa adab
+5-10 nabi dawa
+11-12 quran
+13-16 quran malaika
+17 tabaii kufr
+18-20 insan qudra huda
+21-22 mawt baath
+23 tabaii kufr taklif
+24 taam fikr
+25-32 taam tabia nima
+33 baath qiyama
+34-37 qiyama
+38-39 qiyama janna
+40-42 qiyama kufr
+#81
+1-6 saa
+7 baath
+8-9 qiyama nisa zulm
+10 qiyama hisab
+11 saa
+12 nar
+13 janna
+14 hisab
+15-18 qasam kawn
+19-21 quran malaika
+22-24 nabi malaika
+25 quran shaytan
+26 quran kufr
+27-28 quran huda
+29 qadar huda
+#82
+1-3 saa
+4 baath
+5 hisab
+6 tabaii ghafla
+7-8 insan nima qudra
+9 takdhib hisab
+10-12 malaika hisab
+13 janna salih_amal
+14-16 nar
+17-18 qiyama
+19 qiyama mulk
+#83
+1-3 mal waid
+4-6 baath qiyama mal
+7-9 hisab nar
+10-12 takdhib waid
+13 takdhib quran
+14 kufr ghafla
+15 qiyama kufr
+16-17 nar takdhib
+18-21 hisab malaika salih_amal
+22-28 janna
+29-33 kufr lisan muminun
+34 muminun qiyama
+35 janna
+36 hisab kufr
+#84
+1-5 saa
+6 hisab
+7-9 hisab janna
+10-12 hisab nar
+13-15 ghafla baath
+16-18 qasam kawn
+19 insan baath
+20 iman kufr
+21 quran salah
+22-24 takdhib waid
+25 iman salih_amal
+#85
+1-3 qasam qiyama kawn
+4-7 qisas zulm
+8 qisas iman sifat
+9 mulk ilm
+10 waid zulm tawba
+11 janna iman salih_amal
+12 waid
+13 baath qudra
+14-15 sifat rahma
+16 sifat qudra
+17-18 firawn salih umam
+19 takdhib
+20 ilm qudra
+21-22 quran
+#86
+1-3 qasam kawn
+4 malaika hisab
+5-7 insan
+8 baath qudra
+9-10 qiyama hisab
+11-12 qasam tabia
+13-14 quran
+15-17 kufr waid
+#87
+1 dhikr tanzih
+2-3 qudra huda
+4-5 tabia qudra
+6 quran nabi
+7 ilm
+8 nabi huda
+9 dawa
+10 taqwa
+11-13 nar
+14 salih_amal
+15 dhikr salah
+16-17 dunya
+18-19 kutub ibrahim musa
+#88
+1 qiyama
+2-7 nar qiyama
+8-16 janna
+17 tabia fikr
+18-20 kawn fikr
+21-22 nabi dawa
+23-24 kufr waid
+25-26 baath hisab
+#89
+1-5 qasam
+6-8 hud
+9 salih
+10 firawn
+11-12 umam fasad zulm
+13-14 umam waid
+15-16 tabaii ibtila rizq
+17 yatama
+18 infaq bukhl
+19 mirath mal
+20 fitna_mal
+21 saa
+22 qiyama malaika sifat
+23 qiyama nar
+24 qiyama
+25-26 waid nar
+27-30 iman mawt janna
+#90
+1-2 qasam masajid nabi
+3 qasam insan
+4 insan
+5 tabaii kibr
+6 fitna_mal kibr
+7 ilm hisab
+8-10 insan nima huda
+11-12 infaq
+13 riqab
+14-16 infaq yatama
+17 iman sabr rahma
+18 muminun janna
+19-20 kufr nar
+#91
+1-6 qasam kawn
+7-8 qasam insan huda
+9-10 salih_amal
+11-15 salih
+#92
+1-3 qasam kawn
+4 salih_amal
+5-7 infaq taqwa huda
+8-11 bukhl waid
+12 huda
+13 mulk
+14-16 nar takdhib
+17 taqwa nar
+18-20 infaq ikhlas
+21 janna
+#93
+1-2 qasam
+3 nabi tathbit
+4-5 nabi dunya tathbit
+6-8 nabi nima tathbit
+9 yatama
+10 infaq
+11 nima shukr
+#94
+1-4 nabi nima tathbit
+5-6 sabr nabi tathbit
+7-8 salah nabi
+#95
+1-3 qasam
+4 insan
+5 nar
+6 iman salih_amal
+7 baath hisab
+8 adl hisab
+#96
+1 quran tilawa
+2 insan
+3 quran tilawa
+4-5 fikr nima
+6-7 tabaii kibr fitna_mal
+8 baath
+9-10 salah kufr nabi
+11-13 huda takdhib taqwa
+14 ilm
+15-18 waid
+19 salah
+#97
+1 quran siyam
+2-3 siyam
+4 malaika qadar siyam
+5 siyam
+#98
+1 kitabi kufr
+2 nabi quran
+3 quran
+4 kitabi ukhuwwa nabi
+5 ikhlas salah infaq
+6 kitabi kufr nar
+7 iman salih_amal
+8 janna taqwa
+#99
+1-3 saa
+4-5 qiyama
+6 qiyama hisab
+7-8 hisab salih_amal
+#100
+1-5 qasam jihad
+6-7 tabaii kufr
+8 tabaii fitna_mal
+9 baath
+10 hisab
+11 ilm hisab
+#101
+1-5 saa
+6-7 hisab janna
+8-9 hisab nar
+10-11 nar
+#102
+1 dunya fitna_mal ghafla
+2 dunya mawt
+3-5 dunya waid
+6-7 nar
+8 hisab nima
+#103
+1 qasam
+2 tabaii
+3 iman salih_amal sabr maruf
+#104
+1 lisan waid
+2-3 fitna_mal
+4-9 nar
+#105
+1-5 qisas masajid
+#106
+1-2 nima
+3 tawhid masajid
+4 nima rizq
+#107
+1 baath takdhib
+2 yatama
+3 bukhl infaq
+4-5 salah ghafla
+6 ikhlas
+7 bukhl
+#108
+1 nabi nima tathbit
+2 salah hajj ikhlas
+3 nabi waid tathbit
+#109
+1-5 shirk tawhid
+6 shirk
+#110
+1-2 jihad nabi iman hudaybiya
+3 dhikr tawba
+#111
+1 waid kufr nabi
+2 fitna_mal kufr
+3-5 nar kufr
+#112
+1-2 tawhid sifat
+3-4 tanzih sifat
+#113
+1-3 dua
+4 dua shaytan
+5 dua ukhuwwa
+#114
+1-3 dua sifat
+4-6 dua shaytan jinn

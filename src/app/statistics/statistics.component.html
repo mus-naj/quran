@@ -3,7 +3,7 @@
         <div>
             <span class="eyebrow">أرقام تساعدك على استكشاف النص</span>
             <h1>إحصاءات السورة</h1>
-            <p class="description">اختر سورة، ثم استكشف كلماتها وحروفها وأطوال آياتها.</p>
+            <p class="description">اختر سورة، ثم استكشف كلماتها وحروفها وأطوال آياتها ومواضيعها.</p>
         </div>
         <a class="stats-reading-link" [href]="'#!/surah?id=' + viewState.id">قراءة السورة ←</a>
     </header>
@@ -73,6 +73,7 @@
         <button type="button" (click)="switchStatsTab('words')" [class.active]="viewState.tab === 'words'" [attr.aria-pressed]="viewState.tab === 'words'" aria-controls="stats-words">الكلمات</button>
         <button type="button" (click)="switchStatsTab('letters')" [class.active]="viewState.tab === 'letters'" [attr.aria-pressed]="viewState.tab === 'letters'" aria-controls="stats-letters">الحروف</button>
         <button type="button" (click)="switchStatsTab('lengths')" [class.active]="viewState.tab === 'lengths'" [attr.aria-pressed]="viewState.tab === 'lengths'" aria-controls="stats-lengths">أطوال الآيات</button>
+        <button type="button" (click)="switchStatsTab('topics')" [class.active]="viewState.tab === 'topics'" [attr.aria-pressed]="viewState.tab === 'topics'" aria-controls="stats-topics">المواضيع</button>
     </div>
     @switch (viewState.tab) {
         @case ('words') {
@@ -236,6 +237,9 @@
                     <a [href]="verseLink(selectedStatsAyah)">قراءة الآية في السورة ←</a>
                 </article>
             </section>
+        }
+        @case ('topics') {
+            <app-surah-topics [surahId]="viewState.id" [surahTitle]="selectedSurah.title" [verses]="stats.verses" [savedFilter]="viewState.topicFilter" (filterChange)="changeTopicFilter($event)" (exportRows)="exportTopics($event)" />
         }
     }
 </main>
