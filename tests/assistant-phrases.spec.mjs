@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import {
-    absentTexts, clauses, describeSearch, joinedParts, nextParts, planRequest, suggest, supportedPhrases,
+    absentTexts, ayahParts, clauses, describeSearch, joinedParts, nextParts, planRequest, suggest, supportedPhrases,
 } from '../src/app/assistant/assistant-phrases.mjs';
 import { chooseRoots } from '../src/app/assistant/assistant-roots.mjs';
 import {
@@ -352,7 +352,7 @@ describe('«تتبعها»', () => {
     });
 
     it('completes every next part while it is typed', async () => {
-        for (const [start, parts, link] of [['ابحث عن كلمة «الله» كاملة تتبعها ', nextParts, 'تتبعها '], ['ابحث عن نص «الله» تتصل بها ', joinedParts, 'تتصل بها '], ['ابحث عن نص «الله» ', clauses, '']]) {
+        for (const [start, parts, link] of [['ابحث عن كلمة «الله» كاملة تتبعها ', nextParts, 'تتبعها '], ['آية تشتمل على «الله» تليها آية تشتمل على ', ayahParts, 'تليها آية تشتمل على '], ['ابحث عن نص «الله» تتصل بها ', joinedParts, 'تتصل بها '], ['ابحث عن نص «الله» ', clauses, '']]) {
             const empty = suggest(start, undefined, { index }).items;
             if (link) expect(empty.length).toBe(parts.filter((part) => !part.later && !part.hidden).length);
             if (link) for (const item of empty) expect(item.label.startsWith(link)).toBe(true);
@@ -396,11 +396,13 @@ describe('Every option of the parts editor', () => {
         ...supportedPhrases.map((phrase) => fill(phrase.say)),
         ...nextParts.map((part) => 'ابحث عن كلمة «الله» كاملة تتبعها ' + fill(part.say)),
         ...joinedParts.map((part) => 'ابحث عن نص «الله» تتصل بها ' + fill(part.say)),
+        ...ayahParts.map((part) => 'آية تشتمل على ' + fill(part.say) + ' تليها آية تشتمل على ' + fill(part.say)),
     ];
 
     it('has a phrase, alone and after «تتبعها»', () => {
         const combinations = [
             ...QuranSearchBlocks.types.map((type) => ({ type: type.value })),
+            ...QuranSearchBlocks.ayahModes.map((mode) => ({ type: 'ayahBreak', ayahMode: mode.value })),
             ...QuranSearchBlocks.textModes.map((mode) => ({ type: 'text', matchMode: mode.value })),
             ...QuranSearchBlocks.gapModes.flatMap((mode) => ['ordered', 'either'].map((order) => ({ type: 'between', gapMode: mode.value, order }))),
             ...QuranSearchBlocks.symbols.flatMap((symbol) => ['only', 'before', 'after'].map((symbolMode) => ({ type: 'symbol', symbol: symbol.value, symbolMode }))),
@@ -413,7 +415,8 @@ describe('Every option of the parts editor', () => {
         ];
         for (const [name, requests, without] of [['alone', all.slice(0, supportedPhrases.length), []],
             // Conditions on the whole ayah are clauses.
-            ['next', all.slice(supportedPhrases.length, supportedPhrases.length + nextParts.length), ['exclude', 'allRoots', 'root']]]) {
+            ['next', all.slice(supportedPhrases.length, supportedPhrases.length + nextParts.length)
+                .concat('ابحث عن كلمة «الله» كاملة تليها آية تشتمل على «رحمة»'), ['exclude', 'allRoots', 'root']]]) {
             const blocks = requests.flatMap((request) => planRequest(request)?.proposal?.blocks ?? [])
                 .concat(name === 'alone' ? [{ type: 'root' }] : []);
             for (const wanted of combinations.filter(({ type }) => !without.includes(type)))
@@ -468,6 +471,27 @@ describe('Every option of the parts editor', () => {
         expect(found.blocks.map((block) => [block.type, block.scope])).toEqual([['text', 'verse'], ['exclude', 'verse'], ['exclude', 'word']]);
         expect(found.blocks[1].rootWords[0].root).toBe('كفر');
         expect(found.reference.surah).toBe(2);
+    });
+
+    it('can look for two parts anywhere in an ayah and the next one', async () => {
+        for (const request of ['آية تشتمل على «رحم» تليها آية تشتمل على «عذاب»', 'ابحث عن آية تشتمل على رحم تليها آية تشتمل على عذاب', 'رحم تليها آية تشتمل على «عذاب»']) {
+            const { blocks } = await searchOf(request);
+            expect(blocks.map((block) => [block.type, block.value, block.matchMode])).withContext(request)
+                .toEqual([['text', 'رحم', 'contains'], ['ayahBreak', '', 'contains'], ['text', 'عذاب', 'contains']]);
+            expect(blocks[1].ayahMode).toBe('anywhere');
+            expect(describeSearch({ blocks })).toBe('آية تشتمل على جزء من كلمة «رحم»، تليها آية تشتمل على جزء من كلمة «عذاب»');
+        }
+        const chain = await searchOf('آية تشتمل على كلمة من جذر «غفر» تليها آية تشتمل على كلمة «عذاب» تتبعها كلمة غير محددة تليها آية تشتمل على «الله»، في سورة البقرة');
+        expect(chain.blocks.map((block) => block.type)).toEqual(['root', 'ayahBreak', 'text', 'word', 'ayahBreak', 'text']);
+        expect(chain.reference.surah).toBe(2);
+        for (const typed of ['آية', 'آية تش', 'آية تشتمل على', 'آيتين', 'تليها آية'])
+            expect(suggest(typed, undefined, { index }).items.map((item) => item.label)).withContext(typed).toContain('آية تشتمل على «» تليها آية تشتمل على «»');
+        // The second text is next after the first one is chosen.
+        const template = 'آية تشتمل على «رح» تليها آية تشتمل على «»';
+        const chosen = suggest(template, template.indexOf('»'), { index }).items.find((item) => item.label === 'رحمة');
+        expect(chosen.text).toBe('آية تشتمل على «رحمة» تليها آية تشتمل على «»');
+        expect(chosen.caret).toBe(chosen.text.length - 1);
+        expect(planRequest('ابحث عن آية تجمع جذور «غفر» و«رحم» تليها آية تشتمل على «الله»')?.proposal).toBeFalsy();
     });
 
     it('is found by its name in the editor', () => {

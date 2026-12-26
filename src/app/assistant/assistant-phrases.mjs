@@ -93,6 +93,7 @@ const PHRASES = [
     { root: true, say: 'ابحث عن {text} ثم {root} ومشتقاتها بينهما من {gap} إلى {gap} كلمات', keywords: 'جذر' },
 
     { intent: 'reference', say: 'ابحث عن {text} في سورة {surah} آية {ayah}', build: (q) => [text(q[0])], keywords: 'السورة رقم' },
+    { name: 'ayah_then_ayah', say: 'آية تشتمل على {text} تليها آية تشتمل على {text}', build: (q) => [text(q[0]), { ...ANYWHERE }, text(q[1])], keywords: 'فاصل آيتين متتاليتين التالية ثم', also: ['ابحث عن آية تشتمل على {text} تليها آية تشتمل على {text}'] },
     { intent: 'cross_ayah', say: 'ابحث عن {text} في آخر الآية ثم {text} في الآية التالية', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1])], keywords: 'فاصل آيتين متتاليتين' },
     { intent: 'cross_ayah_reference', say: 'ابحث عن {text} في آخر الآية ثم {text} في الآية التالية، في سورة {surah} آية البداية {ayah}', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1])] },
     { intent: 'cross_ayah_three', say: 'ابحث عن {text} ثم فاصل آية ثم {text} ثم فاصل آية ثم {text}', build: (q) => [text(q[0]), { type: 'ayahBreak' }, text(q[1]), { type: 'ayahBreak' }, text(q[2])], keywords: 'آيات متتالية ثلاث' },
@@ -163,6 +164,13 @@ const PARTS = [
     { say: '{text}', build: (q) => [wholeText(q[0])], hidden: true },
 ];
 
+/** What an ayah can have, after «آية تشتمل على» and «تليها آية تشتمل على». A text may be a part of a word here. */
+const AYAH_PARTS = [
+    { say: 'النص {text}', build: (q) => [text(q[0])], keywords: 'جزء كلمة' },
+    ...PARTS.filter((part) => !part.hidden && !part.say.startsWith('فاصل آية')).map((part) => ({ ...part })),
+    { say: '{text}', build: (q) => [text(q[0])], hidden: true },
+];
+
 /** Conditions with texts of their own, after any request. */
 const CLAUSES = [
     ...[['verse', 'الآيات التي تحتوي الكلمة', 'الآيات التي تحتوي', 'الآيات التي تحتوي جذر'],
@@ -172,6 +180,8 @@ const CLAUSES = [
     ]),
     { say: 'واشترط أن تجمع الآية جذور {roots}', build: severalRoots, keywords: 'آية جذرين كلمتين معاً شرط' },
 ];
+
+const ANYWHERE = { type: 'ayahBreak', ayahMode: 'anywhere' };
 
 function anyLetters() {
     return { type: 'letters', repetition: 'zeroOrMore' };
@@ -334,6 +344,7 @@ function addPhrase(frames, phrase, order) {
 
 const REQUESTS = grammarOf(PHRASES, planSingle);
 const NEXT_PARTS = grammarOf(PARTS, (request) => planPart(request, NEXT_PARTS));
+const AYAH = grammarOf(AYAH_PARTS, (request) => planPart(request, AYAH));
 const JOINED = grammarOf(JOINED_PARTS, (request) => planPart(request, JOINED));
 const CONDITIONS = grammarOf(CLAUSES, (request) => planPart(request, CONDITIONS));
 
@@ -438,13 +449,21 @@ function planRoots(typed) {
 
 const NEXT = 'تتبعها';
 const JOIN = 'تتصل بها';
+const AYAH_HEAD = 'آية تشتمل على';
+const NEXT_AYAH = 'تليها ' + AYAH_HEAD;
 const word = (source) => '(?<![\\u0621-\\u0652\\u0670])' + source + '(?![\\u0621-\\u0652\\u0670])';
-/** What begins another part or condition of a request: «تتبعها», «تتصل بها», a clause, or a place in the Quran. */
+const AYAH_WITH = '[آا]ي[ةه]\\s+(?:(?:تشتمل|تحتوي)(?:\\s+عل[ىي])?|تضم)(?![\\u0621-\\u0652\\u0670])';
+/** «آية تشتمل على» at the beginning of a request. */
+const HEAD = new RegExp('^\\s*(?:[اأإ]?بحث\\s+عن\\s+)?' + AYAH_WITH, 'u');
+/** What begins another part or condition of a request: «تتبعها», «تتصل بها», «تليها آية تشتمل على», a clause, or a place in the Quran. */
 const BOUNDARIES = new RegExp(
     '(?<next>' + word('و?[تي]تبعه(?:ا|ما)?') + ')|(?<join>' + word('و?[تي]تصل به(?:ا|ما)?') + ')' +
+    '|(?<ayah>' + word('و?[تي]ليها\\s+' + AYAH_WITH) + ')' +
     '|(?<clause>' + word('و(?:استبعد|اشترط)') + ')' +
     '|(?<place>' + word('(?:في|من)\\s+(?:سورة|سوره|السورة)') + '|' + word('في\\s+ال[آا]ية') + '(?=\\s+(?:رقم\\s+)?\\p{Nd}))', 'gu',
 );
+
+const LINKS = ['next', 'join', 'ayah'];
 
 /** The request with every quoted text blanked out, so that only its wording is read. */
 function wordingOf(request) {
@@ -468,18 +487,18 @@ function wordingOf(request) {
 /** The parts and conditions of a request: [{kind, start, end}]. A clause includes the word that begins it. */
 function splitRequest(request, kinds) {
     const wording = wordingOf(request);
-    const parts = [{ kind: 'first', start: 0, end: request.length }];
+    const head = kinds.includes('ayah') && HEAD.exec(wording);
+    const parts = [{ kind: head ? 'head' : 'first', start: head ? head[0].length : 0, end: request.length }];
     for (const found of wording.matchAll(BOUNDARIES)) {
-        const kind = ['next', 'join', 'clause', 'place'].find((name) => found.groups[name]);
+        const kind = ['next', 'join', 'ayah', 'clause', 'place'].find((name) => found.groups[name]);
         // «تتبعها الرادفة» are words of the Quran; nothing comes before them here.
         if (!kinds.includes(kind) || !request.slice(parts.at(-1).start, found.index).trim()) continue;
         parts.at(-1).end = found.index;
-        const start = ['next', 'join'].includes(kind) ? found.index + found[0].length : found.index;
+        const start = LINKS.includes(kind) ? found.index + found[0].length : found.index;
         parts.push({ kind, start, end: request.length, link: found[0] });
     }
     return parts;
 }
-const LINKS = ['next', 'join'];
 const CLAUSE_KINDS = ['clause', 'place'];
 const splitParts = (request) => splitRequest(request, LINKS);
 
@@ -529,7 +548,7 @@ function planPart(request, grammar) {
     }
     if (!typed) {
         const plain = grammar === CONDITIONS ? null : plainText(latin);
-        const block = plain && (grammar === JOINED ? text(plain.value) : wholeText(plain.value));
+        const block = plain && ([JOINED, AYAH].includes(grammar) ? text(plain.value) : wholeText(plain.value));
         return block && isInQuran(plain.value, block.matchMode) ? planText(plain, block) : null;
     }
     if (typed.phrase.quotes.includes('lemmas')) return planLemmas(typed);
@@ -557,12 +576,15 @@ function readingOf({ proposal, reading }) {
 
 function planParts(request, parts) {
     const typed = request.slice(parts[0].start, parts[0].end);
-    let head = planSingle(typed);
-    const plain = head && !planPhrase(typed) && plainText(typed);
+    const isAyah = parts[0].kind === 'head';
+    if (isAyah && !typed.trim()) return null;
+    let head = isAyah ? planPart(typed, AYAH) : planSingle(typed);
+    const plain = !isAyah && head && !planPhrase(typed) && plainText(typed);
     if (plain && parts[1].kind === 'next') head = planText(plain, wholeWhenFound(plain.value));
     if (!head?.proposal) return head;
     const wrong = (problem) => ({ phrase: head.phrase, problem, proposal: null, reading: null });
     const blocks = [...head.proposal.blocks];
+    if (isAyah) blocks[0] = { ...blocks[0], join: 'space' };
     const first = readingOf(head);
     const reading = { ...first, quotes: [...first.quotes], roots: [...first.roots] };
     const settings = { ...head.proposal.settings };
@@ -570,8 +592,9 @@ function planParts(request, parts) {
         const last = blocks.filter((block) => !QuranSearchBlocks.isCondition(block)).at(-1);
         if (!last) return wrong('هذا شرط على الآية كلها، فلا يتبعه جزء آخر.');
         const isJoined = kind === 'join';
-        if (!request.slice(start, end).trim()) return wrong('اختر الجزء التالي من الاقتراحات، أو احذف «' + (isJoined ? JOIN : NEXT) + '».');
-        const part = planPart(request.slice(start, end), isJoined ? JOINED : NEXT_PARTS);
+        const isAyahNext = kind === 'ayah';
+        if (!request.slice(start, end).trim()) return wrong('اختر الجزء التالي من الاقتراحات، أو احذف «' + { next: NEXT, join: JOIN, ayah: NEXT_AYAH }[kind] + '».');
+        const part = planPart(request.slice(start, end), GRAMMARS[kind]);
         if (!part) return null;
         if (part.problem) return wrong(part.problem);
         const [begin, ...others] = part.proposal.blocks;
@@ -579,6 +602,8 @@ function planParts(request, parts) {
             if (!['text', 'alternatives', 'letter', 'letters'].includes(last.type) || QuranSearchBlocks.separates(last, begin))
                 return wrong('«' + JOIN + '» تضيف جزءاً داخل الكلمة نفسها، فلا تأتي بعد كلمة كاملة.');
             blocks.push({ ...begin, join: 'attached' });
+        } else if (isAyahNext) {
+            blocks.push(...completeBlocks([ANYWHERE]), { ...begin, join: 'space' });
         } else {
             // The rest of a word that was given in part. A word that will be widened to its root is whole.
             const isPart = last.type === 'letter' || (canEndInside(last) && !reading.roots.at(-1) && isInQuran(reading.quotes.at(-1), last.matchMode));
@@ -673,17 +698,19 @@ function planConditions(request) {
 /** The search in words, without the parts that only fill the rest of a word. */
 export function describeSearch({ blocks, reference, settings }) {
     const isRest = (block, at) => block.type === 'letters' && block.repetition === 'zeroOrMore' &&
-        ((at && block.join === 'space') || (blocks[at + 1] && blocks[at + 1].join === 'space'));
+        (block.join === 'space' || (blocks[at + 1] && blocks[at + 1].join === 'space'));
     const shown = blocks.filter((block, at) => !isRest(block, at));
     const inWord = ['text', 'alternatives', 'letter', 'letters'];
     const parts = shown.map((block, at) => {
         const previous = shown[at - 1];
+        if (QuranSearchBlocks.isAnywhereBreak(block)) return '، ' + NEXT_AYAH + ' ';
+        if (QuranSearchBlocks.isAnywhereBreak(previous)) return QuranSearchBlocks.preview(block);
         const isJoined = previous && block.join !== 'space' && inWord.includes(previous.type) && inWord.includes(block.type) && !QuranSearchBlocks.separates(previous, block);
         const link = !at ? '' : QuranSearchBlocks.isCondition(block) ? '، مع شرط: ' : isJoined ? ' متصل به ' : '، ثم ';
         return link + QuranSearchBlocks.preview(block);
     });
     return [
-        parts.join(''),
+        (blocks.some(QuranSearchBlocks.isAnywhereBreak) ? AYAH_HEAD + ' ' : '') + parts.join(''),
         reference?.surah ? 'في سورة ' + all_suwar[reference.surah - 1].title.replace(HARAKAT, '') : '',
         reference?.ayah ? 'في الآية رقم ' + arabicDigits(reference.ayah) : '',
         ...SETTINGS.filter(([key]) => settings?.[key]).map(([, label]) => label),
@@ -704,7 +731,7 @@ export function planRequest(request) {
 /** A request without conditions that follow it, except those of its phrase. */
 function planWhole(request) {
     const parts = splitParts(request);
-    return parts.length > 1 ? planParts(request, parts) : planSingle(request);
+    return parts.length > 1 || parts[0].kind === 'head' ? planParts(request, parts) : planSingle(request);
 }
 
 function planSingle(request) {
@@ -1075,7 +1102,8 @@ function additionsTo(request, { index }) {
     const hasText = !plain || isInQuran(plain.value);
     const works = (text) => text.length <= 640 && Boolean(planRequest(text)?.proposal);
     const links = [[NEXT, 'أضف الجزء التالي', plain && writeText(plain, wholeWhenFound(plain.value).matchMode)],
-        [JOIN, 'أكمل داخل الكلمة نفسها', plain && writeText(plain, 'contains')]]
+        [JOIN, 'أكمل داخل الكلمة نفسها', plain && writeText(plain, 'contains')],
+        [NEXT_AYAH, 'في الآية التالية مباشرة', plain && writeText(plain, 'contains')]]
         .map(([label, hint, start]) => add('next', label, (start || request) + ' ' + label + ' ', hint))
         .filter((item) => hasText && works(item.text + '«الله»'));
     const conditions = [];
@@ -1123,7 +1151,7 @@ function writeText({ value, settings }, matchMode) {
     return write(PHRASES.find((phrase) => phrase.intent === intent), { quotes: [value], numbers: [], settings, listMode: null });
 }
 
-const GRAMMARS = { first: REQUESTS, next: NEXT_PARTS, join: JOINED, clause: CONDITIONS, place: CONDITIONS };
+const GRAMMARS = { first: REQUESTS, head: AYAH, ayah: AYAH, next: NEXT_PARTS, join: JOINED, clause: CONDITIONS, place: CONDITIONS };
 
 /** Completions of the part at the cursor; the parts around it stay as they are. */
 function suggestPart(request, caret, options) {
@@ -1142,13 +1170,22 @@ function suggestPart(request, caret, options) {
     const quote = quoteAt(typed, at);
     const { items, needsRoots } = quote ? suggestText(typed, at, quote, inside) : suggestPhrases(typed, inside);
     if (isFirst && !after) return { items, needsRoots };
-    const link = LINKS.includes(part.kind) ? { next: NEXT, join: JOIN }[part.kind] + ' ' : '';
-    const whole = items.map((item) => ({
-        ...item,
-        label: item.kind === 'phrase' ? link + item.label : item.label,
-        text: before + item.text.trimEnd() + (after && ' ') + after,
-        caret: before.length + item.caret,
-    }));
+    const name = { head: AYAH_HEAD, next: NEXT, join: JOIN, ayah: NEXT_AYAH }[part.kind];
+    const link = name ? name + ' ' : '';
+    const whole = items.map((item) => {
+        const text = before + item.text.trimEnd() + (after && ' ') + after;
+        // Once this part is complete, the cursor goes on to a text that is still missing after it.
+        const isDone = item.caret >= item.text.trimEnd().length && /«\s*»/.test(after);
+        return {
+            ...item,
+            label: item.kind === 'phrase' ? link + item.label : item.label,
+            text,
+            caret: isDone ? caretFor(text) : before.length + item.caret,
+        };
+    });
+    // «آية تشتمل على» can be the beginning of the phrase about two ayat too.
+    if (part.kind === 'head' && !after && !quote)
+        whole.unshift(...suggestPhrases(request, { ...options, grammar: REQUESTS }).items.filter((item) => item.text.includes(NEXT_AYAH)));
     return {
         items: whole.filter((item) => {
             const plan = planRequest(item.text);
@@ -1186,4 +1223,5 @@ export function suggest(request, caret = request.length, { index = null, limit =
 export const supportedPhrases = PHRASES;
 export const nextParts = PARTS;
 export const joinedParts = JOINED_PARTS;
+export const ayahParts = AYAH_PARTS;
 export const clauses = CLAUSES;

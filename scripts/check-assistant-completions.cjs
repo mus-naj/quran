@@ -121,6 +121,29 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             await page.locator('#data-list > li').first().waitFor();
             assert.equal(await summary.innerText(), found);
 
+            // Two successive ayat, with a separator between them in every result.
+            await box.fill('');
+            await box.pressSequentially('آية تشتمل');
+            await press(option('آية تشتمل على «…» تليها آية تشتمل على «…»'));
+            await box.pressSequentially('رحمة');
+            await press(option('رحمة'));
+            await box.pressSequentially('عذاب');
+            await press(option('عذاب'));
+            assert.equal(await box.inputValue(), 'آية تشتمل على «رحمة» تليها آية تشتمل على «عذاب»');
+            await press(search);
+            await page.locator('.searched-for', { hasText: 'تليها آية تشتمل على' }).waitFor();
+            const pair = page.locator('#data-list > li').first();
+            await pair.locator('.ayah-separator', { hasText: 'الآية التالية' }).waitFor();
+            assert.equal(await pair.locator('.ayah-separator').count(), 1);
+            assert.equal(await pair.locator(':scope > p').count(), 2);
+            if (process.env.ASSISTANT_SCREENSHOT) {
+                await page.waitForTimeout(500);
+                await page.screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-pair-' + width + '.png') });
+            }
+            await page.locator('.manual-search > summary').click();
+            assert.equal(await page.locator('.query-block select').evaluateAll((all) => all.filter((element) => element.value === 'anywhere').length), 1);
+            await page.locator('.manual-search > summary').click();
+
             // «تتصل بها» goes on inside the word.
             await box.fill('');
             await box.pressSequentially('ابحث عن نص «عل»');

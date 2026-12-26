@@ -811,6 +811,22 @@
                                         />
                                     </label>
                                 }
+                                @if (block.type === 'ayahBreak') {
+                                    <label class="block-field">
+                                        <span>موضع الجزأين</span>
+                                        <select
+                                            [ngModel]="block.ayahMode"
+                                            (ngModelChange)="block.ayahMode = $event; vm.builderChanged()"
+                                            [ngModelOptions]="{
+                                                standalone: true,
+                                            }"
+                                        >
+                                            @for (option of vm.ayahModeOptions; track option.value) {
+                                                <option [value]="option.value">{{ option.label }}</option>
+                                            }
+                                        </select>
+                                    </label>
+                                }
                                 @if (vm.canConnect($index)) {
                                     <label class="block-connection">
                                         <span>علاقته بالجزء السابق</span>
@@ -1258,6 +1274,9 @@
                                 </div>
                             }
                             @for (ayah of searchResultItem.ayat; track ayah.sura_id + ':' + ayah.verse_id) {
+                                @if (!$first) {
+                                    <div class="ayah-separator" role="separator"><span>الآية التالية</span></div>
+                                }
                                 <p>
                                     <span [innerHTML]="ayah.text_with_highlight"></span>
                                     <b class="ayah-source">
