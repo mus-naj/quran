@@ -144,6 +144,33 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             assert.equal(await page.locator('.query-block select').evaluateAll((all) => all.filter((element) => element.value === 'anywhere').length), 1);
             await page.locator('.manual-search > summary').click();
 
+            // Several parts of one ayah, with one more added after the first two.
+            await box.fill('');
+            await box.pressSequentially('الآية تحتوي');
+            await press(option('الآية تحتوي على «…» و«…»'));
+            await box.pressSequentially('رحمة');
+            await press(option('رحمة'));
+            await box.pressSequentially('عذاب');
+            await press(option('عذاب'));
+            await press(option('و …'));
+            await press(option('و«…»'));
+            await box.pressSequentially('الله');
+            await press(option('الله'));
+            assert.equal(await box.inputValue(), 'الآية تحتوي على «رحمة» و«عذاب» و«الله»');
+            await press(search);
+            await page.locator('.searched-for', { hasText: 'آية تشتمل على جزء من كلمة «رحمة»، وجزء من كلمة «عذاب»، وجزء من كلمة «الله»' }).waitFor();
+            await page.locator('#data-list > li').first().waitFor();
+            assert.equal(await page.locator('.ayah-separator').count(), 0);
+            assert.ok(await page.locator('#data-list > li').first().locator('.highlightedText').count() >= 3);
+            if (process.env.ASSISTANT_SCREENSHOT) {
+                await page.waitForTimeout(500);
+                await page.screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-several-' + width + '.png') });
+            }
+            await page.locator('.manual-search > summary').click();
+            assert.equal(await page.locator('.query-block').count(), 5);
+            assert.equal(await page.locator('#new-block-type option[value=sameAyah]').count(), 1);
+            await page.locator('.manual-search > summary').click();
+
             // «تتصل بها» goes on inside the word.
             await box.fill('');
             await box.pressSequentially('ابحث عن نص «عل»');

@@ -352,9 +352,11 @@ describe('«تتبعها»', () => {
     });
 
     it('completes every next part while it is typed', async () => {
-        for (const [start, parts, link] of [['ابحث عن كلمة «الله» كاملة تتبعها ', nextParts, 'تتبعها '], ['آية تشتمل على «الله» تليها آية تشتمل على ', ayahParts, 'تليها آية تشتمل على '], ['ابحث عن نص «الله» تتصل بها ', joinedParts, 'تتصل بها '], ['ابحث عن نص «الله» ', clauses, '']]) {
-            const empty = suggest(start, undefined, { index }).items;
-            if (link) expect(empty.length).toBe(parts.filter((part) => !part.later && !part.hidden).length);
+        for (const [start, parts, link] of [['ابحث عن كلمة «الله» كاملة تتبعها ', nextParts, 'تتبعها '], ['آية تشتمل على «الله» تليها آية تشتمل على ', ayahParts, 'تليها آية تشتمل على '], ['الآية تحتوي على «الله» و', ayahParts, 'و'], ['ابحث عن نص «الله» تتصل بها ', joinedParts, 'تتصل بها '], ['ابحث عن نص «الله» ', clauses, '']]) {
+            // «و» can begin a condition as well.
+            const empty = suggest(start, undefined, { index }).items.filter((item) => link !== 'و' || item.kind === 'phrase');
+            // «و» offers a text by itself too.
+            if (link) expect(empty.length).toBe(parts.filter((part) => !part.later && !part.hidden).length + (link === 'و' ? 1 : 0));
             if (link) for (const item of empty) expect(item.label.startsWith(link)).toBe(true);
             const seen = new Set();
             for (const part of parts) {
@@ -396,6 +398,7 @@ describe('Every option of the parts editor', () => {
         ...supportedPhrases.map((phrase) => fill(phrase.say)),
         ...nextParts.map((part) => 'ابحث عن كلمة «الله» كاملة تتبعها ' + fill(part.say)),
         ...joinedParts.map((part) => 'ابحث عن نص «الله» تتصل بها ' + fill(part.say)),
+        ...ayahParts.map((part) => 'الآية تحتوي على ' + fill(part.say) + ' و' + fill(part.say)),
         ...ayahParts.map((part) => 'آية تشتمل على ' + fill(part.say) + ' تليها آية تشتمل على ' + fill(part.say)),
     ];
 
@@ -416,7 +419,7 @@ describe('Every option of the parts editor', () => {
         for (const [name, requests, without] of [['alone', all.slice(0, supportedPhrases.length), []],
             // Conditions on the whole ayah are clauses.
             ['next', all.slice(supportedPhrases.length, supportedPhrases.length + nextParts.length)
-                .concat('ابحث عن كلمة «الله» كاملة تليها آية تشتمل على «رحمة»'), ['exclude', 'allRoots', 'root']]]) {
+                .concat('ابحث عن كلمة «الله» كاملة تليها آية تشتمل على «رحمة»', 'آية تشتمل على «الله» و«رحمة»'), ['exclude', 'allRoots', 'root']]]) {
             const blocks = requests.flatMap((request) => planRequest(request)?.proposal?.blocks ?? [])
                 .concat(name === 'alone' ? [{ type: 'root' }] : []);
             for (const wanted of combinations.filter(({ type }) => !without.includes(type)))
@@ -486,12 +489,36 @@ describe('Every option of the parts editor', () => {
         expect(chain.reference.surah).toBe(2);
         for (const typed of ['آية', 'آية تش', 'آية تشتمل على', 'آيتين', 'تليها آية'])
             expect(suggest(typed, undefined, { index }).items.map((item) => item.label)).withContext(typed).toContain('آية تشتمل على «» تليها آية تشتمل على «»');
+        // A root that was typed in full can still be chosen, which moves the cursor on.
+        const root = 'ابحث عن كلمة «الله» كاملة تتبعها كلمة من جذر «غفر»';
+        expect(suggest(root, root.length - 1, { index }).items.map((item) => item.label)).toContain('غفر');
         // The second text is next after the first one is chosen.
         const template = 'آية تشتمل على «رح» تليها آية تشتمل على «»';
         const chosen = suggest(template, template.indexOf('»'), { index }).items.find((item) => item.label === 'رحمة');
         expect(chosen.text).toBe('آية تشتمل على «رحمة» تليها آية تشتمل على «»');
         expect(chosen.caret).toBe(chosen.text.length - 1);
         expect(planRequest('ابحث عن آية تجمع جذور «غفر» و«رحم» تليها آية تشتمل على «الله»')?.proposal).toBeFalsy();
+    });
+
+    it('can look for several parts of one ayah, joined with «و»', async () => {
+        const shape = (found) => found?.blocks.map((block) => block.type + (block.value ? ' ' + block.value : ''));
+        for (const [request, wanted] of [
+            ['الآية تحتوي على «رحمة» و «عذاب»', ['text رحمة', 'sameAyah', 'text عذاب']],
+            ['ابحث عن آية تشتمل على رحمة وعذاب', ['text رحمة', 'sameAyah', 'text عذاب']],
+            ['الآية تحتوي على «رحمة» و«عذاب» و«الله» وكلمة من جذر «غفر»', ['text رحمة', 'sameAyah', 'text عذاب', 'sameAyah', 'text الله', 'sameAyah', 'root غفر']],
+            ['الآية تحتوي على كلمة «رحمة» ومشتقاتها وكلمة «عذاب»', ['root رحمة', 'sameAyah', 'text عذاب']],
+            ['الآية تحتوي على «رحمة» و«عذاب» تليها آية تشتمل على «الله» و«غفور»', ['text رحمة', 'sameAyah', 'text عذاب', 'ayahBreak', 'text الله', 'sameAyah', 'text غفور']],
+            ['الآية تحتوي على الحرف «ن» مع فتحة والحرف اختياري و«من»', ['letter ن', 'sameAyah', 'text من']],
+            ['الآية تحتوي على «رحمة» و«عذاب» واشترط أن تجمع الآية جذور «علم» و«حكم»', ['text رحمة', 'sameAyah', 'text عذاب', 'allRoots']],
+            ['الآية تحتوي على «رحمة» و «عذاب» بأي ترتيب وبينهما ٢ كلمات بالضبط', ['between رحمة']],
+        ]) expect(shape(await searchOf(request))).withContext(request).toEqual(wanted);
+        const labels = (typed) => suggest(typed, undefined, { index }).items.map((item) => item.label);
+        for (const typed of ['آية', 'الآية', 'الآية تحتوي', 'الآية تحتوي على']) expect(labels(typed)).withContext(typed).toContain('الآية تحتوي على «» و«»');
+        expect(labels('الآية تحتوي على «رحمة» و«عذاب»')[0]).toBe('و …');
+        expect(labels('الآية تحتوي على «رحمة» و«عذاب» و')[0]).toBe('و«»');
+        expect(labels('الآية تحتوي على «رحمة» و')).toContain('واستبعد الآيات التي تحتوي الكلمة «»');
+        expect(labels('ابحث عن نص «رحمة»')).not.toContain('و …');
+        expect(describeSearch(await searchOf('الآية تحتوي على «رحمة» و«عذاب»'))).toBe('آية تشتمل على جزء من كلمة «رحمة»، وجزء من كلمة «عذاب»');
     });
 
     it('is found by its name in the editor', () => {

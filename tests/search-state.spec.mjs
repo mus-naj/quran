@@ -988,6 +988,49 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(vm.applyAssistantProposal(unknown)).toBe(false);
         expect(vm.queryBlocks).toEqual(before);
     });
+    it('finds several parts in one ayah, in any order', function () {
+        var bare = (value) => value.replace(/[\u064B-\u0652\u0670]/g, '');
+        var key = (ayah) => ayah.sura_id + ':' + ayah.verse_id;
+        var part = (value, extra) => Object.assign(QuranQueryBuilder.create('text', value), extra);
+        var also = () => QuranSearchBlocks.create('sameAyah');
+        var search = (blocks, settings) => {
+            var candidate = plan(blocks);
+            candidate.settings = Object.assign({ searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false }, settings);
+            expect(vm.applyAssistantProposal(candidate)).toBe(true);
+            vm.searchButtonClicked();
+            return vm.foundAyat.map(key);
+        };
+        var having = (...values) => all_ayat.filter((ayah) => values.every((value) => bare(ayah.text).includes(value))).map(key);
+        var two = having('رحمة', 'عذاب');
+        expect(two.length).toBeGreaterThan(3);
+        expect(search([part('رحمة'), also(), part('عذاب')])).toEqual(two);
+        expect(vm.resultsCrossAyah).toBe(false);
+        expect(vm.isCrossAyah()).toBe(false);
+        expect(vm.resultStats.occurrences).toBe(two.length);
+        for (var group of vm.foundAyat) {
+            expect(group.ayat.length).toBe(1);
+            expect(group.ayat[0].text_with_highlight.split('highlightedText').length).toBeGreaterThan(2);
+        }
+        var link = location.read();
+        vm.restoreLocation({}, true);
+        vm.restoreLocation(link, true);
+        expect(vm.queryBlocks.map((block) => block.type)).toEqual(['text', 'sameAyah', 'text']);
+        expect(vm.foundAyat.map(key)).toEqual(two);
+        expect(search([part('عذاب'), also(), part('رحمة')])).toEqual(two);
+        expect(search([part('رحمة'), also(), part('عذاب'), also(), part('الله')])).toEqual(having('رحمة', 'عذاب', 'الله'));
+        // The first part starts the ayah.
+        expect(search([part('الله'), also(), part('الأرض')], { searchFromBeginning: true }))
+            .toEqual(all_ayat.filter((ayah) => bare(ayah.text).startsWith(' الله') && bare(ayah.text).includes('الأرض')).map(key));
+        // Together with the next ayah, on either side.
+        var next = Object.assign(QuranQueryBuilder.create('ayahBreak'), { ayahMode: 'anywhere' });
+        var followed = (first, second) => all_ayat.filter((ayah, at) => first.includes(key(ayah)) &&
+            all_ayat[at + 1]?.sura_id === ayah.sura_id && second.includes(key(all_ayat[at + 1]))).map(key);
+        expect(search([part('الله'), also(), part('غفور'), next, part('الذين'), also(), part('الله')]))
+            .toEqual(followed(having('الله', 'غفور'), having('الذين', 'الله')));
+        // It must stand between two parts.
+        for (var wrong of [[also(), part('الله')], [part('الله'), also()], [part('الله'), also(), also(), part('رحمة')], [part('الله'), next, also(), part('رحمة')]])
+            expect(QuranSearchBlocks.compile(wrong).error).toContain('ومعه في الآية نفسها');
+    });
     it('finds two parts anywhere in two successive ayat', function () {
         var bare = (value) => value.replace(/[\u064B-\u0652\u0670]/g, '');
         var pairs = (first, second) => all_ayat.filter((ayah, at) => {
