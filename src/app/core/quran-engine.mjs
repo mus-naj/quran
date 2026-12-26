@@ -184,11 +184,16 @@ function getRegexPatternForString(text, config) {
  * so a root part compiles here: the root panel stores the whole-word alternatives of the chosen words
  * in block.query, and compile() puts them where a placeholder word stands.
  * The «متجاورتان أو بينهما كلمة أو أكثر» distance (gapMode 'any') compiles here the same way.
+ * «آية تجمع جذور كلمتين أو أكثر» (allRoots) is a condition on the ayah, like «شرط استبعاد»: it has no place among
+ * the other parts, and compile() returns it in requirements. With no other part to find, its words are the matches.
  */
 var QuranSearchBlocks = (function () {
     var rootType = {value: 'root', label: 'كلمات من جذر', hint: 'اكتب جذراً مثل «ر ح م» أو أي كلمة، فتطابق كل كلمات هذا الجذر في القرآن كلماتٍ كاملة. يمكنك اختيار ما تريد من كلماته.'};
     var types = QuranQueryBuilder.types.slice();
     types.splice(types.findIndex(function (type) { return type.value === 'alternatives'; }) + 1, 0, rootType);
+    var allRootsType = {value: 'allRoots', label: 'آية تجمع جذور كلمتين أو أكثر', hint: 'اكتب كلمتين أو أكثر، أو جذورها، فتظهر الآيات التي وردت فيها كلمة من كل جذر، بأي ترتيب ومهما تباعدت.'};
+    types.splice(types.indexOf(rootType) + 1, 0, allRootsType);
+    var minRoots = 2, maxRoots = 10;
     // New «المسافة بين عبارتين» parts start with this distance. normalise() keeps the older default,
     // because saved links leave out 'atLeastOne'.
     var anyGap = {value: 'any', label: 'متجاورتان أو بينهما كلمة أو أكثر'};
@@ -280,7 +285,27 @@ var QuranSearchBlocks = (function () {
             query: typeof block.query === 'string' ? block.query : '',
         });
     }
+    function rootEntry(entry) {
+        entry = entry || {};
+        return rootFields({value: typeof entry.value === 'string' ? entry.value : '', root: entry.root, lemmas: entry.lemmas, query: entry.query});
+    }
+    function rootEntries(entries) {
+        var result = (Array.isArray(entries) ? entries : []).slice(0, maxRoots).map(rootEntry);
+        while (result.length < minRoots) result.push(rootEntry());
+        return result;
+    }
+    /** Each word typed before becomes one root; «ر ح م» is one root already. */
+    function typedRoots(value) {
+        var words = fieldWords(value);
+        if (words.length && words.every(function (word) { return word.length === 1; })) words = [words.join(' ')];
+        return rootEntries(words.map(function (word) { return {value: word}; }));
+    }
+    /** Parts that set a condition on the ayah and take no place in the order of the other parts. */
+    function isCondition(block) {
+        return Boolean(block) && (block.type === 'exclude' || block.type === allRootsType.value);
+    }
     function create(type, value) {
+        if (type === allRootsType.value) return Object.assign(QuranQueryBuilder.create(type), {roots: typedRoots(value)});
         var block = QuranQueryBuilder.create(type, value);
         if (type === 'between') block.gapMode = anyGap.value;
         return type === 'root' ? rootFields(Object.assign(block, {matchMode: 'whole'})) : block;
@@ -288,6 +313,7 @@ var QuranSearchBlocks = (function () {
     function normalise(blocks) {
         return QuranQueryBuilder.normalise(blocks).map(function (block) {
             if (block.type === 'root') return rootFields(block);
+            if (block.type === allRootsType.value) return Object.assign(block, {roots: rootEntries(block.roots)});
             if ('rootWords' in block) {
                 var entries = rootWordsEntries(block.rootWords);
                 if (entries.length) block.rootWords = entries;
@@ -302,7 +328,51 @@ var QuranSearchBlocks = (function () {
     function hasAnyGap(block) {
         return Boolean(block) && block.type === 'between' && block.gapMode === anyGap.value;
     }
+    function allRootsError(block, number) {
+        var entries = Array.isArray(block.roots) ? block.roots : [];
+        if (entries.length < minRoots || entries.length > maxRoots) return 'أضف من ' + minRoots + ' إلى ' + maxRoots + ' جذور في الجزء ' + number + '.';
+        for (var i = 0; i < entries.length; i++) {
+            var entry = entries[i] || {}, place = 'الكلمة ' + (i + 1) + ' من الجزء ' + number;
+            if (!String(entry.value || '').trim()) return 'اكتب ' + place + '، أو احذفها.';
+            if (!entry.root) return 'لم يُعثر على جذر «' + entry.value + '» في ' + place + '. اكتب كلمة أخرى أو احذفها.';
+            if (!rootQueryPattern.test(entry.query || '')) return 'اختر كلمة واحدة على الأقل من كلمات جذر ' + place + '.';
+            var same = entries.findIndex(function (other) { return other.query === entry.query; });
+            if (same < i) return '«' + entries[same].value + '» و«' + entry.value + '» من الجذر نفسه في الجزء ' + number + '. اكتب كلمة من جذر آخر.';
+        }
+        return '';
+    }
+    /** One whole-word pattern for the words of all the given root queries. */
+    function anyRootQuery(queries) {
+        var words = Array.from(new Set(queries.flatMap(function (query) { return query.match(new RegExp(rootWord, 'g')); })));
+        return words.length === 1 ? words[0] : '(?:' + words.join('|') + ')';
+    }
     function compile(blocks) {
+        if (!Array.isArray(blocks) || !blocks.some(function (block) { return block && block.type === allRootsType.value; })) return compileOrdered(blocks);
+        // Stand-ins keep the numbering of the parts in error messages: an exclusion that is dropped afterwards or,
+        // when no other part says what to find, one word that stands for the words of all the roots.
+        var standIn = 'ظغظطظغظ', requirements = [], alone = blocks.every(isCondition), first = true;
+        for (var i = 0; i < blocks.length; i++) {
+            if (!blocks[i] || blocks[i].type !== allRootsType.value) continue;
+            var error = allRootsError(blocks[i], i + 1);
+            if (error) return {error: error};
+            requirements.push(blocks[i].roots.map(function (entry) { return entry.query; }));
+        }
+        var compiled = compileOrdered(blocks.map(function (block) {
+            if (!block || block.type !== allRootsType.value) return block;
+            if (alone && first) {
+                first = false;
+                return Object.assign(QuranQueryBuilder.create('text', standIn), {matchMode: 'whole'});
+            }
+            return Object.assign(QuranQueryBuilder.create('exclude'), {choices: [{value: standIn}]});
+        }));
+        if (compiled.error) return compiled;
+        return {
+            query: alone ? compiled.query.split('(?<= )' + standIn + '(?= )').join(anyRootQuery(requirements.flat())) : compiled.query,
+            exclusions: compiled.exclusions.filter(function (rule) { return !rule.query.includes(standIn); }),
+            requirements: requirements
+        };
+    }
+    function compileOrdered(blocks) {
         if (!Array.isArray(blocks)) return QuranQueryBuilder.compile(blocks);
         var widened = withRootWords(blocks);
         var result = compileParts(widened.blocks);
@@ -355,6 +425,12 @@ var QuranSearchBlocks = (function () {
         if (hasAnyGap(block)) {
             return anyGapPreview(block) + rootWordsPreview(block);
         }
+        if (block.type === allRootsType.value) {
+            return 'آية فيها كلمة من كل جذر، بأي ترتيب: ' + (block.roots || []).map(function (entry) {
+                if (!entry.root) return '«' + (entry.value || 'لم يُكتب بعد') + '»';
+                return '«' + Array.from(entry.root).join(' ') + '»' + (entry.lemmas && entry.lemmas.length ? ' (' + entry.lemmas.join('، ') + ')' : '');
+            }).join(' و');
+        }
         if (block.type !== 'root') return QuranQueryBuilder.preview(block) + rootWordsPreview(block);
         return rootPreview(block);
     }
@@ -376,7 +452,7 @@ var QuranSearchBlocks = (function () {
     function separates(left, right) {
         return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
     }
-    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
+    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
 }());
 
 var QuranSearchLink = {
