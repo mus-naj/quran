@@ -2,6 +2,7 @@
 // Usage: node scripts/check-ayah-roots.cjs http://127.0.0.1:8780/quran/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const openManualSearch = require('./open-manual-search.cjs');
 const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 
 (async () => {
@@ -12,6 +13,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
     try {
         for (const width of [1280, 390, 320]) {
             const page = await browser.newPage({ viewport: { width, height: 900 } });
+            await openManualSearch(page);
             const errors = [];
             page.on('pageerror', (error) => errors.push(error.message));
             await page.goto(base + '#!/search');

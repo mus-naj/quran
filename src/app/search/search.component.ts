@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { describeBlocks } from '../assistant/assistant-phrases.mjs';
 import { SearchAssistantComponent } from '../assistant/search-assistant.component';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
@@ -35,9 +36,15 @@ export class SearchComponent {
     /** Phones only: the filters start collapsed so the verses come first. */
     readonly filtersOpen = signal(false);
 
-    readonly applyAssistantProposal = (
-        proposal: Parameters<typeof this.vm.applyAssistantProposal>[0],
-    ) => this.vm.applyAssistantProposal(proposal);
+    readonly searchProposal = (
+        proposal: Parameters<typeof this.vm.searchProposal>[0],
+        request: string,
+    ): boolean => this.vm.searchProposal(proposal, request);
+
+    /** The parts of the search that is shown, in words. */
+    get searchedFor() {
+        return describeBlocks(this.vm.queryBlocks);
+    }
 
     constructor() {
         this.location.changes

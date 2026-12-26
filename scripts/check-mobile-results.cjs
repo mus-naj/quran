@@ -1,6 +1,7 @@
 // Usage: node scripts/check-mobile-results.cjs http://127.0.0.1:8780/quran/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const openManualSearch = require('./open-manual-search.cjs');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8780/');
 base.hash = '!/search';
 
@@ -20,6 +21,7 @@ async function checkPhone(browser, width) {
         viewport: { width, height: 800 }, isMobile: true, hasTouch: true,
     });
     const page = await context.newPage();
+    await openManualSearch(page);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base.href);
@@ -80,6 +82,7 @@ async function checkPhone(browser, width) {
 
         // A desktop window keeps the sidebar open beside the verses, with no toggle.
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await openManualSearch(page);
         await page.goto(base.href);
         await page.locator('.block-text').first().fill('الله');
         await page.locator('.primary-search').click();

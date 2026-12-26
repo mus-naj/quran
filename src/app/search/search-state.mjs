@@ -126,6 +126,8 @@ export function createSearchState({
         resultStats: QuranResults.summary([]),
         distinctAyahCount: 0,
         searchConfig: readConfig({}),
+        // What was typed in the main search box for the search that is open.
+        searchRequest: '',
         reference: { ayah: null, surah: null },
         shouldRemoveLastHarakah: false,
         FATHA,
@@ -736,7 +738,17 @@ export function createSearchState({
         vm.savedQueryOnly = false;
         vm.builderChanged();
         vm.assistantUndo = previous;
-        focusBlock(vm.queryBlocks[0].id);
+        return true;
+    };
+    /** Search at once for the parts that a typed request stands for; false when they cannot be used. */
+    vm.searchProposal = function (proposal, request) {
+        if (!vm.applyAssistantProposal(proposal)) return false;
+        // Parts that were edited by hand and never searched for would be lost.
+        var undo = vm.assistantUndo.edited ? vm.assistantUndo : null;
+        // The replaced parts may still be loading their roots; these ones have theirs.
+        pendingParts.clear();
+        search(request);
+        vm.assistantUndo = undo;
         return true;
     };
     vm.undoAssistantProposal = function () {
@@ -958,6 +970,7 @@ export function createSearchState({
         if (restoreQuery) {
             vm.searchWaiting = false;
             vm.userSearchQuery = typeof params.s === 'string' ? params.s : '';
+            vm.searchRequest = typeof params.request === 'string' ? params.request.slice(0, 640) : '';
             vm.reference = {
                 ayah: Number(params.ayah) || null,
                 surah: Number(params.surah) || null,
@@ -1074,7 +1087,9 @@ export function createSearchState({
         work.then(settled, settled);
     };
 
-    vm.searchButtonClicked = function () {
+    vm.searchButtonClicked = () => search('');
+
+    function search(request) {
         vm.assistantUndo = null;
         vm.searchWaiting = false;
         if (vm.savedQueryOnly) return;
@@ -1096,6 +1111,7 @@ export function createSearchState({
             return;
         }
         vm.userSearchQuery = compiled.query;
+        vm.searchRequest = request;
         setConditions(compiled);
         // Search explicitly even when the URL has not changed (for example,
         // after editing and restoring the same blocks).
@@ -1156,11 +1172,12 @@ export function createSearchState({
                 search_only_on_end: vm.searchConfig.searchOnEnd,
                 exclude_part_of_words: vm.searchConfig.excludePartOfWords,
                 word_match: vm.searchConfig.wordMatch,
+                request: request || undefined,
             },
             { fragment: 'main-container' },
         );
         scrollToResults();
-    };
+    }
 
     vm.updateUrl = () =>
         saveParameters(currentSearchParameters(), {

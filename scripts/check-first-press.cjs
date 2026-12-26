@@ -2,6 +2,7 @@
 // Usage: node scripts/check-first-press.cjs http://127.0.0.1:8780/quran/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const openManualSearch = require('./open-manual-search.cjs');
 const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 
 (async () => {
@@ -17,6 +18,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
                 isMobile: mobile,
             });
             const page = await context.newPage();
+            await openManualSearch(page);
             const errors = [];
             page.on('pageerror', (error) => errors.push(error.message));
             // A slow connection for the root index, the root model and the question catalog.

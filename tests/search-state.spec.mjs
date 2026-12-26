@@ -836,6 +836,30 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(location.read()).toEqual(before);
         expect(vm.queryEdited).toBe(true);
     });
+    it('searches at once for a typed request and keeps it in the link', function () {
+        expect(vm.searchProposal(plan([QuranQueryBuilder.create('text', 'رحمة')]), 'رحمة')).toBe(true);
+        expect(vm.isSearchDone).toBe(true);
+        expect(vm.foundAyat.length).toBeGreaterThan(0);
+        expect(vm.queryEdited).toBe(false);
+        expect(vm.assistantUndo).toBeNull();
+        expect(QuranSearchLink.parameters(location.read()).request).toBe('رحمة');
+        var link = structuredClone(location.read());
+        vm.startNewQuery();
+        expect(vm.searchRequest).toBe('');
+        vm.restoreLocation(link, true);
+        expect(vm.searchRequest).toBe('رحمة');
+        vm.searchButtonClicked();
+        expect(vm.searchRequest).toBe('');
+        expect(vm.searchProposal(plan([]), 'رحمة')).toBe(false);
+    });
+    it('can bring back parts that were edited by hand but not searched for', function () {
+        vm.queryBlocks = [QuranQueryBuilder.create('text', 'الله')];
+        vm.builderChanged();
+        vm.searchProposal(plan([QuranQueryBuilder.create('text', 'نور')]), 'نور');
+        vm.undoAssistantProposal();
+        expect(vm.queryBlocks[0].value).toBe('الله');
+        expect(vm.queryEdited).toBe(true);
+    });
     it('preserves exact quoted text and independent matching settings', function () {
         var block = QuranQueryBuilder.create('text', 'عَلِمَ');
         block.matchMode = 'whole';

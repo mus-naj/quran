@@ -248,7 +248,11 @@ function fieldsOf(block) {
 
 /** Text joined to single letters is part of a word, and so are the first or last letters of words. */
 function takesRoots(block, blocks) {
-    if (blocks.some((other) => ['letter', 'letters'].includes(other.type))) return false;
+    const at = blocks.indexOf(block);
+    const isJoined = (left, right) => left && right && right.join !== 'space' && !QuranSearchBlocks.separates(left, right);
+    const isLetter = (other) => ['letter', 'letters'].includes(other?.type);
+    if (isLetter(blocks[at - 1]) && isJoined(blocks[at - 1], block)) return false;
+    if (isLetter(blocks[at + 1]) && isJoined(block, blocks[at + 1])) return false;
     if (!QuranSearchBlocks.rootWordFields(block).length) return false;
     return !['starts', 'ends'].includes(block.matchMode) || block.type === 'context' || block.type === 'between';
 }

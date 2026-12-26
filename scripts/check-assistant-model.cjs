@@ -4,6 +4,7 @@ const fs = require("node:fs"),
     path = require("node:path"),
     { pathToFileURL } = require("node:url"),
     { chromium } = require("playwright");
+const openManualSearch = require("./open-manual-search.cjs");
 const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
 (async () => {
     const info = JSON.parse(fs.readFileSync("models/planner.json"));
@@ -65,6 +66,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
                 }
             };
         });
+        await openManualSearch(page);
         await page.goto(base + "#!/search");
         await page.waitForSelector(".query-block");
         assert.equal(
@@ -73,7 +75,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             "No model download on initial page load",
         );
         await page.locator(".block-text").first().fill("علم");
-        await page.locator("#arabic-search-assistant > summary").click();
+        await page.locator(".assistant-more > summary").click();
         await page.locator(".assistant-model > summary").click();
         await page.locator(".assistant-enable input[type=checkbox]").check();
         const start = Date.now();
@@ -83,32 +85,26 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
         await page.getByRole("button", { name: "إيقاف المساعد" }).waitFor({ timeout: 300000 });
         const cold = Date.now() - start;
         await page.locator("#assistant-request").fill(info.examples[0]);
-        await page
-            .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-            .click();
-        await page.waitForSelector(".assistant-proposal", { timeout: 60000 });
+        await page.locator(".assistant-search").click();
         async function assertProposal(target) {
-            const expectedBlocks = builder.normalise(target.blocks);
-            assert.equal(
-                await page.locator(".assistant-settings li").count(),
-                Object.values(target.settings || {}).filter(Boolean).length,
+            const expected = JSON.stringify(builder.normalise(target.blocks).map(builder.preview));
+            // The parts stand in the closed editor below the box.
+            await page.waitForFunction(
+                (previews) => JSON.stringify([...document.querySelectorAll(".pattern-preview li")].map((item) => item.textContent.trim())) === previews
+                    && !document.querySelector(".assistant-search").textContent.includes("جار"),
+                expected,
+                { timeout: 60000 },
             );
-            assert.deepEqual(
-                await page.locator(".assistant-proposal ol > li").allTextContents(),
-                expectedBlocks.map(builder.preview),
-                "The preview displays the expected blocks",
-            );
+            for (const [id, key] of [["search-from-beginning", "searchFromBeginning"], ["search-on-end", "searchOnEnd"], ["remove-last-harakah", "removeLastHarakah"]])
+                assert.equal(await page.locator("#" + id).isChecked(), Boolean(target.settings?.[key]));
         }
         await assertProposal(gold);
         // The examples are supported phrases with a fixed plan. Other wordings of the same requests go to the model.
         for (const [request, target] of modelRequests) {
             await page.evaluate(() => { window.__observedPlannerProposal = null; });
             await page.locator("#assistant-request").fill(request);
-            await page
-                .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-                .click();
+            await page.locator(".assistant-search").click();
             await page.waitForFunction(() => window.__observedPlannerProposal, null, { timeout: 60000 });
-            await page.waitForSelector(".assistant-proposal");
             assert.deepEqual(
                 await page.evaluate(() => window.__observedPlannerProposal.blocks),
                 builder.normalise(target.blocks),
@@ -116,29 +112,22 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             await assertProposal(target);
         }
         assert.equal(
-            await page.locator(".assistant-examples:not(.assistant-root-examples) button").count(),
+            await page.locator(".assistant-more-examples button").count(),
             info.examples.length,
         );
-        if (info.examples.length > 3)
-            await page.locator(".assistant-more-examples summary").click();
         for (const request of info.examples.slice(1)) {
             const target = [...training, ...demonstrations].find(
                 (row) => row.request === request,
             )?.expected;
             assert.ok(target, "Every public example has an independent target");
             await page
+                .locator(".assistant-more-examples")
                 .getByRole("button", { name: request, exact: true })
                 .click();
             await page.waitForFunction(
                 (value) => document.querySelector("#assistant-request")?.value === value,
                 request,
             );
-            await page
-                .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-                .click();
-            await page.waitForSelector(".assistant-proposal", {
-                timeout: 60000,
-            });
             await assertProposal(target);
         }
         await page.setViewportSize({ width: 320, height: 844 });
@@ -151,26 +140,13 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
         await page.setViewportSize({ width: 390, height: 844 });
         // Restore the first proposal for apply/search/reload checks below.
         await page.locator("#assistant-request").fill(info.examples[0]);
-        await page
-            .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-            .click();
-        await page.waitForSelector(".assistant-proposal", { timeout: 60000 });
+        await page.locator(".assistant-search").click();
         if (process.env.ASSISTANT_SCREENSHOT)
             await page.screenshot({
                 path: process.env.ASSISTANT_SCREENSHOT,
                 fullPage: true,
             });
-        assert.equal(
-            await page.locator(".block-text").first().inputValue(),
-            "علم",
-            "A suggestion does not replace existing work",
-        );
-        const before = page.url();
-        await page
-            .getByRole("button", { name: "استخدم هذه الأجزاء", exact: true })
-            .click();
-        assert.equal(page.url(), before);
-        await page.locator(".query-builder button[type=submit]").click();
+        await assertProposal(gold);
         await page.waitForURL(/q=v1\./);
         const saved = page.url();
         await page.reload();
@@ -223,7 +199,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             await new Promise((resolve) => setTimeout(resolve, 500));
             await route.continue().catch(() => {});
         });
-        await page.locator("#arabic-search-assistant > summary").click();
+        await page.locator(".assistant-more > summary").click();
         await page.locator(".assistant-model > summary").click();
         await page.locator(".assistant-enable input[type=checkbox]").check();
         await page
@@ -256,8 +232,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             exact_proposal: true,
             exact_public_examples: info.examples.length,
             responsive_widths: [320, 390],
-            manual_draft_preserved: true,
-            explicit_apply_and_search: true,
+            one_click_search: true,
             saved_link_reload: true,
             default_production_gate_intact: true,
             cancellation: true,
