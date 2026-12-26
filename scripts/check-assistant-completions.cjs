@@ -60,6 +60,26 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             await page.getByRole('button', { name: 'استخدم هذه الأجزاء', exact: true }).click();
             await page.locator('quran-root-block').waitFor();
 
+            // An ayah with several roots: two words of one root are refused, two roots become one search part.
+            const ask = page.getByRole('button', { name: 'اقترح أجزاء البحث', exact: true });
+            await box.fill('ابحث عن آية تجمع جذور «مغفرة» و«غفور»');
+            await ask.click();
+            await page.locator('.assistant-status', { hasText: 'من الجذر نفسه' }).waitFor();
+            await box.fill('');
+            await box.pressSequentially('آية تجمع جذور مغفرة ورحمة');
+            await press(option('ابحث عن آية تجمع جذور «مغفرة» و«رحمة»'));
+            await page.locator('#assistant-check[data-state=supported]').waitFor();
+            await ask.click();
+            await page.locator('.assistant-roots li').nth(1).waitFor();
+            if (process.env.ASSISTANT_SCREENSHOT)
+                await page.locator('.search-assistant').screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-roots-' + width + '.png') });
+            assert.equal(await page.locator('.assistant-root-toggle').count(), 0);
+            await page.getByRole('button', { name: 'استخدم هذه الأجزاء', exact: true }).click();
+            await page.locator('.all-roots .root-block-words').nth(1).waitFor();
+            await page.locator('.primary-search').click();
+            await page.locator('.results-summary').getByText('91 آية مطابقة').waitFor();
+            assert.equal(await page.locator('.builder-error').count(), 0);
+
             // Escape closes; a space after a complete request offers longer ones.
             await box.fill('');
             await box.pressSequentially('ابحث عن «الله» ');

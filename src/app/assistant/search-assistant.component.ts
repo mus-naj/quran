@@ -48,6 +48,7 @@ interface RootChoice {
     chosen: ChosenRoot[];
     missing: string[];
     unsupported: boolean;
+    repeated: [string, string] | null;
 }
 
 type RequestReading = ReturnType<typeof readRequest>;
@@ -115,6 +116,7 @@ export class SearchAssistantComponent {
         'ابحث عن كلمات من جذر «رحم»',
         'اجمع ٢ كلمات بعد «صبر» ومشتقاتها',
         'أريد أحد الجذرين «علم» أو «عمل»',
+        'ابحث عن آية تجمع جذور «مغفرة» و«رحمة»',
     ];
     readonly preview = QuranQueryBuilder.preview;
 
@@ -131,7 +133,10 @@ export class SearchAssistantComponent {
         const plan = planRequest(text);
         if (plan?.proposal) {
             const parts = plan.proposal.blocks.map((block: unknown) => QuranQueryBuilder.preview(block)).join('، ثم ');
-            const roots = plan.reading.quotes.filter((_: string, at: number) => plan.reading.roots[at]);
+            // The preview of «آية تجمع جذور كلمتين أو أكثر» names its roots already.
+            const roots = plan.proposal.blocks.some((block: { type: string }) => block.type === 'allRoots')
+                ? []
+                : plan.reading.quotes.filter((_: string, at: number) => plan.reading.roots[at]);
             return result(
                 'supported',
                 'طلب مدعوم: ' + parts + (roots.length ? '، مع كل كلمات جذر «' + roots.join('» و«') + '»' : ''),
@@ -390,7 +395,8 @@ export class SearchAssistantComponent {
             if (
                 proposal.status !== 'suggestion' ||
                 !Array.isArray(proposal.blocks) ||
-                QuranQueryBuilder.compile(proposal.blocks).error
+                // The parts of a supported phrase are right; some still wait for their roots.
+                (!plan?.proposal && QuranQueryBuilder.compile(proposal.blocks).error)
             ) {
                 this.patch({
                     status: 'clarify',
@@ -472,6 +478,7 @@ export class SearchAssistantComponent {
                 index,
                 model: () => QuranRoots.loadModel(releaseVersion),
             })) as RootChoice | null;
+            if (choice?.missing.length || choice?.repeated) return choice;
             return choice && !QuranQueryBuilder.compile(choice.proposal.blocks).error ? choice : null;
         } catch {
             // The suggestion still works as typed unless the user asked for roots.
@@ -490,6 +497,8 @@ export class SearchAssistantComponent {
     private rootProblem(choice: RootChoice | 'unavailable' | null): string {
         if (choice === 'unavailable') return 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
         if (choice?.missing.length) return 'لم أجد جذراً للكلمة «' + choice.missing[0] + '».';
+        if (choice?.repeated)
+            return '«' + choice.repeated[0] + '» و«' + choice.repeated[1] + '» من الجذر نفسه. اكتب كلمة من جذر آخر.';
         if (choice?.unsupported)
             return 'لا يمكن البحث بالجذر في أجزاء الحروف أو بدايات الكلمات ونهاياتها. اطلب الجذر مع كلمة كاملة.';
         return '';
