@@ -3,9 +3,10 @@
         <div class="search-header">
             <span class="eyebrow">تدبّر الكلمات · اكتشف السياق</span>
             <h1>ابحث في القرآن بطريقتك</h1>
-            <p class="description">اكتب كلمة أو جزءاً منها. أضف الحركات التي تريد مطابقتها، واترك الباقي دون تشكيل.</p>
+            <p class="description">اكتب كلمة أو عبارة واضغط «ابحث»، أو اختر من الاقتراحات لبحث أدق.</p>
             <a class="questions-entry-link" href="#!/questions">لديك سؤال؟ اقرأ الآيات المرتبطة به ←</a>
         </div>
+        <quran-search-assistant [searchProposal]="searchProposal" [openRequest]="vm.searchRequest"></quran-search-assistant>
         <details class="search-library">
             <summary>
                 مكتبة أبحاثي <span>({{ vm.libraryEntries.length }})</span>
@@ -155,13 +156,14 @@
                 <button type="button" (click)="vm.startNewQuery()">ابدأ بحثاً جديداً</button>
             </div>
         }
-        <quran-search-assistant [applyProposal]="applyAssistantProposal"></quran-search-assistant>
         @if (vm.assistantUndo) {
             <p class="assistant-undo">
-                أُضيف اقتراح المساعد إلى المحرر.
+                استبدل هذا البحث الأجزاء التي عدّلتها يدوياً.
                 <button type="button" (click)="vm.undoAssistantProposal()">التراجع إلى الأجزاء السابقة</button>
             </p>
         }
+        <details class="manual-search">
+        <summary>بحث يدوي بالأجزاء</summary>
         @if (!vm.savedQueryOnly) {
             <form class="query-builder" (ngSubmit)="vm.searchButtonClicked()" novalidate>
                 <div class="builder-heading">
@@ -809,6 +811,22 @@
                                         />
                                     </label>
                                 }
+                                @if (block.type === 'ayahBreak') {
+                                    <label class="block-field">
+                                        <span>موضع الجزأين</span>
+                                        <select
+                                            [ngModel]="block.ayahMode"
+                                            (ngModelChange)="block.ayahMode = $event; vm.builderChanged()"
+                                            [ngModelOptions]="{
+                                                standalone: true,
+                                            }"
+                                        >
+                                            @for (option of vm.ayahModeOptions; track option.value) {
+                                                <option [value]="option.value">{{ option.label }}</option>
+                                            }
+                                        </select>
+                                    </label>
+                                }
                                 @if (vm.canConnect($index)) {
                                     <label class="block-connection">
                                         <span>علاقته بالجزء السابق</span>
@@ -992,19 +1010,6 @@
             <button type="button" (click)="vm.useExample('ـَاء')">حرف غير محدد</button>
             <button type="button" (click)="vm.useExample('الله (.)')">الكلمة التالية للفظ الله</button>
         </div>
-        <div class="search-notification">
-            @if (vm.hasInputError) {
-                <p class="error-message" role="alert">
-                    تعذّر تنفيذ هذا البحث. جرّب تعديل الأجزاء أو اختيار أحد الأمثلة.
-                </p>
-            }
-            @if (vm.isSearchDone) {
-                <p class="success-message">
-                    <button class="btn" (click)="vm.scrollToMainContainer()">انتقل لنتائج البحث</button>
-                </p>
-            }
-        </div>
-
         @if (!vm.savedQueryOnly) {
             <div class="search-options">
                 <label>
@@ -1043,6 +1048,19 @@
         }
 
         <a class="builder-guide-link" href="#!/search-features">كيف أبني بحثي؟ ←</a>
+        </details>
+        <div class="search-notification">
+            @if (vm.hasInputError) {
+                <p class="error-message" role="alert">
+                    تعذّر تنفيذ هذا البحث. جرّب تعديل الأجزاء أو اختيار أحد الأمثلة.
+                </p>
+            }
+            @if (vm.isSearchDone) {
+                <p class="success-message">
+                    <button class="btn" (click)="vm.scrollToMainContainer()">انتقل لنتائج البحث</button>
+                </p>
+            }
+        </div>
     </div>
 </div>
 
@@ -1051,10 +1069,13 @@
         <div class="results-intro">
             <h2>كل بحث يبدأ بكلمة</h2>
             <p>
-                أضف ما تتذكره من الآية في جزء «كلمة أو عبارة»، أو اختر مثالاً أعلاه. ستجد هنا الآيات والكلمات المطابقة
+                اكتب ما تتذكره من الآية في مربع البحث، أو اختر مثالاً أعلاه. ستجد هنا الآيات والكلمات المطابقة
                 وعدد تكرارها.
             </p>
         </div>
+    }
+    @if (vm.isSearchDone && !vm.savedQueryOnly && !vm.queryEdited) {
+        <p class="searched-for"><b>نتائج البحث عن:</b> {{ searchedFor }}</p>
     }
     @if (vm.isSearchDone) {
         <div class="share-search">
@@ -1253,6 +1274,9 @@
                                 </div>
                             }
                             @for (ayah of searchResultItem.ayat; track ayah.sura_id + ':' + ayah.verse_id) {
+                                @if (!$first) {
+                                    <div class="ayah-separator" role="separator"><span>الآية التالية</span></div>
+                                }
                                 <p>
                                     <span [innerHTML]="ayah.text_with_highlight"></span>
                                     <b class="ayah-source">

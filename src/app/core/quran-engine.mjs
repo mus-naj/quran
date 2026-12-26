@@ -186,7 +186,10 @@ function getRegexPatternForString(text, config) {
  * The «متجاورتان أو بينهما كلمة أو أكثر» distance (gapMode 'any') compiles here the same way.
  * «آية تجمع جذور كلمتين أو أكثر» (allRoots) is a condition on the ayah, like «شرط استبعاد»: it has no place among
  * the other parts, and compile() returns it in requirements. With no other part to find, its words are the matches.
+ * «فاصل آية» can also mean «anywhere in the next ayah» (ayahMode 'anywhere'): compile() writes ANYWHERE_BREAK there,
+ * and the search page looks for the query on each side of it by itself.
  */
+var ANYWHERE_BREAK = '\uE005';
 var QuranSearchBlocks = (function () {
     var rootType = {value: 'root', label: 'كلمات من جذر', hint: 'اكتب جذراً مثل «ر ح م» أو أي كلمة، فتطابق كل كلمات هذا الجذر في القرآن كلماتٍ كاملة. يمكنك اختيار ما تريد من كلماته.'};
     var types = QuranQueryBuilder.types.slice();
@@ -198,6 +201,10 @@ var QuranSearchBlocks = (function () {
     // because saved links leave out 'atLeastOne'.
     var anyGap = {value: 'any', label: 'متجاورتان أو بينهما كلمة أو أكثر'};
     var gapModes = [anyGap].concat(QuranQueryBuilder.gapModes);
+    var ayahModes = [
+        {value: 'edge', label: 'آخر الآية ثم أول الآية التالية'},
+        {value: 'anywhere', label: 'في أي موضع من الآيتين'}
+    ];
     // No ayah has this many words. The lazy count stops at the nearest second phrase, like «كلمة واحدة أو أكثر».
     var anyGapQuery = ' (?:. ){0,200}?', widestRange = {gapMode: 'range', gapMin: 0, gapMax: 50}, widestRangeQuery = ' (?:. ){0,50}';
     // Whole-word alternatives of fully vowelled Quran words, exactly as the root panel writes them.
@@ -308,11 +315,13 @@ var QuranSearchBlocks = (function () {
         if (type === allRootsType.value) return Object.assign(QuranQueryBuilder.create(type), {roots: typedRoots(value)});
         var block = QuranQueryBuilder.create(type, value);
         if (type === 'between') block.gapMode = anyGap.value;
+        if (type === 'ayahBreak') block.ayahMode = 'edge';
         return type === 'root' ? rootFields(Object.assign(block, {matchMode: 'whole'})) : block;
     }
     function normalise(blocks) {
         return QuranQueryBuilder.normalise(blocks).map(function (block) {
             if (block.type === 'root') return rootFields(block);
+            if (block.type === 'ayahBreak') return Object.assign(block, {ayahMode: block.ayahMode === 'anywhere' ? 'anywhere' : 'edge'});
             if (block.type === allRootsType.value) return Object.assign(block, {roots: rootEntries(block.roots)});
             if ('rootWords' in block) {
                 var entries = rootWordsEntries(block.rootWords);
@@ -346,7 +355,19 @@ var QuranSearchBlocks = (function () {
         var words = Array.from(new Set(queries.flatMap(function (query) { return query.match(new RegExp(rootWord, 'g')); })));
         return words.length === 1 ? words[0] : '(?:' + words.join('|') + ')';
     }
+    function isAnywhereBreak(block) {
+        return Boolean(block) && block.type === 'ayahBreak' && block.ayahMode === 'anywhere';
+    }
     function compile(blocks) {
+        var compiled = compileConditions(blocks);
+        if (compiled.error || !blocks.some(isAnywhereBreak)) return compiled;
+        // Only the breaks write this character, in their own order.
+        var breaks = blocks.filter(function (block) { return block.type === 'ayahBreak'; }), next = 0;
+        return Object.assign({}, compiled, {query: compiled.query.replace(/\uE004/g, function (edge) {
+            return isAnywhereBreak(breaks[next++]) ? ANYWHERE_BREAK : edge;
+        })});
+    }
+    function compileConditions(blocks) {
         if (!Array.isArray(blocks) || !blocks.some(function (block) { return block && block.type === allRootsType.value; })) return compileOrdered(blocks);
         // Stand-ins keep the numbering of the parts in error messages: an exclusion that is dropped afterwards or,
         // when no other part says what to find, one word that stands for the words of all the roots.
@@ -431,6 +452,7 @@ var QuranSearchBlocks = (function () {
                 return '«' + Array.from(entry.root).join(' ') + '»' + (entry.lemmas && entry.lemmas.length ? ' (' + entry.lemmas.join('، ') + ')' : '');
             }).join(' و');
         }
+        if (isAnywhereBreak(block)) return 'فاصل آية ← في أي موضع من الآية التالية في السورة نفسها';
         if (block.type !== 'root') return QuranQueryBuilder.preview(block) + rootWordsPreview(block);
         return rootPreview(block);
     }
@@ -452,7 +474,7 @@ var QuranSearchBlocks = (function () {
     function separates(left, right) {
         return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
     }
-    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
+    return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, ayahModes: ayahModes, isAnywhereBreak: isAnywhereBreak, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
 }());
 
 var QuranSearchLink = {
@@ -737,6 +759,7 @@ function surah_name(id) {
 }
 
 export {
+    ANYWHERE_BREAK,
     all_ayat, all_suwar, QuranQueryBuilder, QuranSearchBlocks, QuranSearchLink, QuranResults,
     FATHATAN, DAMMATAN, KASRATAN, FATHA, DAMMA, KASRA, SHADDA, SUKUN,
     ANY_SINGLE_LETTER, quran_symbols, any_word_letter, alharakat_mufradah,

@@ -1,12 +1,12 @@
 import {
-    ChangeDetectionStrategy, Component, computed, DestroyRef, type ElementRef, inject, input, signal, viewChild,
+    ChangeDetectionStrategy, Component, computed, DestroyRef, effect, type ElementRef, inject, input, signal, untracked, viewChild,
 } from '@angular/core';
 import { toLatin } from '../core/numerals.mjs';
 // The builder's parts plus root words; see QuranSearchBlocks.
 import { QuranSearchBlocks as QuranQueryBuilder } from '../core/quran-engine.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
 import { releaseVersion } from '../core/release';
-import { absentTexts, conditionsFor, planRequest, suggest } from './assistant-phrases.mjs';
+import { absentTexts, describeSearch, planRequest, suggest } from './assistant-phrases.mjs';
 import { askForRoots, canChooseRoots, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
 import {
     type PlannerManifest,
@@ -15,13 +15,13 @@ import {
     QuranPlannerService,
 } from './quran-planner.service';
 
-type RequestStatus = 'ready' | 'thinking' | 'suggestion' | 'clarify';
+type RequestStatus = 'ready' | 'thinking' | 'clarify';
 
 /** The downloaded model, which is only needed for wordings outside the supported phrases. */
 type ModelStatus = 'idle' | 'checking' | 'unavailable' | 'error' | 'loading' | 'on';
 
 interface Completion {
-    kind: 'phrase' | 'text' | 'surah';
+    kind: 'phrase' | 'text' | 'surah' | 'next' | 'condition';
     label: string;
     hint: string;
     text: string;
@@ -49,6 +49,7 @@ interface RootChoice {
     missing: string[];
     unsupported: boolean;
     repeated: [string, string] | null;
+    absentForm: string | null;
 }
 
 type RequestReading = ReturnType<typeof readRequest>;
@@ -59,6 +60,7 @@ interface AssistantState {
     message: string;
     model: ModelStatus;
     modelMessage: string;
+    /** What was searched for last, until the request changes. */
     proposal: PlannerSuggestion | null;
     /** The same proposal with every word as typed. */
     literalProposal: PlannerSuggestion | null;
@@ -78,7 +80,10 @@ interface AssistantState {
     templateUrl: './search-assistant.html',
 })
 export class SearchAssistantComponent {
-    readonly applyProposal = input.required<(proposal: PlannerSuggestion) => boolean | void>();
+    /** Searches for the parts of a request at once; false when they cannot be used. */
+    readonly searchProposal = input.required<(proposal: PlannerSuggestion, request: string) => boolean>();
+    /** The request of the search that is open, such as one from a saved link. */
+    readonly openRequest = input('');
     private readonly service = inject(QuranPlannerService);
     private readonly destroyRef = inject(DestroyRef);
     private planner: QuranPlanner | null = null;
@@ -107,49 +112,53 @@ export class SearchAssistantComponent {
         percent: null,
         megabytes: 0,
     });
-    readonly examples = signal([
-        'اجمع ٣ كلمات بعد «ولكن»',
-        'ابحث عن كلمة «رحمة» كاملة',
-        'ابحث عن نص «الله»',
-    ]);
-    readonly rootExamples = [
+    readonly examples = [
+        'رحمة',
+        'ابحث عن كلمة «رحمة» كاملة تتبعها «من»',
         'ابحث عن كلمات من جذر «رحم»',
+        'اجمع ٣ كلمات بعد «ولكن»',
+    ];
+    readonly moreExamples = signal<string[]>([]);
+    readonly rootExamples = [
         'اجمع ٢ كلمات بعد «صبر» ومشتقاتها',
         'أريد أحد الجذرين «علم» أو «عمل»',
         'ابحث عن آية تجمع جذور «مغفرة» و«رحمة»',
     ];
-    readonly preview = QuranQueryBuilder.preview;
 
     readonly completions = signal<Completion[]>([]);
     /** The completion chosen with the arrow keys; -1 for none. */
     readonly activeCompletion = signal(-1);
-    readonly conditions = computed<{ label: string; text: string }[]>(() => conditionsFor(this.state().text));
     private readonly modelOn = computed(() => this.state().model === 'on');
     private readonly text = computed(() => this.state().text);
     readonly check = computed<RequestCheck>(() => {
         const text = this.text();
         const result = (state: RequestCheck['state'], message: string, absent = '') => ({ state, message, absent });
-        if (!text.trim()) return result('empty', 'اكتب كلمة أو بداية طلبك، ثم اختر من الاقتراحات.');
+        if (!text.trim()) return result('empty', 'اكتب كلمة أو عبارة ثم اضغط «ابحث»، أو اختر من الاقتراحات.');
         const plan = planRequest(text);
         if (plan?.proposal) {
-            const parts = plan.proposal.blocks.map((block: unknown) => QuranQueryBuilder.preview(block)).join('، ثم ');
             // The preview of «آية تجمع جذور كلمتين أو أكثر» names its roots already.
             const roots = plan.proposal.blocks.some((block: { type: string }) => block.type === 'allRoots')
                 ? []
                 : plan.reading.quotes.filter((_: string, at: number) => plan.reading.roots[at]);
             return result(
                 'supported',
-                'طلب مدعوم: ' + parts + (roots.length ? '، مع كل كلمات جذر «' + roots.join('» و«') + '»' : ''),
+                'سأبحث عن: ' + describeSearch(plan.proposal) + (roots.length ? '، مع كل كلمات جذر «' + roots.join('» و«') + '»' : ''),
                 absentTexts(plan)[0] ?? '',
             );
         }
         if (plan) return result('incomplete', plan.problem);
         return this.modelOn()
-            ? result('free', 'صياغة حرة: سيحاول النموذج فهمها، فراجع اقتراحه. للصيغ المضمونة اختر من الاقتراحات.')
+            ? result('free', 'صياغة حرة: سيحاول النموذج فهمها، فراجع ما بحث عنه. للصيغ المضمونة اختر من الاقتراحات.')
             : result('unsupported', 'هذه الصياغة غير مكتملة أو غير مدعومة. اختر من الاقتراحات.');
     });
 
     constructor() {
+        effect(() => {
+            const request = this.openRequest();
+            untracked(() => {
+                if (request !== this.state().text) this.changeText(request);
+            });
+        });
         this.destroyRef.onDestroy(() => {
             this.registryAbort?.abort();
             this.disposeWorker();
@@ -167,7 +176,7 @@ export class SearchAssistantComponent {
             const examples = Array.isArray(info.examples)
                 ? info.examples.filter((text) => typeof text === 'string' && text.length <= 640).slice(0, 14)
                 : [];
-            if (examples.length) this.examples.set(examples);
+            this.moreExamples.set(examples);
             const runtimeBytes = Number.isSafeInteger(info.runtime_bytes) && info.runtime_bytes! > 0
                 ? info.runtime_bytes!
                 : 0;
@@ -284,17 +293,9 @@ export class SearchAssistantComponent {
         );
     }
 
-    /** Open the list on focus or a click, unless the request is complete. */
-    completeIfNeeded(): void {
-        if (this.check().state !== 'supported') this.complete();
-    }
-
     typeText(text: string): void {
         this.changeText(text);
-        const caret = this.request()?.nativeElement.selectionStart ?? text.length;
-        // A complete request needs no list, unless a space shows that it goes on.
-        if (caret === text.length && !/\s$/.test(text) && this.check().state === 'supported') this.closeCompletions();
-        else this.complete();
+        this.complete();
     }
 
     closeCompletions(): void {
@@ -303,14 +304,13 @@ export class SearchAssistantComponent {
 
     choose(completion: Completion): void {
         this.setRequest(completion.text, completion.caret);
-        this.closeCompletions();
-        // Go on with the next text that is missing.
-        this.completeIfNeeded();
+        // Go on with the next text that is missing, or with «تتبعها».
+        this.complete();
     }
 
-    addCondition(text: string): void {
-        this.setRequest(text, text.length);
-        this.closeCompletions();
+    searchExample(text: string): void {
+        this.changeText(text);
+        void this.search();
     }
 
     onKey(event: KeyboardEvent): void {
@@ -344,6 +344,8 @@ export class SearchAssistantComponent {
     private showCompletions(items: Completion[]): void {
         this.completions.set(items);
         this.activeCompletion.set(-1);
+        const list = document.getElementById('assistant-completions');
+        if (list) list.scrollTop = 0;
     }
 
     private setRequest(text: string, caret: number): void {
@@ -355,8 +357,12 @@ export class SearchAssistantComponent {
         element.setSelectionRange(caret, caret);
     }
 
-    async askAssistant(event: SubmitEvent): Promise<void> {
+    submit(event: SubmitEvent): void {
         event.preventDefault();
+        void this.search();
+    }
+
+    private async search(): Promise<void> {
         const { text, status } = this.state();
         if (!text.trim() || text.length > 640 || status === 'thinking') return;
         const plan = planRequest(text);
@@ -375,7 +381,7 @@ export class SearchAssistantComponent {
         }
         this.closeCompletions();
         const current = ++this.generation;
-        this.patch({ status: 'thinking', proposal: null, choosingRoots: false, message: 'جار فهم الطلب…' });
+        this.patch({ status: 'thinking', proposal: null, choosingRoots: false, message: 'جار البحث…' });
         try {
             const reading = (this.reading = (plan?.reading ?? readRequest(toLatin(text))) as RequestReading);
             if (reading.unclear) {
@@ -405,21 +411,18 @@ export class SearchAssistantComponent {
                 });
                 return;
             }
-            const choice = await this.chooseRoots(proposal, reading);
+            // Only words that need their root wait for the root index.
+            const needsRoots = !plan?.proposal || reading.roots.includes(true) || absentTexts(plan).length > 0;
+            const choice = needsRoots ? await this.chooseRoots(proposal, reading) : null;
             if (!this.isCurrent(current)) return;
             const problem = this.rootProblem(choice);
             if (problem) {
                 this.patch({ status: 'clarify', message: problem });
                 return;
             }
-            this.patch({
-                status: 'suggestion',
-                proposal: choice && choice !== 'unavailable' ? choice.proposal : proposal,
-                literalProposal: proposal,
-                chosenRoots: choice && choice !== 'unavailable' ? choice.chosen : [],
-                canChooseRoots: canChooseRoots(proposal),
-                message: 'راجع الأجزاء المقترحة ثم أضفها إلى محرر البحث.',
-            });
+            const found = choice && choice !== 'unavailable' ? choice : { proposal, chosen: [] };
+            this.patch({ literalProposal: proposal, canChooseRoots: canChooseRoots(proposal) });
+            this.show(found.proposal, found.chosen);
         } catch {
             if (!this.isCurrent(current)) return;
             this.disposeWorker();
@@ -427,17 +430,17 @@ export class SearchAssistantComponent {
                 status: 'clarify',
                 model: this.state().info ? 'idle' : this.state().model,
                 modelMessage: '',
-                message: 'تعذر إكمال الطلب. اختر من الاقتراحات أو أكمل بالأجزاء اليدوية.',
+                message: 'تعذر إكمال الطلب. اختر من الاقتراحات أو ابنِ البحث يدوياً من الأسفل.',
             });
         }
     }
 
-    /** Switch the shown proposal between the words as typed and all the words of their roots. */
+    /** Search again, switching between the words as typed and all the words of their roots. */
     async toggleRoots(): Promise<void> {
         const { literalProposal, chosenRoots, choosingRoots } = this.state();
         if (!literalProposal || !this.reading || choosingRoots) return;
         if (chosenRoots.length) {
-            this.patch({ proposal: literalProposal, chosenRoots: [], message: 'أصبح البحث عن النص كما كتبته.' });
+            this.show(literalProposal, []);
             return;
         }
         const current = this.generation;
@@ -445,26 +448,17 @@ export class SearchAssistantComponent {
         const choice = await this.chooseRoots(literalProposal, askForRoots(this.reading, literalProposal) as RequestReading);
         if (!this.isCurrent(current)) return;
         const problem = this.rootProblem(choice);
-        this.patch({
-            choosingRoots: false,
-            ...(problem || !choice || choice === 'unavailable'
-                ? { message: problem || 'لم أجد جذراً لهذه الكلمات.' }
-                : { proposal: choice.proposal, chosenRoots: choice.chosen, message: 'أصبح البحث يشمل كل كلمات الجذر.' }),
-        });
+        this.patch({ choosingRoots: false });
+        if (problem || !choice || choice === 'unavailable') this.patch({ message: problem || 'لم أجد جذراً لهذه الكلمات.' });
+        else this.show(choice.proposal, choice.chosen);
     }
 
-    applyAssistant(): void {
-        const proposal = this.state().proposal;
-        if (!proposal) return;
-        if (this.applyProposal()(structuredClone(proposal)) === false) {
-            this.patch({ message: 'تعذر تطبيق الاقتراح. يمكنك تعديل الأجزاء يدوياً.' });
+    private show(proposal: PlannerSuggestion, chosenRoots: ChosenRoot[]): void {
+        if (!this.searchProposal()(structuredClone(proposal), this.state().text)) {
+            this.patch({ status: 'clarify', proposal: null, message: 'تعذر تنفيذ هذا البحث. جرّب صياغة أبسط.' });
             return;
         }
-        this.patch({
-            status: 'ready',
-            proposal: null,
-            message: 'أُضيفت الأجزاء إلى المحرر. عدّلها إن أردت ثم اضغط «بحث».',
-        });
+        this.patch({ status: 'ready', proposal, chosenRoots, message: '' });
     }
 
     /** Words that need their roots; null leaves the proposal as typed. */
@@ -478,7 +472,7 @@ export class SearchAssistantComponent {
                 index,
                 model: () => QuranRoots.loadModel(releaseVersion),
             })) as RootChoice | null;
-            if (choice?.missing.length || choice?.repeated) return choice;
+            if (choice?.missing.length || choice?.repeated || choice?.absentForm) return choice;
             return choice && !QuranQueryBuilder.compile(choice.proposal.blocks).error ? choice : null;
         } catch {
             // The suggestion still works as typed unless the user asked for roots.
@@ -497,6 +491,7 @@ export class SearchAssistantComponent {
     private rootProblem(choice: RootChoice | 'unavailable' | null): string {
         if (choice === 'unavailable') return 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
         if (choice?.missing.length) return 'لم أجد جذراً للكلمة «' + choice.missing[0] + '».';
+        if (choice?.absentForm) return 'لم أجد الصيغة «' + choice.absentForm + '» بين كلمات هذا الجذر. اختر من الاقتراحات.';
         if (choice?.repeated)
             return '«' + choice.repeated[0] + '» و«' + choice.repeated[1] + '» من الجذر نفسه. اكتب كلمة من جذر آخر.';
         if (choice?.unsupported)

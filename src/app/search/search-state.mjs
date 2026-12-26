@@ -1,4 +1,5 @@
 import {
+    ANYWHERE_BREAK,
     all_ayat,
     all_suwar,
     ANY_SINGLE_LETTER,
@@ -126,6 +127,8 @@ export function createSearchState({
         resultStats: QuranResults.summary([]),
         distinctAyahCount: 0,
         searchConfig: readConfig({}),
+        // What was typed in the main search box for the search that is open.
+        searchRequest: '',
         reference: { ayah: null, surah: null },
         shouldRemoveLastHarakah: false,
         FATHA,
@@ -371,10 +374,53 @@ export function createSearchState({
         return ranges;
     }
 
-    function matchAyat(query, regex) {
+    /** What one pattern finds in a text: the matched or collected texts, their places, and how often it matched. */
+    function findIn(text, regex, exclusions, wordRules) {
+        const values = [];
+        const ranges = [];
+        let count = 0;
+        const wordText = wordRules ? text.replaceAll(BOUNDARY, ' ') : text;
+        regex.lastIndex = 0;
+
+        let match;
+        while ((match = regex.exec(text))) {
+            if (!match[0].trim()) {
+                if (regex.lastIndex === match.index) regex.lastIndex++;
+                continue;
+            }
+            if (match.length > 1) vm.resultsHaveCaptures = true;
+            const offset = match.length > 1 ? 1 : 0;
+            const found = match.slice(offset).filter((value, position) => {
+                if (typeof value !== 'string' || !value.trim()) return false;
+                const range = match.indices[position + offset];
+                if (
+                    !range ||
+                    (wordRules && excludedBy(exclusions, 'word', QuranQueryBuilder.wordContext(wordText, range)))
+                )
+                    return false;
+                ranges.push(range);
+                return true;
+            });
+
+            if (found.length) {
+                count++;
+                if (!wordRules) ranges.push(match.indices[0]);
+                values.push(...found.map((value) => value.replaceAll(BOUNDARY, '۝')));
+            }
+        }
+        return { values, ranges, count };
+    }
+
+    /** regexes: one per side of «في أي موضع من الآيتين»; each side has its own ayat, and all sides must match. */
+    function matchAyat(query, regexes) {
         const exclusions = vm.queryExclusions;
         const wordRules = exclusions.some((rule) => rule.scope === 'word');
-        const boundaries = query.split(BOUNDARY).length - 1;
+        let ayahCount = 0;
+        const sides = query.split(ANYWHERE_BREAK).map((side, index) => {
+            const from = ayahCount;
+            ayahCount += side.split(BOUNDARY).length;
+            return { regex: regexes[index], from, to: ayahCount };
+        });
         const groups = [];
 
         for (const [index, source] of ayat.entries()) {
@@ -383,9 +429,9 @@ export function createSearchState({
             if (vm.reference.surah && source.sura_id !== vm.reference.surah)
                 continue;
 
-            const parts = ayat.slice(index, index + boundaries + 1);
+            const parts = ayat.slice(index, index + ayahCount);
             if (
-                parts.length !== boundaries + 1 ||
+                parts.length !== ayahCount ||
                 parts.some(
                     (part, offset) =>
                         part.sura_id !== source.sura_id ||
@@ -399,49 +445,22 @@ export function createSearchState({
             // Required words are highlighted too, beside the matches of the other parts.
             const ranges = requiredRanges(text, exclusions);
             if (!ranges) continue;
-            regex.lastIndex = 0;
             const exact_match = [];
             let occurrenceCount = 0;
-            const wordText = wordRules ? text.replaceAll(BOUNDARY, ' ') : text;
-
-            let match;
-            while ((match = regex.exec(text))) {
-                if (!match[0].trim()) {
-                    if (regex.lastIndex === match.index) regex.lastIndex++;
-                    continue;
-                }
-                if (match.length > 1) vm.resultsHaveCaptures = true;
-                const offset = match.length > 1 ? 1 : 0;
-                const found = match.slice(offset).filter((value, position) => {
-                    if (typeof value !== 'string' || !value.trim())
-                        return false;
-                    const range = match.indices[position + offset];
-                    if (
-                        !range ||
-                        (wordRules &&
-                            excludedBy(
-                                exclusions,
-                                'word',
-                                QuranQueryBuilder.wordContext(wordText, range),
-                            ))
-                    )
-                        return false;
-                    ranges.push(range);
-                    return true;
-                });
-
-                if (found.length) {
-                    occurrenceCount++;
-                    if (!wordRules) ranges.push(match.indices[0]);
-                    exact_match.push(
-                        ...found.map((value) =>
-                            value.replaceAll(BOUNDARY, '۝'),
-                        ),
-                    );
-                }
+            let start = 0;
+            for (const { regex, from, to } of sides) {
+                const sideText = parts.slice(from, to).map((part) => part.text).join(BOUNDARY);
+                const found = findIn(sideText, regex, exclusions, wordRules);
+                occurrenceCount = found.count;
+                if (!found.count) break;
+                exact_match.push(...found.values);
+                for (const [first, last] of found.ranges) ranges.push([first + start, last + start]);
+                start += sideText.length + BOUNDARY.length;
             }
+            if (!occurrenceCount) continue;
+            // Ayat that match together are one match, however often each word is in them.
+            if (sides.length > 1) occurrenceCount = 1;
 
-            if (!exact_match.length) continue;
             let position = 0;
             const verseParts = parts.map((part) => {
                 const start = position;
@@ -460,9 +479,9 @@ export function createSearchState({
                     ),
                 };
             });
-            const text_with_highlight = wordRules
+            const text_with_highlight = wordRules || sides.length > 1
                 ? highlightRanges(text, ranges)
-                : highlightText(text, regex);
+                : highlightText(text, regexes[0]);
             const matched = vm.shouldRemoveLastHarakah
                 ? exact_match.map(removeHarakatOfLastHarf)
                 : exact_match.slice();
@@ -581,19 +600,26 @@ export function createSearchState({
 
     function startSearchingByEnteredText(query) {
         vm.foundAyat = [];
-        vm.resultsCrossAyah = query.includes(BOUNDARY);
+        const sides = query.split(ANYWHERE_BREAK);
+        vm.resultsCrossAyah = sides.length > 1 || query.includes(BOUNDARY);
         vm.resultsHaveCaptures = vm.queryBlocks.some(
             (block) =>
                 ['capture', 'context'].includes(block.type) ||
                 (block.type === 'symbol' && block.symbolMode !== 'only'),
         );
-        vm.searchQueryRegex = query
-            ? getRegexPatternForString(query, vm.searchConfig)
-            : null;
+        // The start and end of the ayah are those of the first and the last ayah.
+        const regexes = sides.map((side, index) =>
+            getRegexPatternForString(side, {
+                ...vm.searchConfig,
+                searchFromBeginning: vm.searchConfig.searchFromBeginning && !index,
+                searchOnEnd: vm.searchConfig.searchOnEnd && index === sides.length - 1,
+            }),
+        );
+        vm.searchQueryRegex = query && regexes.every(Boolean) ? regexes[0] : null;
         vm.isSearchDone = Boolean(vm.searchQueryRegex);
         vm.hasInputError = Boolean(query && !vm.searchQueryRegex);
         if (vm.searchQueryRegex)
-            vm.foundAyat = matchAyat(query, vm.searchQueryRegex);
+            vm.foundAyat = matchAyat(query, regexes);
         vm.sortBy = 'counts';
         vm.changeCountsAsPerFilter = false;
         filterResults(true);
@@ -624,6 +650,7 @@ export function createSearchState({
     vm.symbolInfo = QuranQueryBuilder.symbolInfo;
     vm.listMatchOptions = QuranQueryBuilder.listModes;
     vm.gapOptions = QuranQueryBuilder.gapModes;
+    vm.ayahModeOptions = QuranQueryBuilder.ayahModes;
     vm.distanceDescription = QuranQueryBuilder.distanceDescription;
     vm.newBlockType = 'text';
     vm.builderError = '';
@@ -702,15 +729,17 @@ export function createSearchState({
             )
         )
             return false;
+        var wordMatch = settings.wordMatch || 'contains';
+        if (!vm.wordMatchOptions.some((option) => option.value === wordMatch)) return false;
         if (compiled.error) return false;
-        if (reference.surah !== null || reference.ayah !== null) {
-            if (
-                !Number.isInteger(reference.surah) ||
-                !Number.isInteger(reference.ayah) ||
-                !references.has(reference.surah + ':' + reference.ayah)
-            )
-                return false;
-        }
+        // Either number may be left out: a whole surah, or the same ayah of every surah.
+        var isNumber = (value, most) => value === null || (Number.isInteger(value) && value >= 1 && value <= most);
+        if (
+            !isNumber(reference.surah, all_suwar.length) ||
+            !isNumber(reference.ayah, 286) ||
+            (reference.surah && reference.ayah && !references.has(reference.surah + ':' + reference.ayah))
+        )
+            return false;
         var previous = structuredClone({
             blocks: vm.queryBlocks,
             reference: vm.reference,
@@ -729,14 +758,24 @@ export function createSearchState({
         vm.searchConfig = {
             searchFromBeginning: settings.searchFromBeginning,
             searchOnEnd: settings.searchOnEnd,
-            excludePartOfWords: false,
-            wordMatch: 'contains',
+            excludePartOfWords: wordMatch === 'whole',
+            wordMatch,
         };
         vm.shouldRemoveLastHarakah = settings.removeLastHarakah;
         vm.savedQueryOnly = false;
         vm.builderChanged();
         vm.assistantUndo = previous;
-        focusBlock(vm.queryBlocks[0].id);
+        return true;
+    };
+    /** Search at once for the parts that a typed request stands for; false when they cannot be used. */
+    vm.searchProposal = function (proposal, request) {
+        if (!vm.applyAssistantProposal(proposal)) return false;
+        // Parts that were edited by hand and never searched for would be lost.
+        var undo = vm.assistantUndo.edited ? vm.assistantUndo : null;
+        // The replaced parts may still be loading their roots; these ones have theirs.
+        pendingParts.clear();
+        search(request);
+        vm.assistantUndo = undo;
         return true;
     };
     vm.undoAssistantProposal = function () {
@@ -958,6 +997,7 @@ export function createSearchState({
         if (restoreQuery) {
             vm.searchWaiting = false;
             vm.userSearchQuery = typeof params.s === 'string' ? params.s : '';
+            vm.searchRequest = typeof params.request === 'string' ? params.request.slice(0, 640) : '';
             vm.reference = {
                 ayah: Number(params.ayah) || null,
                 surah: Number(params.surah) || null,
@@ -1074,7 +1114,9 @@ export function createSearchState({
         work.then(settled, settled);
     };
 
-    vm.searchButtonClicked = function () {
+    vm.searchButtonClicked = () => search('');
+
+    function search(request) {
         vm.assistantUndo = null;
         vm.searchWaiting = false;
         if (vm.savedQueryOnly) return;
@@ -1096,6 +1138,7 @@ export function createSearchState({
             return;
         }
         vm.userSearchQuery = compiled.query;
+        vm.searchRequest = request;
         setConditions(compiled);
         // Search explicitly even when the URL has not changed (for example,
         // after editing and restoring the same blocks).
@@ -1128,6 +1171,7 @@ export function createSearchState({
                 gapMax: block.gapMax,
                 order: block.order,
                 scope: block.scope,
+                ayahMode: QuranQueryBuilder.isAnywhereBreak(block) ? block.ayahMode : undefined,
                 root: block.type === 'root' ? block.root : undefined,
                 lemmas: block.type === 'root' ? block.lemmas : undefined,
                 query: block.type === 'root' ? block.query : undefined,
@@ -1156,11 +1200,12 @@ export function createSearchState({
                 search_only_on_end: vm.searchConfig.searchOnEnd,
                 exclude_part_of_words: vm.searchConfig.excludePartOfWords,
                 word_match: vm.searchConfig.wordMatch,
+                request: request || undefined,
             },
             { fragment: 'main-container' },
         );
         scrollToResults();
-    };
+    }
 
     vm.updateUrl = () =>
         saveParameters(currentSearchParameters(), {

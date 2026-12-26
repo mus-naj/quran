@@ -1,6 +1,7 @@
 // Deterministic UI checks using a simulated inference adapter; never an accuracy claim.
 const assert = require("node:assert/strict"),
     { chromium } = require("playwright");
+const openManualSearch = require("./open-manual-search.cjs");
 const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
 (async () => {
     const browser = await chromium.launch({
@@ -34,6 +35,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
                     body: `export async function createPlanner(){return {async propose(){return {status:'suggestion',intent:'context_after',blocks:[{type:'context',value:'ولكن',count:3,direction:'after'}],reference:{surah:null,ayah:null},settings:{searchFromBeginning:true,searchOnEnd:false,removeLastHarakah:true}}},dispose(){}}}`,
                 }),
             );
+            await openManualSearch(page);
             await page.goto(base + "#!/search");
             await page.waitForSelector(".query-block");
             assert.equal(
@@ -43,7 +45,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             );
             const initial = page.locator(".block-text").first();
             await initial.fill("علم");
-            await page.locator("#arabic-search-assistant > summary").click();
+            await page.locator(".assistant-more > summary").click();
             await page.locator(".assistant-model > summary").click();
             const enable = page.getByRole("button", {
                 name: "تنزيل وتشغيل المساعد",
@@ -65,50 +67,18 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
                 .fill(
                     "اجمع ٣ كلمات بعد «ولكن»، في بداية الآية فقط، جمع النتائج دون الحركة الأخيرة",
                 );
-            await page
-                .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-                .click();
-            await page.locator(".assistant-proposal").waitFor();
-            assert.equal(
-                await page.locator(".assistant-settings li").count(),
-                2,
-            );
-            assert.equal(await initial.inputValue(), "علم");
-            assert.equal(
-                await page
-                    .locator("#search-from-beginning")
-                    .isChecked(),
-                false,
-            );
-            const urlBefore = page.url();
-            await page
-                .getByRole("button", {
-                    name: "استخدم هذه الأجزاء",
-                    exact: true,
-                })
-                .click();
-            assert.equal(
-                page.url(),
-                urlBefore,
-                "Applying does not execute or change the saved link",
-            );
+            await page.locator(".assistant-search").click();
+            await page.locator(".searched-for").waitFor();
+            // Parts that were edited by hand can be brought back.
             await page
                 .getByRole("button", {
                     name: "التراجع إلى الأجزاء السابقة",
                     exact: true,
                 })
                 .click();
+            await initial.waitFor();
             assert.equal(await initial.inputValue(), "علم");
-            await page
-                .getByRole("button", { name: "اقترح أجزاء البحث", exact: true })
-                .click();
-            await page
-                .getByRole("button", {
-                    name: "استخدم هذه الأجزاء",
-                    exact: true,
-                })
-                .click();
-            await page.locator(".query-builder button[type=submit]").click();
+            await page.locator(".assistant-search").click();
             await page.waitForURL(/q=v1\./);
             const saved = page.url();
             await page.reload();
@@ -154,7 +124,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             console.log(
                 JSON.stringify({
                     width,
-                    preview_apply_undo: true,
+                    one_click_search_and_undo: true,
                     saved_link_reload: true,
                     automatic_model_download: false,
                     overflow: false,

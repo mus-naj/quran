@@ -836,6 +836,30 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(location.read()).toEqual(before);
         expect(vm.queryEdited).toBe(true);
     });
+    it('searches at once for a typed request and keeps it in the link', function () {
+        expect(vm.searchProposal(plan([QuranQueryBuilder.create('text', 'رحمة')]), 'رحمة')).toBe(true);
+        expect(vm.isSearchDone).toBe(true);
+        expect(vm.foundAyat.length).toBeGreaterThan(0);
+        expect(vm.queryEdited).toBe(false);
+        expect(vm.assistantUndo).toBeNull();
+        expect(QuranSearchLink.parameters(location.read()).request).toBe('رحمة');
+        var link = structuredClone(location.read());
+        vm.startNewQuery();
+        expect(vm.searchRequest).toBe('');
+        vm.restoreLocation(link, true);
+        expect(vm.searchRequest).toBe('رحمة');
+        vm.searchButtonClicked();
+        expect(vm.searchRequest).toBe('');
+        expect(vm.searchProposal(plan([]), 'رحمة')).toBe(false);
+    });
+    it('can bring back parts that were edited by hand but not searched for', function () {
+        vm.queryBlocks = [QuranQueryBuilder.create('text', 'الله')];
+        vm.builderChanged();
+        vm.searchProposal(plan([QuranQueryBuilder.create('text', 'نور')]), 'نور');
+        vm.undoAssistantProposal();
+        expect(vm.queryBlocks[0].value).toBe('الله');
+        expect(vm.queryEdited).toBe(true);
+    });
     it('preserves exact quoted text and independent matching settings', function () {
         var block = QuranQueryBuilder.create('text', 'عَلِمَ');
         block.matchMode = 'whole';
@@ -939,6 +963,70 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(vm.searchConfig.searchFromBeginning).toBe(true);
         expect(vm.searchConfig.searchOnEnd).toBe(true);
         expect(vm.shouldRemoveLastHarakah).toBe(true);
+    });
+    it('applies and saves a whole surah, one ayah number, and whole-search word limits', function () {
+        for (var [reference, wordMatch] of [
+            [{ surah: 2, ayah: null }, 'whole'],
+            [{ surah: null, ayah: 5 }, 'starts'],
+            [{ surah: null, ayah: null }, 'ends'],
+        ]) {
+            var candidate = plan([QuranQueryBuilder.create('text', 'رحم')], reference);
+            candidate.settings = { searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false, wordMatch };
+            expect(vm.applyAssistantProposal(candidate)).toBe(true);
+            expect(vm.searchConfig.wordMatch).toBe(wordMatch);
+            vm.searchButtonClicked();
+            var saved = QuranSearchLink.parameters(location.read());
+            expect(saved.surah ?? null).toBe(reference.surah);
+            expect(saved.ayah ?? null).toBe(reference.ayah);
+            expect(vm.reference).toEqual(jasmine.objectContaining(reference));
+        }
+        var before = structuredClone(vm.queryBlocks);
+        for (var wrong of [{ surah: 115, ayah: null }, { surah: null, ayah: 287 }, { surah: 0, ayah: null }])
+            expect(vm.applyAssistantProposal(plan([QuranQueryBuilder.create('text', 'نور')], wrong))).toBe(false);
+        var unknown = plan([QuranQueryBuilder.create('text', 'نور')]);
+        unknown.settings = { searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false, wordMatch: 'other' };
+        expect(vm.applyAssistantProposal(unknown)).toBe(false);
+        expect(vm.queryBlocks).toEqual(before);
+    });
+    it('finds two parts anywhere in two successive ayat', function () {
+        var bare = (value) => value.replace(/[\u064B-\u0652\u0670]/g, '');
+        var pairs = (first, second) => all_ayat.filter((ayah, at) => {
+            var next = all_ayat[at + 1];
+            return next?.sura_id === ayah.sura_id && first(bare(ayah.text)) && second(bare(next.text));
+        }).map((ayah) => ayah.sura_id + ':' + ayah.verse_id);
+        var search = (blocks, settings) => {
+            var candidate = plan(blocks);
+            candidate.settings = Object.assign({ searchFromBeginning: false, searchOnEnd: false, removeLastHarakah: false }, settings);
+            expect(vm.applyAssistantProposal(candidate)).toBe(true);
+            vm.searchButtonClicked();
+            return vm.foundAyat.map((group) => group.sura_id + ':' + group.verse_id);
+        };
+        var next = Object.assign(QuranQueryBuilder.create('ayahBreak'), { ayahMode: 'anywhere' });
+        var part = (type, value, extra) => Object.assign(QuranQueryBuilder.create(type, value), extra);
+        var expected = pairs((text) => text.includes('غفور'), (text) => text.includes('عذاب'));
+        expect(expected.length).toBeGreaterThan(3);
+        expect(search([part('text', 'غفور'), next, part('text', 'عذاب')])).toEqual(expected);
+        expect(vm.resultsCrossAyah).toBe(true);
+        expect(vm.resultStats.occurrences).toBe(expected.length);
+        for (var group of vm.foundAyat) {
+            expect(group.ayat.length).toBe(2);
+            for (var ayah of group.ayat) expect(ayah.text_with_highlight).toContain('<');
+        }
+        // The saved link opens the same search.
+        var link = location.read();
+        vm.restoreLocation({}, true);
+        vm.restoreLocation(link, true);
+        expect(vm.queryBlocks[1].ayahMode).toBe('anywhere');
+        expect(vm.foundAyat.length).toBe(expected.length);
+        // The start is that of the first ayah, and the end that of the last one.
+        expect(search([part('text', 'الله'), next, part('text', 'الله')], { searchFromBeginning: true }))
+            .toEqual(pairs((text) => text.startsWith(' الله'), (text) => text.includes('الله')));
+        // Collected words stay inside their own ayah.
+        expect(search([part('context', 'غفور', { count: 2, direction: 'before' }), next, part('context', 'عذاب', { count: 1, direction: 'after' })]))
+            .toEqual(pairs((text) => /\S+ \S+ (?:[ۖ-ۜ۩] )*غفور/.test(text), (text) => /عذاب (?:[ۖ-ۜ۩] )*[^\sۖ-ۜ۩]/.test(text)));
+        // Without the choice, the parts must meet at the break.
+        expect(search([part('text', 'غفور'), QuranQueryBuilder.create('ayahBreak'), part('text', 'عذاب')]).length).toBeLessThan(expected.length);
+        expect(search([part('text', 'غفور'), next, part('text', 'عذاب'), next, part('text', 'الله')]).every((key) => expected.includes(key))).toBe(true);
     });
     it('rejects malformed global settings without replacing the draft', function () {
         var before = structuredClone(vm.queryBlocks),

@@ -1,6 +1,7 @@
 // Usage: node scripts/check-angular-search.cjs http://127.0.0.1:8780/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const openManualSearch = require('./open-manual-search.cjs');
 const base = new URL(process.argv[2] || 'http://127.0.0.1:8780/');
 const deployedSearch = new URL(base.href);
 deployedSearch.hash = '!/search';
@@ -11,6 +12,7 @@ deployedSearch.hash = '!/search';
     });
     try {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await openManualSearch(page);
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await page.goto(deployedSearch.href);
