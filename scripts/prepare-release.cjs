@@ -22,6 +22,7 @@ function sources(directory) {
 
 const fingerprint = crypto.createHash('sha256');
 const inputs = [
+    ...sources('data/tafsir-muyassar'),
     ...sources('src'), 'style.css', 'angular.json', 'tsconfig.json', 'tsconfig.app.json',
     'package.json', 'package-lock.json', 'scripts/generate-quran-modules.cjs',
     'js/data.js', 'js/query-builder.js', 'js/quran-retrieval-worker.mjs', 'js/release.js',

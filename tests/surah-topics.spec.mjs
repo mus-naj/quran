@@ -24,19 +24,27 @@ describe('Topics of the ayat of a surah', () => {
             }
         }
         expect([...covered].every((verse) => known.has(verse))).toBeTrue();
-        expect(covered.size).toBeGreaterThan(6100);
+        expect(covered.size).toBe(all_ayat.length);
     });
 
-    it('keeps a passage whole when the book names only its first and last ayah', () => {
+    it('has the tafsir of every ayah as its reference', () => {
+        for (const { order } of all_suwar) {
+            const texts = JSON.parse(readFileSync(new URL(`../data/tafsir-muyassar/${order}.json`, import.meta.url), 'utf8'));
+            expect(texts.length).withContext('surah ' + order).toBe(versesOf(order).length);
+            expect(texts.every((text) => typeof text === 'string' && text.trim())).toBeTrue();
+        }
+    });
+
+    it('covers whole passages', () => {
         const uhud = surahTopics(catalog, 3).topics.find(({ title }) => title === 'غزوة أحد');
-        expect(uhud.verseIds.length).toBe(28);
-        expect(uhud.verseIds).toContain(125);
-        expect(uhud.verseIds).not.toContain(130);
-        expect(ids(83, { topics: [idOf('المطففون')] })).toEqual([1, 2, 3]);
+        expect(uhud.verseIds.length).toBe(20);
+        expect(uhud.verseIds).toContain(140);
+        expect(uhud.verseIds).not.toContain(123);
+        expect(ids(105, { topics: [idOf('قصص أخرى')] })).toEqual([1, 2, 3, 4, 5]);
     });
 
     it('shows ayat of any chosen topic or only those of all of them', () => {
-        const topics = [idOf('الربا'), idOf('النار: خلود أصحابها')];
+        const topics = [idOf('الربا'), idOf('النار وعذابها')];
         const any = ids(2, { topics });
         const all = ids(2, { topics, all: true });
         expect(all).toContain(275);
@@ -46,7 +54,7 @@ describe('Topics of the ayat of a surah', () => {
 
     it('filters by chapter and searches titles without harakat or hamza', () => {
         const surah = surahTopics(catalog, 3);
-        const jihad = catalog.chapters.find(({ title }) => title === 'الجهاد').id;
+        const jihad = catalog.chapters.find(({ title }) => title === 'الجهاد والسلم').id;
         expect(ids(3, { chapter: jihad })).toContain(121);
         expect(ids(3, { chapter: jihad })).not.toContain(1);
         expect(listedTopics(surah, { ...noTopicFilter, search: 'غزوة احد' }).map(({ title }) => title)).toEqual(['غزوة أحد']);
@@ -55,7 +63,7 @@ describe('Topics of the ayat of a surah', () => {
     it('reads a saved filter and drops what the surah does not have', () => {
         const surah = surahTopics(catalog, 3);
         const uhud = idOf('غزوة أحد');
-        expect(readTopicFilter({ topics: [uhud, idOf('المطففون'), 'x'], all: true, chapter: 99999 }, surah))
+        expect(readTopicFilter({ topics: [uhud, idOf('قصة يوسف عليه السلام'), 'x'], all: true, chapter: 99999 }, surah))
             .toEqual({ chapter: null, topics: [uhud], all: true, search: '' });
         expect(readTopicFilter(undefined, surah)).toEqual(noTopicFilter);
         expect(readTopicFilter('broken', surah)).toEqual(noTopicFilter);

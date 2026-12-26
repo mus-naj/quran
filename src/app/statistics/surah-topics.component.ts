@@ -25,6 +25,12 @@ function loadCatalog(): Promise<TopicCatalog> {
     return catalogRequest;
 }
 
+async function loadTafsir(surah: number): Promise<string[]> {
+    const response = await fetch(`data/tafsir-muyassar/${surah}.json?v=${encodeURIComponent(releaseVersion)}`);
+    if (!response.ok) throw new Error('The tafsir is unavailable');
+    return response.json() as Promise<string[]>;
+}
+
 @Component({
     selector: 'app-surah-topics',
     standalone: true,
@@ -49,7 +55,8 @@ export class SurahTopicsComponent implements OnInit, OnChanges {
     topics: SurahTopic[] = [];
     selected: SurahTopic[] = [];
     ayat: VerseRow[] = [];
-    unlisted = 0;
+    tafsir: string[] | null = null;
+    tafsirFailed = false;
     mostAyat = 1;
     topicLimit = 12;
     ayahLimit = 10;
@@ -62,6 +69,8 @@ export class SurahTopicsComponent implements OnInit, OnChanges {
         if (changes['surahId']) {
             this.topicLimit = 12;
             this.ayahLimit = 10;
+            this.tafsir = null;
+            this.tafsirFailed = false;
         }
         this.readSurah();
     }
@@ -73,6 +82,20 @@ export class SurahTopicsComponent implements OnInit, OnChanges {
             this.readSurah();
         } catch {
             this.failed = true;
+        }
+        this.cdr.markForCheck();
+    }
+
+    /** The tafsir of a surah is only fetched once the reader opens the reference of an ayah. */
+    async openTafsir(): Promise<void> {
+        if (this.tafsir) return;
+        const surah = this.surahId;
+        this.tafsirFailed = false;
+        try {
+            const tafsir = await loadTafsir(surah);
+            if (surah === this.surahId) this.tafsir = tafsir;
+        } catch {
+            if (surah === this.surahId) this.tafsirFailed = true;
         }
         this.cdr.markForCheck();
     }
@@ -145,7 +168,6 @@ export class SurahTopicsComponent implements OnInit, OnChanges {
         if (!this.catalog) return;
         this.surah = surahTopics(this.catalog, this.surahId);
         this.filter = readTopicFilter(this.savedFilter, this.surah);
-        this.unlisted = this.verses.length - this.surah.byVerse.size;
         this.update();
     }
 

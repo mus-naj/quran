@@ -29,8 +29,11 @@ async function check(browser, width) {
 
     await page.locator('#stats-topic-search').fill('غزوة احد');
     await row('غزوة أحد').click();
-    await showsAyat('28 من 200 آية');
+    await showsAyat('20 من 200 آية');
     assert.match(await page.locator('.stats-topic-ayat article a').first().getAttribute('href'), /id=3#ayah-121$/);
+    const reference = page.locator('.stats-topic-tafsir').first();
+    await reference.locator('summary').click();
+    await reference.getByText('غزوة').first().waitFor();
     await shot('one-topic');
 
     // Choose a second topic from an ayah itself, then require both.
@@ -40,7 +43,7 @@ async function check(browser, width) {
     await page.locator('#stats-topic-mode').selectOption({ label: 'كل المواضيع المختارة معاً' });
     await page.waitForFunction((before) => parseInt(document.querySelector('.stats-topic-ayat h3').textContent, 10) < before, any);
     const all = parseInt(await heading.innerText(), 10);
-    assert.ok(any >= 28 && all >= 1 && all <= 28 && all < any, `${any} ${all}`);
+    assert.ok(any >= 20 && all >= 1 && all <= 20 && all < any, `${any} ${all}`);
 
     const saved = page.url();
     await page.goto('about:blank');
@@ -61,7 +64,7 @@ async function check(browser, width) {
     await page.locator('#stats-topic-chapter').selectOption({ index: 1 });
     await page.waitForFunction(() => parseInt(document.querySelector('.stats-topic-ayat h3').textContent, 10) < 200);
     await page.locator('#stats-surah').selectOption({ index: 82 });
-    await row('المطففون').waitFor();
+    await row('البيع والدين والكيل وحفظ المال').waitFor();
     await showsAyat('36 من 36 آية');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'The page is wider than the screen');
     assert.deepEqual(errors, []);

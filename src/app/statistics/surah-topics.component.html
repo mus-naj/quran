@@ -2,7 +2,7 @@
     <div class="stats-section-heading">
         <div>
             <h2 id="stats-topics-title">مواضيع آيات السورة</h2>
-            <p class="field-hint">المواضيع التي تتكلم عنها كل آية. اضغط على موضوع لعرض آياته فقط، ويمكنك اختيار أكثر من موضوع.</p>
+            <p class="field-hint">المواضيع التي تتكلم عنها كل آية، ومع كل آية تفسيرها من «التفسير الميسر» للرجوع إليه. اضغط على موضوع لعرض آياته فقط، ويمكنك اختيار أكثر من موضوع.</p>
         </div>
         @if (catalog) {
             <button type="button" (click)="exportTopics()">تصدير المواضيع المعروضة CSV</button>
@@ -26,7 +26,7 @@
                 <input id="stats-topic-search" type="text" [ngModel]="filter.search" (ngModelChange)="change({search: $event})" maxlength="100" placeholder="ابحث في مواضيع السورة">
             </label>
         </div>
-        <p class="field-hint">عدد المواضيع في القائمة: {{ topics.length }}. تبدأ بالأكثر آيات، وفي آخرها المواضيع العامة من باب «تنوع الخطاب الإلهي».</p>
+        <p class="field-hint">عدد المواضيع في القائمة: {{ topics.length }}، تبدأ بالأكثر آيات.</p>
         <ul class="stats-topic-list">
             @for (topic of topics.slice(0, topicLimit); track topic.id) {
                 <li>
@@ -74,10 +74,18 @@
                     <div class="stats-topic-chips">
                         @for (topic of topicsOf(verse); track topic.id) {
                             <button type="button" class="stats-topic-chip" [class.on]="isSelected(topic)" [attr.aria-pressed]="isSelected(topic)" (click)="toggle(topic)">{{ topic.title }}</button>
-                        } @empty {
-                            <small>لم يذكر المصدر موضوعاً لهذه الآية.</small>
                         }
                     </div>
+                    <details class="stats-topic-tafsir" (toggle)="openTafsir()">
+                        <summary>المرجع: التفسير الميسر</summary>
+                        @if (tafsir) {
+                            <p>{{ tafsir[verse.verse_id - 1] }}</p>
+                        } @else if (tafsirFailed) {
+                            <p role="alert">تعذر تحميل التفسير. <button type="button" (click)="openTafsir()">إعادة المحاولة</button></p>
+                        } @else {
+                            <p role="status">جارٍ تحميل التفسير…</p>
+                        }
+                    </details>
                 </article>
             } @empty {
                 <p>لا توجد آية تجمع كل المواضيع المختارة. اختر «أي موضوع مختار» أو أزل أحد المواضيع.</p>
@@ -88,11 +96,9 @@
         </div>
         <details class="stats-method">
             <summary>من أين جاءت هذه المواضيع؟</summary>
-            <p>المواضيع وآياتها من «{{ catalog.source.title }}»، إعداد {{ catalog.source.author }}، ومراجعة {{ catalog.source.reviewer }}، كما رقمنها <a [href]="catalog.source.data" target="_blank" rel="noopener">مشروع فهرس مواضيع القرآن</a> برخصة <a [href]="catalog.source.license" target="_blank" rel="noopener">CC BY 4.0</a>. أضفنا إلى بعض العناوين اسم القسم الذي وردت تحته ليتضح معناها.</p>
-            <p>يذكر الكتاب أحياناً أول المقطع وآخره فقط. أكملنا الآيات بينهما حين يحدد «فهرس مواضيع القرآن الكريم» في المشروع نفسه المقطع ذاته لموضوع مماثل، ولم نضف مواضيع من عندنا.</p>
-            @if (unlisted) {
-                <p>لم يذكر المصدر موضوعاً لـ {{ unlisted }} من آيات هذه السورة.</p>
-            }
+            <p>روجعت آيات القرآن كلها، وعددها 6236، آيةً آيةً مع نص «{{ catalog.source.title }}»، ثم وُضعت كل آية تحت مواضيعها من قائمة موحدة. اضغط «المرجع: التفسير الميسر» تحت أي آية لتقارن.</p>
+            <p>نص التفسير منقول كما هو، أما اختيار المواضيع فاجتهاد أعدّه نموذج الذكاء الاصطناعي Claude، وليس من كلام المفسرين، ولم يراجعه عالم مختص. وقد يفسر الكتاب آيات متتالية معاً فيتكرر نصه تحتها.</p>
+            <p>مصدر النص: <a [href]="catalog.source.site" target="_blank" rel="noopener">{{ catalog.source.publisher }}</a>، برخصة <a [href]="catalog.source.license" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
         </details>
     }
 </section>

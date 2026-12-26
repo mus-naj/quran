@@ -1094,6 +1094,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .stats-topic-ayat article { padding-block: 1rem; border-top: 1px solid #dce7df; }
 .stats-topic-ayat article p { margin: 0; font-size: 1.35rem; line-height: 2.4; }
 .stats-topic-ayat article a { color: var(--accent); font-size: .9rem; }
+.stats-topic-tafsir summary { width: fit-content; color: var(--accent); font-size: .9rem; cursor: pointer; }
+.stats-topic-ayat article .stats-topic-tafsir p { margin-top: .5rem; padding: .75rem 1rem; font-size: 1rem; line-height: 1.9; background: #f5f8f4; border-radius: 10px; }
 .stats-topic-selection, .stats-topic-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-block: .75rem; }
 .stats-topic-chip { padding: .35rem .75rem; font-size: .85rem; line-height: 1.6; text-align: right; color: #23403a; background: white; border: 1px solid #b9cbc5; border-radius: 16px; }
 .stats-topic-chip.on { color: white; background: var(--accent); border-color: var(--accent); }
