@@ -61,6 +61,7 @@ const url = (path) => new URL('#!' + path, base).href;
         assert.equal(await page.locator('.verse-chart-point').count(), 4);
         await page.locator('#stats-bar-4').focus();
         await page.locator('#stats-bar-4').press('Enter');
+        await page.waitForFunction(() => document.querySelector('.stats-selected-verse h3')?.textContent !== 'الآية 2');
         assert.equal(await page.locator('.stats-selected-verse h3').innerText(), 'الآية 4');
         await page.locator('.stats-diagram-controls select').first().selectOption('letters');
         await page.waitForFunction(() => document.querySelector('.focus-axis-label')?.textContent === 'عدد الحروف');

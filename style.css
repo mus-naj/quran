@@ -1085,6 +1085,19 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .stats-occurrences article { padding-block: 1rem; border-top: 1px solid #dfdfd0; }
 .stats-occurrences article p, .stats-selected-verse p { font-size: 1.35rem; line-height: 2.4; }
 .stats-occurrences article a { color: var(--accent); font-size: .9rem; }
+.stats-topic-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,300px),1fr)); gap: .6rem; padding: 0; margin-block: 0 1rem; list-style: none; }
+.stats-topic-row { display: grid; grid-template-columns: 1fr auto; align-content: space-between; gap: .4rem .75rem; width: 100%; height: 100%; padding: .7rem .85rem; text-align: right; color: inherit; background: #f5f8f4; border: 1px solid #dce7df; border-radius: 10px; }
+.stats-topic-row strong { white-space: nowrap; color: #176653; }
+.stats-topic-row .stats-frequency-track { grid-column: 1 / -1; }
+.stats-topic-row.selected { background: #fff7e3; border-color: #a77525; box-shadow: inset 0 0 0 1px #a77525; }
+.stats-topic-ayat { margin-top: 1.5rem; }
+.stats-topic-ayat article { padding-block: 1rem; border-top: 1px solid #dce7df; }
+.stats-topic-ayat article p { margin: 0; font-size: 1.35rem; line-height: 2.4; }
+.stats-topic-ayat article a { color: var(--accent); font-size: .9rem; }
+.stats-topic-selection, .stats-topic-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-block: .75rem; }
+.stats-topic-chip { padding: .35rem .75rem; font-size: .85rem; line-height: 1.6; text-align: right; color: #23403a; background: white; border: 1px solid #b9cbc5; border-radius: 16px; }
+.stats-topic-chip.on { color: white; background: var(--accent); border-color: var(--accent); }
+.stats-topic-mode { display: grid; gap: .4rem; max-width: 320px; margin-block: .75rem; }
 .stats-chart-label { color: #526761; font-size: .85rem; }
 .stats-chart-scroll { max-width: 100%; overflow-x: auto; border-bottom: 1px solid #a6c0b3; padding: .5rem; }
 .stats-verse-chart { display: flex; align-items: stretch; gap: 7px; height: 230px; min-width: 100%; width: max-content; }

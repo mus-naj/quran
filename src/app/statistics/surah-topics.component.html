@@ -1,0 +1,98 @@
+<section id="stats-topics" class="stats-panel" aria-labelledby="stats-topics-title">
+    <div class="stats-section-heading">
+        <div>
+            <h2 id="stats-topics-title">مواضيع آيات السورة</h2>
+            <p class="field-hint">المواضيع التي تتكلم عنها كل آية. اضغط على موضوع لعرض آياته فقط، ويمكنك اختيار أكثر من موضوع.</p>
+        </div>
+        @if (catalog) {
+            <button type="button" (click)="exportTopics()">تصدير المواضيع المعروضة CSV</button>
+        }
+    </div>
+    @if (failed) {
+        <p role="alert">تعذر تحميل مواضيع الآيات. <button type="button" (click)="load()">إعادة المحاولة</button></p>
+    } @else if (!catalog) {
+        <p role="status">جارٍ تحميل مواضيع الآيات…</p>
+    } @else {
+        <div class="stats-word-controls">
+            <label>الباب
+                <select id="stats-topic-chapter" [ngModel]="filter.chapter" (ngModelChange)="changeChapter($event)">
+                    <option [ngValue]="null">كل الأبواب</option>
+                    @for (chapter of surah.chapters; track chapter.id) {
+                        <option [ngValue]="chapter.id">{{ chapter.title }} ({{ chapter.ayahCount }} آية)</option>
+                    }
+                </select>
+            </label>
+            <label>تصفية قائمة المواضيع
+                <input id="stats-topic-search" type="text" [ngModel]="filter.search" (ngModelChange)="change({search: $event})" maxlength="100" placeholder="ابحث في مواضيع السورة">
+            </label>
+        </div>
+        <p class="field-hint">عدد المواضيع في القائمة: {{ topics.length }}. تبدأ بالأكثر آيات، وفي آخرها المواضيع العامة من باب «تنوع الخطاب الإلهي».</p>
+        <ul class="stats-topic-list">
+            @for (topic of topics.slice(0, topicLimit); track topic.id) {
+                <li>
+                    <button type="button" class="stats-topic-row" [class.selected]="isSelected(topic)" [attr.aria-pressed]="isSelected(topic)" (click)="toggle(topic)">
+                        <span>{{ topic.title }}</span>
+                        <strong>{{ topic.verseIds.length }} آية</strong>
+                        <span class="stats-frequency-track" aria-hidden="true"><span [style.width.%]="100 * topic.verseIds.length / mostAyat"></span></span>
+                    </button>
+                </li>
+            } @empty {
+                <li>لا توجد مواضيع بهذه التصفية في السورة.</li>
+            }
+        </ul>
+        @if (topics.length > topicLimit) {
+            <button type="button" (click)="topicLimit = topicLimit + 24">عرض المزيد من المواضيع</button>
+        }
+        <div class="stats-topic-ayat">
+            <div class="stats-section-heading">
+                <h3 role="status">{{ ayat.length }} من {{ verses.length }} آية</h3>
+                <button type="button" (click)="exportAyat()">تصدير هذه الآيات CSV</button>
+            </div>
+            @if (selected.length || filter.chapter) {
+                <div class="stats-topic-selection">
+                    @if (filter.chapter) {
+                        <button type="button" class="stats-topic-chip on" (click)="changeChapter(null)" [attr.aria-label]="'إلغاء باب ' + chapterTitle(filter.chapter)">باب {{ chapterTitle(filter.chapter) }} ✕</button>
+                    }
+                    @for (topic of selected; track topic.id) {
+                        <button type="button" class="stats-topic-chip on" (click)="toggle(topic)" [attr.aria-label]="'إلغاء موضوع ' + topic.title">{{ topic.title }} ✕</button>
+                    }
+                    <button type="button" (click)="clear()">إلغاء التصفية</button>
+                </div>
+            }
+            @if (selected.length > 1) {
+                <label class="stats-topic-mode">الآيات التي تتكلم عن
+                    <select id="stats-topic-mode" [ngModel]="filter.all" (ngModelChange)="change({all: $event})">
+                        <option [ngValue]="false">أي موضوع مختار</option>
+                        <option [ngValue]="true">كل المواضيع المختارة معاً</option>
+                    </select>
+                </label>
+            }
+            @for (verse of ayat.slice(0, ayahLimit); track verse.verse_id) {
+                <article>
+                    <p>{{ verse.text }}</p>
+                    <a [href]="verseLink(verse)">سورة {{ surahTitle }} - الآية {{ verse.verse_id }}</a>
+                    <div class="stats-topic-chips">
+                        @for (topic of topicsOf(verse); track topic.id) {
+                            <button type="button" class="stats-topic-chip" [class.on]="isSelected(topic)" [attr.aria-pressed]="isSelected(topic)" (click)="toggle(topic)">{{ topic.title }}</button>
+                        } @empty {
+                            <small>لم يذكر المصدر موضوعاً لهذه الآية.</small>
+                        }
+                    </div>
+                </article>
+            } @empty {
+                <p>لا توجد آية تجمع كل المواضيع المختارة. اختر «أي موضوع مختار» أو أزل أحد المواضيع.</p>
+            }
+            @if (ayat.length > ayahLimit) {
+                <button type="button" (click)="ayahLimit = ayahLimit + 20">عرض المزيد من الآيات</button>
+            }
+        </div>
+        <details class="stats-method">
+            <summary>من أين جاءت هذه المواضيع؟</summary>
+            <p>المواضيع وآياتها من «{{ catalog.source.title }}»، إعداد {{ catalog.source.author }}، ومراجعة {{ catalog.source.reviewer }}، كما رقمنها <a [href]="catalog.source.data" target="_blank" rel="noopener">مشروع فهرس مواضيع القرآن</a> برخصة <a [href]="catalog.source.license" target="_blank" rel="noopener">CC BY 4.0</a>. أضفنا إلى بعض العناوين اسم القسم الذي وردت تحته ليتضح معناها.</p>
+            <p>يذكر الكتاب أحياناً أول المقطع وآخره فقط. أكملنا الآيات بينهما حين يحدد «فهرس مواضيع القرآن الكريم» في المشروع نفسه المقطع ذاته لموضوع مماثل، ولم نضف مواضيع من عندنا.</p>
+            @if (unlisted) {
+                <p>لم يذكر المصدر موضوعاً لـ {{ unlisted }} من آيات هذه السورة.</p>
+            }
+        </details>
+    }
+</section>

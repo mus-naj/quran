@@ -26,7 +26,7 @@ const inputs = [
     'package.json', 'package-lock.json', 'scripts/generate-quran-modules.cjs',
     'js/data.js', 'js/query-builder.js', 'js/quran-retrieval-worker.mjs', 'js/release.js',
     'data/quran-questions.json', 'models/planner.json', modelIndex,
-    'data/quran-roots.json', 'models/quran-roots-v1/model.json', 'models/quran-roots-v1/weights.bin'
+    'data/quran-roots.json', 'data/quran-topics.json', 'models/quran-roots-v1/model.json', 'models/quran-roots-v1/weights.bin'
 ].sort();
 for (const file of inputs) fingerprint.update(file).update(read(file));
 const sourceHash = fingerprint.digest('hex');

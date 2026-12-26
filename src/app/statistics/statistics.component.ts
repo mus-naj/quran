@@ -10,10 +10,11 @@ import { LetterChartDirective, VerseChartDirective, WordChartDirective } from '.
 import {
     calculateStatistics, diagramRange, LetterRow, Marks, Metric, Occurrence, VerseRow, wordKey, wordOccurrences, WordRow,
 } from './statistics-data';
+import { SurahTopicsComponent, TopicExport } from './surah-topics.component';
 
-type Tab = 'words' | 'letters' | 'lengths';
+type Tab = 'words' | 'letters' | 'lengths' | 'topics';
 type Sort = 'frequency' | 'alphabetical';
-type ExportKind = Tab | 'range' | 'summary';
+type ExportKind = Exclude<Tab, 'topics'> | 'range' | 'summary';
 type Cell = string | number;
 
 interface Surah {
@@ -32,12 +33,13 @@ interface ViewState {
     start: number;
     end: number;
     letter: string | null;
+    topicFilter?: unknown;
 }
 
 @Component({
     selector: 'app-statistics',
     standalone: true,
-    imports: [DecimalPipe, FormsModule, NumberDigitsDirective, WordChartDirective, LetterChartDirective, VerseChartDirective],
+    imports: [DecimalPipe, FormsModule, NumberDigitsDirective, WordChartDirective, LetterChartDirective, VerseChartDirective, SurahTopicsComponent],
     templateUrl: './statistics.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -65,10 +67,14 @@ export class StatisticsComponent {
     selectedLetterSummary = {label: '', count: 0, percentage: 0};
     statisticsLink = '';
     copyStatisticsStatus = '';
+    private pendingWrites = 0;
 
     constructor() {
         this.readLocation();
-        this.location.changes.pipe(takeUntilDestroyed()).subscribe(() => this.readLocation());
+        this.location.changes.pipe(takeUntilDestroyed()).subscribe(() => {
+            // The page already shows what it writes itself. Reading it back could undo a choice made meanwhile.
+            if (!this.pendingWrites) this.readLocation();
+        });
     }
 
     changeSurah(id: number): void {
@@ -80,7 +86,7 @@ export class StatisticsComponent {
     }
 
     private changeStatistics(id: number, marks: Marks): void {
-        this.applyState({...this.viewState, id, marks, word: null, ayah: null, start: null, end: null, letter: null});
+        this.applyState({...this.viewState, id, marks, word: null, ayah: null, start: null, end: null, letter: null, topicFilter: undefined});
         this.saveState();
     }
 
@@ -132,6 +138,11 @@ export class StatisticsComponent {
         this.scrollSelectedVerse();
     }
 
+    changeTopicFilter(filter: unknown): void {
+        this.viewState.topicFilter = filter;
+        this.saveState(true);
+    }
+
     changeDiagramMetric(metric: Metric): void {
         this.viewState.metric = metric;
         this.saveState();
@@ -175,7 +186,16 @@ export class StatisticsComponent {
     }
 
     exportStatistics(kind: ExportKind): void {
-        const blob = new Blob([QuranResults.csv(this.statisticsCsvRows(kind))], {type: 'text/csv;charset=utf-8'});
+        this.downloadCsv(kind, this.statisticsCsvRows(kind));
+    }
+
+    exportTopics({kind, header, rows}: TopicExport): void {
+        const {title, order} = this.selectedSurah;
+        this.downloadCsv(kind, [['السورة', 'رقم السورة', ...header], ...rows.map((row) => [title, order, ...row])]);
+    }
+
+    private downloadCsv(kind: string, rows: Cell[][]): void {
+        const blob = new Blob([QuranResults.csv(rows)], {type: 'text/csv;charset=utf-8'});
         const url = URL.createObjectURL(blob);
         const link = this.document.createElement('a');
         link.href = url;
@@ -236,7 +256,7 @@ export class StatisticsComponent {
         const marks: Marks = state['marks'] === 'keep' ? 'keep' : 'ignore';
         const changed = this.viewState.id !== id || this.viewState.marks !== marks;
         if (changed) this.stats = calculateStatistics(all_ayat, id, marks);
-        const tab = state['tab'] === 'letters' || state['tab'] === 'lengths' ? state['tab'] : 'words';
+        const tab = (['letters', 'lengths', 'topics'] as const).find((name) => name === state['tab']) ?? 'words';
         const [start, end] = diagramRange(this.stats.verses, state['start'], state['end']);
         this.viewState = {
             id, marks, tab, start, end,
@@ -244,6 +264,7 @@ export class StatisticsComponent {
             ayah: Number(toLatin(state['ayah'])) || start,
             metric: state['metric'] === 'letters' ? 'letters' : 'words',
             letter: typeof state['letter'] === 'string' ? state['letter'] : null,
+            topicFilter: state['topicFilter'],
         };
         const filter = typeof state['filter'] === 'string' ? state['filter'].slice(0, 100) : '';
         const once = state['once'] === true;
@@ -321,7 +342,9 @@ export class StatisticsComponent {
 
     private saveState(replace = false): void {
         this.clearShare();
-        void this.location.write({state: QuranSearchLink.encode(this.pageState())}, {replace});
+        this.pendingWrites += 1;
+        void this.location.write({state: QuranSearchLink.encode(this.pageState())}, {replace})
+            .finally(() => this.pendingWrites -= 1);
     }
 
     private readLocation(): void {
