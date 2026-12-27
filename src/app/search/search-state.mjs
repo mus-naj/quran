@@ -116,6 +116,7 @@ export function createSearchState({
         currentPage: 0,
         queryExclusions: [],
         queryRequirements: [],
+        querySearches: null,
         queryBlocks: [],
         searchWaiting: false,
         useResults: {},
@@ -609,28 +610,36 @@ export function createSearchState({
             vm.loadMoreItems();
     };
 
-    function startSearchingByEnteredText(query) {
-        vm.foundAyat = [];
+    // The first part is at the start of its ayah, and the last part at the end of its own.
+    function sideRegexes(query) {
         const sides = query.split(SIDES).filter((_, index) => index % 2 === 0);
-        vm.resultsCrossAyah = query.includes(ANYWHERE_BREAK) || query.includes(BOUNDARY);
-        vm.resultsHaveCaptures = vm.queryBlocks.some(
-            (block) =>
-                ['capture', 'context'].includes(block.type) ||
-                (block.type === 'symbol' && block.symbolMode !== 'only'),
-        );
-        // The first part is at the start of its ayah, and the last part at the end of its own.
-        const regexes = sides.map((side, index) =>
+        return sides.map((side, index) =>
             getRegexPatternForString(side, {
                 ...vm.searchConfig,
                 searchFromBeginning: vm.searchConfig.searchFromBeginning && !index,
                 searchOnEnd: vm.searchConfig.searchOnEnd && index === sides.length - 1,
             }),
         );
-        vm.searchQueryRegex = query && regexes.every(Boolean) ? regexes[0] : null;
+    }
+
+    function startSearchingByEnteredText(query) {
+        vm.foundAyat = [];
+        // A sign such as «۩» can end its ayah: then what follows it is looked for in the next ayah too.
+        const searches = (vm.querySearches ?? [query]).map((text) => ({ text, regexes: sideRegexes(text) }));
+        vm.resultsCrossAyah = searches.some(({ text }) => text.includes(ANYWHERE_BREAK) || text.includes(BOUNDARY));
+        vm.resultsHaveCaptures = vm.queryBlocks.some(
+            (block) =>
+                ['capture', 'context'].includes(block.type) ||
+                (block.type === 'symbol' && block.symbolMode !== 'only'),
+        );
+        const valid = searches.every(({ regexes }) => regexes.every(Boolean));
+        vm.searchQueryRegex = query && valid ? searches[0].regexes[0] : null;
         vm.isSearchDone = Boolean(vm.searchQueryRegex);
         vm.hasInputError = Boolean(query && !vm.searchQueryRegex);
         if (vm.searchQueryRegex)
-            vm.foundAyat = matchAyat(query, regexes);
+            vm.foundAyat = searches
+                .flatMap(({ text, regexes }) => matchAyat(text, regexes))
+                .sort((left, right) => left.ID - right.ID);
         vm.sortBy = 'counts';
         vm.changeCountsAsPerFilter = false;
         filterResults(true);
@@ -668,6 +677,7 @@ export function createSearchState({
     vm.queryEdited = false;
 
     function setConditions(compiled) {
+        vm.querySearches = compiled.searches ?? null;
         vm.queryExclusions = (compiled.exclusions || []).map(function (rule) {
             return {
                 scope: rule.scope,

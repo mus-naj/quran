@@ -1508,3 +1508,82 @@ describe('«آية تجمع جذور كلمتين أو أكثر»', function () 
         vm.destroy();
     });
 });
+
+describe('Words after a sign that ends its ayah', function () {
+    let vm;
+    const part = (type, value, options) => Object.assign(QuranSearchBlocks.create(type, value), options);
+    const sign = (symbol, options) => part('symbol', '', { symbol, ...options });
+    const places = () => vm.foundAyat.map((group) => group.ayat.map((ayah) => ayah.sura_id + ':' + ayah.verse_id).join('+'));
+    function run(blocks) {
+        vm.queryBlocks = blocks;
+        vm.searchButtonClicked();
+        expect(vm.builderError).toBe('');
+    }
+    beforeEach(function () {
+        vm = initState();
+    });
+    afterEach(function () {
+        vm.destroy();
+    });
+
+    // 7:206, 53:62 and 96:19 end their surah.
+    const afterSajda = ['13:15+13:16', '16:50+16:51', '17:109+17:110', '19:58+19:59', '22:18+22:19', '22:77+22:78',
+        '25:60+25:61', '27:26+27:27', '32:15+32:16', '38:24+38:25', '41:38+41:39', '84:21+84:22'];
+
+    it('finds any word after the sajda sign in the next ayah of the surah', function () {
+        run([sign('۩'), part('word')]);
+        expect(places()).toEqual(afterSajda);
+        expect(vm.resultsCrossAyah).toBeTrue();
+        expect(vm.foundAyat.every((group) => group.ayat.every((ayah) => ayah.text_with_highlight.includes('highlightedText')))).toBeTrue();
+    });
+
+    it('collects the words after the sajda sign', function () {
+        run([sign('۩', { symbolMode: 'after', count: 2 })]);
+        expect(places()).toEqual(afterSajda);
+        expect(vm.foundAyat[0].matched).toEqual(['قُلْ مَنْ']);
+    });
+
+    it('checks a named word, words before the sign, and an exclusion', function () {
+        run([sign('۩'), part('text', 'قل', { matchMode: 'whole' })]);
+        expect(places()).toEqual(['13:15+13:16', '17:109+17:110']);
+        run([part('text', 'والآصال', { matchMode: 'whole' }), sign('۩'), part('exclude', '', { choices: [{ value: 'خشوعا' }] }), part('text', 'قل', { matchMode: 'whole' })]);
+        expect(places()).toEqual(['13:15+13:16']);
+    });
+
+    it('finds a sakta inside its ayah and at its end, in the order of the Quran', function () {
+        run([sign('ۜ'), part('word')]);
+        expect(places()).toEqual(['18:1+18:2', '36:52', '69:28+69:29', '75:27', '83:14']);
+        run([sign('ۜ', { symbolMode: 'after' })]);
+        expect(places()).toEqual(['18:1+18:2', '36:52', '69:28+69:29', '75:27', '83:14']);
+    });
+
+    it('keeps the ayah of the sign when nothing follows it, and an ayah break written after it', function () {
+        run([sign('۩')]);
+        expect(places().length).toBe(15);
+        expect(vm.resultsCrossAyah).toBeFalse();
+        run([sign('۩'), part('ayahBreak'), part('word')]);
+        expect(places()).toEqual(afterSajda);
+    });
+
+    it('stays inside the ayah for the signs that never end one', function () {
+        for (const { value } of QuranSearchBlocks.symbols.filter((symbol) => !'۩ۜ'.includes(symbol.value))) {
+            run([sign(value), part('word')]);
+            expect(vm.foundAyat.length).withContext(value).toBeGreaterThan(0);
+            expect(vm.foundAyat.every((group) => group.ayat.length === 1)).withContext(value).toBeTrue();
+        }
+    });
+
+    it('opens links and saved searches made before, with the results they missed', function () {
+        const blocks = [sign('۩'), part('word')];
+        const params = { s: '۩ . ', qb: JSON.stringify(blocks) };
+        expect(QuranSearchBlocks.compile(blocks).query).toBe(params.s);
+        for (const saved of [{ q: QuranSearchLink.encode(params) }, { s: '۩ .' }]) {
+            vm.restoreLocation(saved, true);
+            expect(places()).toEqual(afterSajda);
+        }
+        expect(() => QuranLibraryData.entry({ id: 'a', name: 'سجدة', group: 'عام', q: QuranSearchLink.encode(params), createdAt: 1, updatedAt: 1 })).not.toThrow();
+        vm.queryBlocks = [part('text', 'الله')];
+        vm.searchButtonClicked();
+        expect(vm.resultsCrossAyah).toBeFalse();
+    });
+});
