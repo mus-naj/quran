@@ -20,6 +20,7 @@
                         عند السؤال عن لفظ محدد، ضعه بين «علامتي اقتباس» واكتب الحركات التي تريد مطابقتها.
                     </p>
                 </form>
+                <ai-connection [megabytes]="retrieval.available ? retrieval.megabytes : 0" />
                 @if (examples.length) {
                     <div class="questions-examples">
                         <span>أسئلة مقترحة</span>
@@ -48,6 +49,10 @@
             @if (submitted) {
                 <div class="questions-response" id="questions-response" role="region" aria-label="نتائج السؤال"
                      tabindex="-1">
+                    @if (aiSearch; as search) {
+                        <ai-answer [question]="aiQuestion" [search]="search" />
+                    }
+
                     @if (interpretation.length) {
                         <section class="questions-interpretation" aria-labelledby="questions-interpretation-title">
                             <h2 id="questions-interpretation-title">فهم السؤال</h2>
@@ -89,7 +94,7 @@
                         </section>
                     }
 
-                    @if (clarification || (!answer && !reference)) {
+                    @if (!answeredByAi && (clarification || (!answer && !reference))) {
                         <p class="questions-abstention" role="status">
                             {{clarification || 'لم أجد إجابة مباشرة لهذا السؤال.'}}
                         </p>

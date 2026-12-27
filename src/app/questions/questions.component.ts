@@ -10,12 +10,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar, QuranSearchLink } from '../core/quran-engine.mjs';
 import { QuranExtractive, QuranQuestions } from '../core/quran-questions.mjs';
 import { QuranRetrieval } from '../core/quran-retrieval.mjs';
+import { QuranRoots } from '../core/quran-roots.mjs';
 import { releaseVersion } from '../core/release';
+import { AiAnswerComponent, AiQuestion, AiSearch } from './ai/ai-answer.component';
+import { AiConnectionComponent } from './ai/ai-connection.component';
+import { MeaningRanker, RankedAyah } from './ai/meaning-ranker';
+import { createQuranTools } from './ai/quran-tools.mjs';
+import { AiKeyService } from './ai/ai-key.service';
 
 interface Verse {
     ref: string;
@@ -44,12 +49,6 @@ interface Clarification {
     scope?: string;
 }
 
-interface WorkerReply {
-    id: number;
-    progress?: { total: number; loaded: number };
-    results?: Array<{ ref: string; score: number }>;
-}
-
 type RetrievalStatus = 'idle' | 'loading' | 'searching' | 'ready';
 type RefIndex = { search(question: string): string[] };
 type Corpus = ReturnType<typeof QuranQuestions.createCorpus>;
@@ -62,7 +61,8 @@ const suggestionLimit = 36;
 @Component({
     selector: 'quran-questions',
     standalone: true,
-    imports: [FormsModule],
+    imports: [FormsModule, AiAnswerComponent, AiConnectionComponent],
+    providers: [MeaningRanker],
     templateUrl: './questions.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,6 +72,8 @@ export class QuestionsComponent {
     private readonly injector = inject(Injector);
     private readonly change = inject(ChangeDetectorRef);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly ranker = inject(MeaningRanker);
+    private readonly keys = inject(AiKeyService);
 
     private readonly manifestRequest = new AbortController();
     private catalogRequest?: AbortController;
@@ -80,9 +82,7 @@ export class QuestionsComponent {
     private extractive?: ReturnType<typeof QuranExtractive.create>;
     private verseIndex?: RefIndex;
     private tafsirIndex?: Promise<RefIndex | null>;
-    private worker?: Worker;
-    private workerTimer?: ReturnType<typeof setTimeout>;
-    private queryId = 0;
+    private ranking?: AbortController;
 
     private resultPool: Verse[] = [];
     private lexicalResults: Verse[] = [];
@@ -103,6 +103,10 @@ export class QuestionsComponent {
     ready = false;
     /** The user asked before the catalog arrived; answer as soon as it does. */
     waiting = false;
+    /** What the AI answer works on, and the searches it may use. */
+    aiQuestion: AiQuestion = { text: '', submitted: false };
+    aiSearch: AiSearch | null = null;
+    private askAiWhenReady = false;
     reference = false;
     blockCandidates = false;
     candidatesOpen = false;
@@ -122,13 +126,18 @@ export class QuestionsComponent {
         this.destroyRef.onDestroy(() => {
             this.catalogRequest?.abort();
             this.manifestRequest.abort();
-            this.stopWorker();
+            this.stopRanking();
         });
         this.location.changes
             .pipe(takeUntilDestroyed())
             .subscribe(() => this.readLocation());
         void this.loadCatalog();
         if (typeof Worker !== 'undefined') void this.describeSemantic();
+    }
+
+    /** «لم أجد إجابة» would contradict the answer that the visitor's AI service writes above it. */
+    get answeredByAi(): boolean {
+        return this.aiQuestion.submitted && !!this.keys.connection();
     }
 
     get visibleTopics(): Topic[] {
@@ -180,6 +189,7 @@ export class QuestionsComponent {
             ));
             const catalog = QuranQuestions.createCatalog(data, corpus);
             this.catalog = catalog;
+            this.aiSearch ??= this.createAiSearch(corpus);
             this.extractive = QuranExtractive.create(
                 all_ayat,
                 all_suwar,
@@ -189,7 +199,7 @@ export class QuestionsComponent {
             this.topics = catalog.topics;
             this.examples = this.topics.slice(0, 4);
             this.ready = true;
-            if (this.waiting) this.ask();
+            if (this.waiting) this.ask(this.askAiWhenReady);
             else this.readLocation();
         } catch {
             if (request.signal.aborted) return;
@@ -200,16 +210,18 @@ export class QuestionsComponent {
         }
     }
 
-    ask(): void {
+    /** @param withAi let the visitor's AI service answer too, when a key is connected. It costs the visitor money. */
+    ask(withAi = true): void {
         const question = this.input.trim();
         this.waiting = false;
         if (!question || question.length > 320) return;
         if (!this.ready) {
             if (this.error) void this.loadCatalog();
             this.waiting = true;
+            this.askAiWhenReady = withAi;
             return;
         }
-        this.showQuestion(question);
+        this.showQuestion(question, withAi);
         this.location.write({ q: QuranSearchLink.encode({ question }) });
         afterNextRender(
             () => this.document.getElementById('questions-response')?.focus(),
@@ -221,7 +233,8 @@ export class QuestionsComponent {
 
     askExample(question: string): void {
         this.input = question;
-        this.ask();
+        // The prepared topics already have an answer. The AI answer stays one press away.
+        this.ask(false);
     }
 
     more(): void {
@@ -241,76 +254,74 @@ export class QuestionsComponent {
     }
 
     cancelSemantic(): void {
-        this.stopWorker();
+        this.stopRanking();
         this.retrieval.message = 'توقّف البحث عن الآيات ذات الصلة.';
     }
 
-    searchSemantically(): void {
+    async searchSemantically(): Promise<void> {
         if (!this.canSearchSemantically || this.semanticBusy) return;
-        const id = ++this.queryId;
+        const ranking = (this.ranking = new AbortController());
+        const { signal } = ranking;
         this.retrieval.message = '';
-        this.retrieval.status = this.worker ? 'searching' : 'loading';
+        this.retrieval.status = this.ranker.started ? 'searching' : 'loading';
         this.retrieval.progress = null;
-
-        const fail = () => {
-            if (id !== this.queryId) return;
-            this.stopWorker();
+        const tafsirIndex = this.loadTafsirIndex();
+        try {
+            const results = await this.ranker.rank(this.submitted, {
+                candidateRefs: this.candidateRefs,
+                signal,
+                progress: (percent) => {
+                    this.retrieval.progress = percent;
+                    if (percent === 100) this.retrieval.status = 'searching';
+                    this.change.markForCheck();
+                },
+            });
+            const index = await tafsirIndex;
+            if (signal.aborted) return;
+            this.showSemanticResults(results, index);
+        } catch {
+            if (signal.aborted) return;
+            this.stopRanking();
             this.retrieval.message =
                 'تعذّر البحث عن الآيات ذات الصلة. يمكنك المحاولة مجددًا.';
-            this.change.markForCheck();
-        };
-
-        const tafsirIndex = (this.tafsirIndex ??= this.loadTafsirIndex());
-        try {
-            const workerUrl =
-                'js/quran-retrieval-worker.mjs?v=' +
-                encodeURIComponent(releaseVersion);
-            const worker = (this.worker ??= new Worker(
-                new URL(workerUrl, this.document.baseURI),
-                {
-                    type: 'module',
-                },
-            ));
-            worker.onerror = fail;
-            worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
-                if (id !== this.queryId || data?.id !== id) return;
-                if (data.progress) {
-                    const { total, loaded } = data.progress;
-                    this.retrieval.progress =
-                        total > 0
-                            ? Math.min(100, Math.round((100 * loaded) / total))
-                            : null;
-                    if (this.retrieval.progress === 100)
-                        this.retrieval.status = 'searching';
-                } else if (Array.isArray(data.results)) {
-                    const results = data.results;
-                    void tafsirIndex.then((index) => {
-                        if (id !== this.queryId) return;
-                        this.showSemanticResults(results, index);
-                        this.change.markForCheck();
-                    });
-                } else {
-                    fail();
-                    return;
-                }
-                this.change.markForCheck();
-            };
-            this.workerTimer = setTimeout(fail, 120_000);
-            worker.postMessage({
-                id,
-                question: toLatin(this.submitted),
-                expansion: QuranRetrieval.expansion(this.submitted),
-                ...(this.candidateRefs
-                    ? { candidateRefs: [...this.candidateRefs] }
-                    : {}),
-            });
-        } catch {
-            fail();
         }
+        this.change.markForCheck();
+    }
+
+    private createAiSearch(corpus: Corpus): AiSearch {
+        return {
+            corpus,
+            createTools: (onDownload) => createQuranTools({
+                ayat: all_ayat,
+                suwar: all_suwar,
+                corpus,
+                loadRoots: () => QuranRoots.loadIndex(async (url: string) => {
+                    const response = await fetch(url + '?v=' + encodeURIComponent(releaseVersion));
+                    if (!response.ok) throw new Error('Root index is unavailable');
+                    return response.json();
+                }),
+                loadTafsir: () => this.loadTafsirIndex(),
+                rankByMeaning: async (query: string, signal?: AbortSignal) => {
+                    // The model is a large download, so use it only when it is here already or the visitor asked for it.
+                    const wanted = this.retrieval.available && this.keys.connection()?.meaning;
+                    if (!this.ranker.loaded && !wanted) return null;
+                    try {
+                        const rows = await this.ranker.rank(query, { signal, progress: onDownload });
+                        return rows.map((row) => row.ref);
+                    } catch {
+                        return null;
+                    }
+                },
+            }),
+        };
     }
 
     // Optional: without it the page combines the meaning ranking with the verse words only.
-    private async loadTafsirIndex(): Promise<RefIndex | null> {
+    private loadTafsirIndex(): Promise<RefIndex | null> {
+        return (this.tafsirIndex ??= this.fetchTafsirIndex());
+    }
+
+    private async fetchTafsirIndex(): Promise<RefIndex | null> {
         try {
             const response = await fetch(modelPath + 'tafsir-terms.json', { signal: this.manifestRequest.signal });
             if (!response.ok) throw new Error('Tafsir term index is unavailable');
@@ -362,9 +373,9 @@ export class QuestionsComponent {
         this.change.markForCheck();
     }
 
-    private showQuestion(question: string): void {
+    private showQuestion(question: string, withAi = false): void {
         if (!this.corpus || !this.extractive || !this.catalog) return;
-        if (this.semanticBusy) this.stopWorker();
+        if (this.semanticBusy) this.stopRanking();
         this.submitted = question;
         this.retrieval.message = '';
         this.answer = null;
@@ -376,6 +387,8 @@ export class QuestionsComponent {
         const phrases = scope.phrases ?? [];
         const direct = question ? this.corpus.reference(question) : null;
         this.reference = direct !== null;
+        // A verse number needs no answer, only its text.
+        this.aiQuestion = { text: question, submitted: withAi && !this.reference };
         const malformed = scope.invalid || phrases.length > 1;
         const extracted: Answer | Clarification | null =
             !this.reference && question && !malformed
@@ -460,13 +473,11 @@ export class QuestionsComponent {
     }
 
     private showSemanticResults(
-        results: Array<{ ref: string; score: number }>,
+        results: RankedAyah[],
         tafsirIndex: RefIndex | null,
     ): void {
         const corpus = this.corpus;
         if (!corpus) return;
-        clearTimeout(this.workerTimer);
-        this.workerTimer = undefined;
         this.retrieval.status = 'ready';
         this.retrieval.progress = null;
         const allowed = (ref: string) =>
@@ -492,12 +503,8 @@ export class QuestionsComponent {
         this.canShowMore = results.length > this.results.length;
     }
 
-    private stopWorker(): void {
-        this.queryId++;
-        clearTimeout(this.workerTimer);
-        this.workerTimer = undefined;
-        this.worker?.terminate();
-        this.worker = undefined;
+    private stopRanking(): void {
+        this.ranking?.abort();
         this.retrieval.progress = null;
         this.retrieval.status = 'idle';
     }

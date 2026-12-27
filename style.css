@@ -1519,6 +1519,31 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
     }
 }
 
+/* AI answers with the visitor's own key (src/app/questions/ai) */
+ai-connection { display: block; margin-block-start: .9rem; }
+.ai-toggle { background: #fff; border-color: #9bb8ac; font-weight: 700; }
+.ai-form { display: grid; gap: .5rem; margin-block-start: .7rem; padding: clamp(.8rem, 2vw, 1.1rem); border: 1px solid #c4dacf; border-radius: 12px; background: #fff; }
+.ai-form label { margin: .3rem 0 0; }
+.ai-form input[type=password], .ai-form select { min-height: 48px; width: 100%; min-width: 0; box-sizing: border-box; margin: 0; padding: .55rem .8rem; border: 1px solid #9bb8ac; border-radius: 9px; background: #fff; color: var(--ink); font: inherit; }
+.ai-form .questions-input-hint { margin: 0; }
+.ai-form .questions-input-hint a { color: #125d4e; }
+.questions-composer .ai-form .ai-check { display: flex; align-items: flex-start; gap: .55rem; font-weight: 400; font-size: .92rem; }
+.ai-check input { flex: none; width: 1.15rem; height: 1.15rem; margin: .3rem 0 0; }
+.ai-privacy { margin: .3rem 0; padding-inline-start: 1.2rem; color: #425f57; font-size: .87rem; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ai-actions .questions-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.ai-connected { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .9rem; }
+.ai-connected p { flex: 1 1 16rem; margin: 0; font-size: .9rem; }
+.ai-connected p span { color: #425f57; }
+.ai-start { justify-self: start; background: #fff; border-color: #9bb8ac; font-weight: 700; }
+.ai-steps { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0 0 1.1rem; padding: 0; font-size: .82rem; }
+.ai-steps li { padding: .2rem .65rem; border: 1px solid #d1e2d8; border-radius: 8px; background: #f2f7f3; }
+.ai-steps a { color: #125d4e; }
+.ai-text { margin: 0 0 .65rem; font-size: 1.03rem; }
+.ai-repeated { padding-block: 0; }
+.ai-working { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-block-start: .9rem; color: #425f57; }
+.ai-working p { margin: 0; }
+
 /* Root search (src/app/roots) */
 .roots-results { margin-block-start: 1.2rem; }
 .roots-candidates { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .5rem 1rem; }

@@ -1,0 +1,68 @@
+@if (status !== 'idle' || error) {
+    <section class="questions-answer ai-answer" aria-labelledby="ai-answer-title" [attr.aria-busy]="status === 'working'">
+        <header class="questions-answer-header">
+            <span class="questions-kicker">إجابة {{answeredBy}} من نتائج البحث في الموقع</span>
+            <h2 id="ai-answer-title" dir="auto">{{question.text}}</h2>
+        </header>
+
+        @if (steps.length) {
+            <ul class="ai-steps" aria-label="ما بحث عنه النموذج">
+                @for (step of steps; track $index) {
+                    @if (!step.failed) {
+                        <li>
+                            @if (step.href) {
+                                <a [href]="step.href" target="_blank">{{step.title}}: <bdi>{{step.summary}}</bdi></a>
+                            } @else {
+                                <span>{{step.title}}: <bdi>{{step.summary}}</bdi></span>
+                            }
+                        </li>
+                    }
+                }
+            </ul>
+        }
+
+        @for (point of points; track $index) {
+            <div class="questions-point">
+                <p class="ai-text" dir="auto">{{point.text}}</p>
+                @for (verse of point.verses; track verse.ref) {
+                    <figure class="questions-ayah" [class.ai-repeated]="verse.repeated">
+                        @if (!verse.repeated) {
+                            <blockquote>{{verse.text}}</blockquote>
+                        }
+                        <figcaption>
+                            <a [href]="verse.href" [attr.aria-label]="'قراءة ' + verse.label + ' في سياق السورة'">
+                                <span>{{verse.label}}</span>
+                                <span aria-hidden="true">←</span>
+                            </a>
+                        </figcaption>
+                    </figure>
+                }
+            </div>
+        }
+
+        @if (status === 'working') {
+            <div class="ai-working">
+                <p role="status">
+                    @if (download !== null && download < 100) {
+                        يجري تنزيل نموذج البحث بالمعنى… {{download}}٪
+                    } @else {
+                        {{points.length ? 'يكتب الإجابة…' : steps.length ? 'يقرأ الآيات ويبحث…' : 'يفهم السؤال…'}}
+                    }
+                </p>
+                <button type="button" (click)="stop()">إيقاف</button>
+            </div>
+        }
+        @if (status === 'done') {
+            @if (removed) {
+                <p class="questions-state">حُذف من الإجابة {{removed === 1 ? 'مرجع أو نص' : removed + ' من المراجع أو النصوص'}} لم نجده في نتائج البحث.</p>
+            }
+            <p class="questions-state">نصوص الآيات من المصحف في هذا الموقع. أما الشرح فكتبه نموذج آلي قد يخطئ، وليس تفسيراً معتمداً ولا فتوى.</p>
+        }
+        @if (error) {
+            <p class="questions-state questions-error" role="alert">{{error}}</p>
+            <button type="button" (click)="start()">حاول مرة أخرى</button>
+        }
+    </section>
+} @else if (connection()) {
+    <button type="button" class="ai-start" (click)="start()">أجب عن هذا السؤال بـ {{name()}}</button>
+}
