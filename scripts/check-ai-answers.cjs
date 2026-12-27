@@ -71,6 +71,7 @@ function openaiReply(body) {
         const modelFiles = [];
         context.on('request', (request) => { if (/\/onnx\//.test(request.url())) modelFiles.push(request.url()); });
         let failWith = 0;
+        let hideReplies = false;
         const open = async (hash) => {
             const page = await context.newPage();
             page.on('pageerror', (error) => errors.push(error.message));
@@ -86,6 +87,7 @@ function openaiReply(body) {
             const all = await request.allHeaders();
             const body = request.method() === 'POST' ? request.postDataJSON() : null;
             requests.push({ claude, url: request.url(), key: all.authorization, body });
+            if (hideReplies) return route.abort('failed');
             if (failWith) return route.fulfill({ status: failWith, headers: { ...headers, 'content-type': 'application/json', 'x-should-retry': 'false' }, body: JSON.stringify({ error: { type: 'x', message: 'bad key ' + claudeKey } }) });
             if (!body) return route.fulfill({ status: 200, headers: { ...headers, 'content-type': 'application/json' }, body: '{"id":"model"}' });
             await route.fulfill({ status: 200, headers, body: claude ? claudeReply(body) : openaiReply(body) });
@@ -186,6 +188,13 @@ function openaiReply(body) {
             const [search] = await Promise.all([context.waitForEvent('page'), panel.locator('.ai-steps a').first().click()]);
             await search.locator('#search-results, .searched-for, .result').first().waitFor();
             await search.close();
+            // OpenAI's refusals can arrive without the header that lets the page read them; the browser then reports a failed request.
+            if (!claude) {
+                hideReplies = true;
+                await ask(page);
+                await page.getByText('لم تصل إجابة من OpenAI').waitFor();
+                hideReplies = false;
+            }
             await page.getByRole('button', { name: 'احذف المفتاح' }).click();
         }
 

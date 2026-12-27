@@ -2,7 +2,7 @@ import { instructions } from './ai-answer.mjs';
 import { Provider } from './ai-models';
 
 export type AiErrorCode =
-    | 'key' | 'permission' | 'credit' | 'rate' | 'model' | 'busy' | 'network' | 'refused' | 'cut' | 'empty' | 'other';
+    | 'key' | 'permission' | 'credit' | 'rate' | 'model' | 'busy' | 'network' | 'unreadable' | 'refused' | 'cut' | 'empty' | 'other';
 
 /** Carries a code only. A service's own error text can repeat part of the key, so it is never shown or logged. */
 export class AiError extends Error {
@@ -87,7 +87,11 @@ export async function askAi(options: AskOptions): Promise<string> {
         if (!text.trim()) throw new AiError('empty');
         return text;
     } catch (error) {
-        throw explain(error, options.signal);
+        const reason = explain(error, options.signal);
+        // OpenAI leaves out the header that lets a page read some refusals, such as a revoked key,
+        // so the browser reports them like a lost connection.
+        if (options.provider === 'openai' && reason instanceof AiError && reason.code === 'network') throw new AiError('unreadable');
+        throw reason;
     }
 }
 
