@@ -613,6 +613,7 @@ var QuranResults = {
             }).join('\n')];
         }));
     },
+    // Office files refuse an address with a second «#», so these links name the ayah in the query.
     ayahRows: function (groups, suwar, base) {
         var ayat = new Map();
         groups.forEach(function (group, index) {
@@ -624,7 +625,7 @@ var QuranResults = {
         });
         return [['السورة', 'رقم السورة', 'رقم الآية', 'نص الآية', 'مجموعات المطابقة', 'الرابط']].concat(Array.from(ayat.values()).map(function (item) {
             var ayah = item.ayah;
-            return [suwar[ayah.sura_id - 1].title, ayah.sura_id, ayah.verse_id, ayah.text.trim(), item.groups.join('، '), base + '#!/surah?id=' + ayah.sura_id + '#ayah-' + ayah.verse_id];
+            return [suwar[ayah.sura_id - 1].title, ayah.sura_id, ayah.verse_id, ayah.text.trim(), item.groups.join('، '), base + '#!/surah?id=' + ayah.sura_id + '&ayat=' + ayah.verse_id];
         }));
     }
 };

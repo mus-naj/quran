@@ -37,7 +37,7 @@ describe('Result statistics and CSV exports', function () {
         var rows = QuranResults.ayahRows(groups(), [{title:'الفاتحة'}], 'https://example.test/quran/');
         expect(rows.length).toBe(4);
         expect(rows[2].slice(0,5)).toEqual(['الفاتحة', 1, 2, 'عربي\nمشكلٌ', '1، 2']);
-        expect(rows[2][5]).toBe('https://example.test/quran/#!/surah?id=1#ayah-2');
+        expect(rows[2][5]).toBe('https://example.test/quran/#!/surah?id=1&ayat=2');
         expect(QuranResults.ayahRows(groups().slice(1), [{title:'الفاتحة'}], '').length).toBe(3);
     });
     it('exports filtered frequencies including repeated captures', function () {
