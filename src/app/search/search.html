@@ -1127,8 +1127,9 @@
     }
     @if (vm.isSearchDone && vm.filteredAyat.length) {
         <div class="export-results">
-            <button type="button" (click)="vm.exportResults('ayat')">تصدير الآيات CSV</button>
-            <button type="button" (click)="vm.exportResults('frequencies')">تصدير التكرارات CSV</button>
+            <button type="button" (click)="vm.exportAyat('excel')">تصدير الآيات Excel</button>
+            <button type="button" (click)="vm.exportAyat('word')">تصدير الآيات Word</button>
+            <button type="button" (click)="vm.exportFrequencies()">تصدير التكرارات CSV</button>
             <span>يشمل التصدير النتائج المصفّاة في جميع الصفحات، وتُصدّر كل آية مرة واحدة.</span>
         </div>
     }

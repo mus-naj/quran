@@ -21,6 +21,12 @@ import {
     SUKUN,
     uniqueItems,
 } from '../core/quran-engine.mjs';
+import {
+    ayatDocument,
+    ayatWorkbook,
+    DOCX_TYPE,
+    XLSX_TYPE,
+} from '../core/office-files.mjs';
 import { createLibraryStore, QuranLibraryData } from './search-library.mjs';
 
 const PAGE_SIZE = 20;
@@ -1088,23 +1094,28 @@ export function createSearchState({
         vm.searchButtonClicked();
     };
 
-    vm.exportResults = function (kind) {
-        var rows =
-            kind === 'ayat'
-                ? QuranResults.ayahRows(
-                      vm.filteredAyat,
-                      all_suwar,
-                      publicBaseUrl(),
-                  )
-                : QuranResults.frequencyRows(
-                      vm.filteredAyat,
-                      all_suwar,
-                      publicBaseUrl(),
-                  );
+    vm.exportAyat = function (format) {
+        const rows = QuranResults.ayahRows(
+            vm.filteredAyat,
+            all_suwar,
+            publicBaseUrl(),
+        );
+        if (format === 'word')
+            download(ayatDocument(rows), DOCX_TYPE, 'quran-ayat.docx');
+        else download(ayatWorkbook(rows), XLSX_TYPE, 'quran-ayat.xlsx');
+    };
+
+    vm.exportFrequencies = function () {
         download(
-            QuranResults.csv(rows),
+            QuranResults.csv(
+                QuranResults.frequencyRows(
+                    vm.filteredAyat,
+                    all_suwar,
+                    publicBaseUrl(),
+                ),
+            ),
             'text/csv;charset=utf-8',
-            kind === 'ayat' ? 'quran-ayat.csv' : 'quran-frequencies.csv',
+            'quran-frequencies.csv',
         );
     };
 
