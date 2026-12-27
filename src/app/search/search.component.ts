@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { describeSearch } from '../assistant/assistant-phrases.mjs';
 import { SearchAssistantComponent } from '../assistant/search-assistant.component';
+import { pageOf, readerLinks } from '../core/mushaf.mjs';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
 import { RelatedBlockComponent } from './related-block.component';
@@ -33,6 +34,10 @@ export class SearchComponent {
         location: this.location,
         onChange: () => this.changeDetector.markForCheck(),
     });
+
+    readonly pageOf = pageOf;
+    private linkedResults: { ayat: unknown[] }[] | undefined;
+    private links: ReturnType<typeof readerLinks>;
 
     /** Phones only: the filters start collapsed so the verses come first. */
     readonly filtersOpen = signal(false);
@@ -70,6 +75,15 @@ export class SearchComponent {
         return [this.vm.useResults, this.vm.useSuwar]
             .flatMap((selection) => Object.values(selection))
             .filter(Boolean).length;
+    }
+
+    /** Links to the reader that mark every ayah of the shown results, kept until the results change. */
+    get readerLinks(): ReturnType<typeof readerLinks> {
+        if (this.linkedResults !== this.vm.filteredAyat) {
+            this.linkedResults = this.vm.filteredAyat;
+            this.links = readerLinks(this.vm.filteredAyat.flatMap((result: { ayat: unknown[] }) => result.ayat));
+        }
+        return this.links;
     }
 
     /** Page links sit below the list, so bring the start of the new page into view. */
