@@ -815,12 +815,12 @@ export function createSearchState({
             onlyBlock.type === 'text' &&
             type !== 'exclude' &&
             (!onlyBlock.value.trim() ||
-                ['context', 'between', 'alternatives', 'allRoots'].includes(type))
+                ['context', 'between', 'alternatives', 'allRoots', 'related'].includes(type))
         ) {
             // The typed words become the first roots.
             if (type === 'allRoots')
                 block.roots = QuranQueryBuilder.create(type, onlyBlock.value).roots;
-            if (type === 'context' || type === 'between')
+            if (['context', 'between', 'related'].includes(type))
                 block.value = onlyBlock.value;
             if (type === 'alternatives')
                 block.choices[0].value = onlyBlock.value;
@@ -861,7 +861,7 @@ export function createSearchState({
         focusBlock(block.id);
     };
     vm.changeBlockType = function (block) {
-        var value = ['text', 'context', 'between', 'root'].includes(block.type)
+        var value = ['text', 'context', 'between', 'root', 'related'].includes(block.type)
             ? block.value
             : '';
         // Widened words of the kept text stay widened where the new part has the same field.
@@ -872,7 +872,7 @@ export function createSearchState({
         Object.assign(block, QuranQueryBuilder.create(block.type, value), {
             join: block.join,
         });
-        if (rootWords.length && block.type !== 'root') block.rootWords = rootWords;
+        if (rootWords.length && !['root', 'related'].includes(block.type)) block.rootWords = rootWords;
         vm.builderChanged();
     };
     vm.addChoice = function (block) {
@@ -1178,8 +1178,9 @@ export function createSearchState({
                 scope: block.scope,
                 ayahMode: QuranQueryBuilder.isAnywhereBreak(block) ? block.ayahMode : undefined,
                 root: block.type === 'root' ? block.root : undefined,
-                lemmas: block.type === 'root' ? block.lemmas : undefined,
-                query: block.type === 'root' ? block.query : undefined,
+                group: block.type === 'related' ? block.group : undefined,
+                lemmas: ['root', 'related'].includes(block.type) ? block.lemmas : undefined,
+                query: ['root', 'related'].includes(block.type) ? block.query : undefined,
                 roots: block.type === 'allRoots' ? block.roots.map(QuranQueryBuilder.rootEntry) : undefined,
                 rootWords:
                     block.type !== 'root' && Array.isArray(block.rootWords) && block.rootWords.length

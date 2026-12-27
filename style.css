@@ -1557,6 +1557,13 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .roots-forms label.chosen span { background: #fde9a8; border-radius: 4px; padding-inline: .15rem; }
 .roots-toggle { margin-block-start: .4rem; font-size: .8rem; padding: .1rem .6rem; border-radius: 1rem; background: #fff; }
 
+/* «كلمات متقاربة المعنى» */
+.assistant-related p { margin: 0 0 6px; }
+.assistant-related-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.assistant-related-groups button { min-height: 34px; padding: 2px 12px; border-radius: 999px; font-size: .85rem; }
+.assistant-related-groups button.active { background: #e1eee7; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.root-block-lemmas li.is-typed { background: #e1eee7; border-color: var(--accent); }
+
 /* «كلمات من جذر» part of the search builder */
 .root-block-result { margin-top: 10px; }
 .all-roots-row { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid #dce7df; border-radius: 12px; }

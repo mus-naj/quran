@@ -12,6 +12,7 @@ import {
     QuranSearchBlocks,
 } from '../core/quran-engine.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
+import { fillRelated } from '../core/related-words.mjs';
 
 const PAIRS = { '«': '»', '"': '"', '“': '”' };
 const MARKS = /[\u064B-\u065F\u0670ـ]/g;
@@ -261,7 +262,20 @@ function takesRoots(block, blocks) {
 
 /** Whether the user can switch this proposal to root words. */
 export function canChooseRoots(proposal) {
-    return proposal.blocks.some((block) => block.type !== 'exclude' && takesRoots(block, proposal.blocks));
+    // Related words are chosen from their group instead.
+    return !proposal.blocks.some((block) => block.type === 'related') && proposal.blocks.some((block) => block.type !== 'exclude' && takesRoots(block, proposal.blocks));
+}
+
+function relatedChoice(block, groups) {
+    return { text: block.value, group: block.group, words: block.lemmas, groups: groups.map((group) => group.name) };
+}
+
+/** The proposal with another group for its related part number at (counted among such parts): {proposal, choice}. */
+export function chooseGroup(proposal, at, groupName, index) {
+    const blocks = structuredClone(proposal.blocks);
+    const block = blocks.filter((other) => other.type === 'related')[at];
+    const groups = fillRelated(block, index, { groupName });
+    return { proposal: { ...proposal, blocks }, choice: relatedChoice(block, groups) };
 }
 
 /** The same request with the root of every searched word asked for; excluded words stay as typed. */
@@ -275,6 +289,7 @@ export function askForRoots(reading, proposal) {
  * The proposal with root words, or null when nothing changes.
  * chosen: [{text, root, letters, reason: 'asked' | 'absent', guessed}]; missing: words with no known root.
  * repeated: two words of one root in «آية تجمع جذور كلمتين أو أكثر», which needs different roots; or null.
+ * related: [{text, group, words, groups}] for each «كلمات متقاربة المعنى» part; unrelated: a word without related words, or null.
  * absentForm: a word asked for by «بصيغة» that the root does not have; or null.
  * tools: {index, model()}, from QuranRoots; the model is only loaded for words outside the Quran.
  */
@@ -285,7 +300,9 @@ export async function chooseRoots(proposal, reading, tools) {
     let unsupported = false;
     let repeated = null;
     let absentForm = null;
-    if (reading.literal) return null;
+    const related = [];
+    let unrelated = null;
+    if (reading.literal && !blocks.some((block) => block.type === 'related')) return null;
 
     async function rootOf(word, wholeText) {
         const letters = QuranRoots.normalizeWord(word);
@@ -338,6 +355,13 @@ export async function chooseRoots(proposal, reading, tools) {
 
     let quote = 0;
     for (const block of blocks) {
+        if (block.type === 'related') {
+            quote++;
+            const groups = fillRelated(block, tools.index);
+            if (groups.length) related.push(relatedChoice(block, groups));
+            else unrelated ??= block.value;
+            continue;
+        }
         if (block.type === 'allRoots') {
             quote += block.roots.length;
             for (const [at, entry] of block.roots.entries()) {
@@ -402,6 +426,6 @@ export async function chooseRoots(proposal, reading, tools) {
             });
         }
     }
-    if (!chosen.length && !missing.length && !unsupported) return null;
-    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported, repeated, absentForm };
+    if (!chosen.length && !missing.length && !unsupported && !related.length && !unrelated) return null;
+    return { proposal: { ...proposal, blocks }, chosen, missing, unsupported, repeated, absentForm, related, unrelated };
 }

@@ -1,0 +1,64 @@
+<div class="root-block related-block">
+    <label class="block-field">
+        <span>الكلمة</span>
+        <input
+            type="text"
+            class="block-text"
+            [ngModel]="block.value"
+            (ngModelChange)="typed($event)"
+            [ngModelOptions]="{ standalone: true }"
+            maxlength="60"
+            placeholder="مثلاً: الماء، التراب، الفرح"
+            [attr.aria-describedby]="hintId || null"
+            autocomplete="off"
+        />
+    </label>
+    @if (error) {
+        <p class="field-hint root-block-error" role="alert">
+            {{ error }} <button type="button" (click)="loadIndex()">إعادة المحاولة</button>
+        </p>
+    } @else if (!ready) {
+        <p class="field-hint" role="status">يجري تحميل فهرس الكلمات…</p>
+    } @else if (block.value.trim()) {
+        <div class="root-block-result" aria-live="polite">
+            @if (!groups.length) {
+                <p class="field-hint">لا توجد كلمات متقاربة مع هذه الكلمة. جرّب كلمة أخرى، أو ابحث بجذرها.</p>
+            }
+            @if (groups.length > 1) {
+                <div class="roots-candidates">
+                    <span>اختر المجموعة</span>
+                    @for (group of groups; track group.name) {
+                        <button
+                            type="button"
+                            (click)="pick(group)"
+                            [class.active]="group.name === block.group"
+                            [attr.aria-pressed]="group.name === block.group"
+                        >
+                            {{ group.name }}
+                        </button>
+                    }
+                </div>
+            }
+            @if (selected; as group) {
+                <div class="root-block-words">
+                    <strong>{{ group.name }}: اخترت {{ chosenCount }} من {{ group.words.length }}</strong>
+                    <div class="root-block-actions">
+                        <button type="button" (click)="setAll(true)">كل الكلمات</button>
+                        <button type="button" (click)="setAll(false)">إلغاء التحديد</button>
+                    </div>
+                    <ul class="root-block-lemmas" aria-label="الكلمات المتقاربة">
+                        @for (word of group.words; track $index) {
+                            <li [class.is-typed]="word.typed">
+                                <label [title]="'جذر ' + word.root">
+                                    <input type="checkbox" [checked]="word.chosen" (change)="toggle(word)" />
+                                    <strong>{{ word.text }}</strong>
+                                    <small>{{ word.count }}</small>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    }
+</div>

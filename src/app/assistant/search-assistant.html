@@ -24,7 +24,7 @@
         }
     </form>
     <p class="assistant-status" role="status" aria-live="polite">{{assistant.message}}</p>
-    @if (assistant.proposal && (assistant.chosenRoots.length || assistant.canChooseRoots)) {
+    @if (assistant.proposal && (assistant.chosenRoots.length || assistant.canChooseRoots || assistant.related.length)) {
         <div class="assistant-choice">
             @if (assistant.chosenRoots.length) {
                 <ul class="assistant-roots">
@@ -41,6 +41,23 @@
                         </li>
                     }
                 </ul>
+            }
+            @for (choice of assistant.related; track $index; let at = $index) {
+                <div class="assistant-related">
+                    <p>بحثت بكلمات متقاربة مع «{{choice.text}}»: {{choice.words.join('، ')}}.</p>
+                    @if (choice.groups.length > 1) {
+                        <div class="assistant-related-groups" role="group" [attr.aria-label]="'معاني «' + choice.text + '»'">
+                            <span>اختر المجموعة:</span>
+                            @for (group of choice.groups; track group) {
+                                <button type="button" [class.active]="group === choice.group" [attr.aria-pressed]="group === choice.group" (click)="pickGroup(at, group)">{{group}}</button>
+                            }
+                        </div>
+                    }
+                    <p class="field-hint">لاختيار كلمات بعينها، افتح «بحث يدوي بالأجزاء».</p>
+                </div>
+            }
+            @if (assistant.relatedWord) {
+                <button type="button" class="assistant-related-search" (click)="searchRelated(assistant.relatedWord)">ابحث بكلمات متقاربة مع «{{assistant.relatedWord}}»</button>
             }
             @if (assistant.canChooseRoots) {
                 <button type="button" class="assistant-root-toggle" (click)="toggleRoots()" [disabled]="assistant.choosingRoots">{{assistant.chosenRoots.length ? 'ابحث عن النص كما كتبته' : 'ابحث بكل كلمات الجذر'}}</button>
