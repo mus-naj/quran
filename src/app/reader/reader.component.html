@@ -23,27 +23,88 @@
                     <p role="status">لم يتم العثور على السورة</p>
                 }
             </nav>
+            <form class="page-form" (ngSubmit)="openPage()">
+                <label for="mushaf-page-number">رقم صفحة المصحف</label>
+                <input id="mushaf-page-number" name="page" type="text" inputmode="numeric" [(ngModel)]="pageNumber"
+                       [attr.aria-invalid]="pageError" aria-describedby="mushaf-page-error"
+                       placeholder="من 1 إلى {{pageCount}}" autocomplete="off">
+                <button type="submit">افتح الصفحة</button>
+                <span id="mushaf-page-error" role="status">{{pageError ? 'اكتب رقماً من 1 إلى ' + pageCount : ''}}</span>
+            </form>
         </div>
     </div>
     <div id="main-container">
-        @if (selectedSurah; as surah) {
+        @if (pages.length) {
             <section id="surah">
-                <a class="stats-reading-link" [href]="statisticsHref(surah.order)">إحصاءات هذه السورة ←</a>
-                <h2>سورة {{surah.title}}</h2>
-                @if (surah.order !== 1 && surah.order !== 9) {
-                    <p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                @if (selectedSurah; as surah) {
+                    <a class="stats-reading-link" [href]="statisticsHref(surah.order)">إحصاءات هذه السورة ←</a>
+                    <h2>سورة {{surah.title}}</h2>
                 }
-                @for (ayah of verses; track ayah.verse_id) {
-                    <p [id]="'ayah-' + ayah.verse_id" class="ayah">
-                        {{ayah.text}}
-                        <a class="link" [href]="surahHref(surah.order, 'ayah-' + ayah.verse_id)"
-                           [attr.aria-label]="'رابط الآية ' + ayah.verse_id"
-                           (click)="scrollIfCurrent($event, 'ayah-' + ayah.verse_id)">({{ayah.verse_id}})</a>
-                    </p>
+                @if (linkedAyat.length) {
+                    <nav class="selected-ayat" aria-label="الآيات المحددة">
+                        <b>الآيات المحددة ({{linkedAyat.length}})</b>
+                        <span class="selected-ayat-list">
+                            @for (ayah of linkedAyat; track ayah.ID) {
+                                <button type="button" (click)="scroll(anchor(ayah))">{{label(ayah)}}</button>
+                            }
+                        </span>
+                        <a [href]="plainHref">إلغاء التحديد</a>
+                    </nav>
                 }
+                @if (selectedPage; as page) {
+                    <ng-container [ngTemplateOutlet]="pageLinks" [ngTemplateOutletContext]="{ $implicit: page }" />
+                }
+                @for (item of pages; track item.page) {
+                    <article class="mushaf-page" [attr.aria-label]="'صفحة ' + item.page">
+                        @for (ayah of item.ayat; track ayah.ID) {
+                            @if (ayah.verse_id === 1) {
+                                @if (selectedPage) {
+                                    <h2>سورة {{surahTitle(ayah.sura_id)}}</h2>
+                                }
+                                @if (ayah.sura_id !== 1 && ayah.sura_id !== 9) {
+                                    <p class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                                }
+                            }
+                            <p [id]="anchor(ayah)" class="ayah" [class.selected]="isSelected(ayah)"
+                               [attr.aria-current]="isSelected(ayah) ? 'true' : null">
+                                {{ayah.text}}
+                                <a class="link" [href]="ayahHref(ayah)"
+                                   [attr.aria-label]="'رابط الآية ' + ayah.verse_id"
+                                   (click)="scrollIfCurrent($event, anchor(ayah))">({{ayah.verse_id}})</a>
+                            </p>
+                        }
+                        <footer>
+                            @if (selectedPage) {
+                                صفحة {{item.page}}
+                            } @else {
+                                <a [href]="pageHref(item.page)" title="اعرض الصفحة كاملة">صفحة {{item.page}}</a>
+                            }
+                        </footer>
+                    </article>
+                }
+                @if (selectedPage; as page) {
+                    <ng-container [ngTemplateOutlet]="pageLinks" [ngTemplateOutletContext]="{ $implicit: page }" />
+                }
+                <p class="mushaf-note">أرقام الصفحات بحسب مصحف المدينة النبوية برواية حفص ({{pageCount}} صفحة).</p>
             </section>
         } @else {
-            <p role="status">لم نجد سورة بهذا الرقم.</p>
+            <p role="status">{{pageRequested ? 'لم نجد صفحة بهذا الرقم.' : 'لم نجد سورة بهذا الرقم.'}}</p>
         }
     </div>
 </main>
+
+<ng-template #pageLinks let-page>
+    <nav class="page-links" aria-label="صفحات المصحف">
+        @if (page > 1) {
+            <a [href]="pageHref(page - 1)">→ صفحة {{page - 1}}</a>
+        }
+        <span>
+            @for (surah of pageSuwar; track surah.order) {
+                <a [href]="surahHref(surah.order)">سورة {{surah.title}} كاملة</a>
+            }
+        </span>
+        @if (page < pageCount) {
+            <a [href]="pageHref(page + 1)">صفحة {{page + 1}} ←</a>
+        }
+    </nav>
+</ng-template>

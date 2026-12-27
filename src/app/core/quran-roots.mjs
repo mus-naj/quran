@@ -6,6 +6,8 @@
  * 3. The root's words come from the index, never from a generative model, so the list is complete
  *    and contains no invented words.
  */
+import { readerLinks } from './mushaf.mjs';
+
 var QuranRoots = (function () {
     'use strict';
 
@@ -282,7 +284,9 @@ var QuranRoots = (function () {
                 for (var t = o.token; t <= o.token + o.span; t++) marks[t] = true;
             });
         });
-        return Object.keys(byAyah).map(Number).sort(function (a, b) { return a - b; }).map(function (ayahIndex) {
+        var found = Object.keys(byAyah).map(Number).sort(function (a, b) { return a - b; });
+        var links = readerLinks(found.map(function (ayahIndex) { return allAyat[ayahIndex]; }));
+        return found.map(function (ayahIndex) {
             var ayah = allAyat[ayahIndex], marks = byAyah[ayahIndex], letterIndex = -1;
             var parts = String(ayah.text).split(/(\s+)/).filter(function (p) { return p.length; }).map(function (part) {
                 if (/^\s+$/.test(part)) return {text: part, mark: false};
@@ -290,7 +294,7 @@ var QuranRoots = (function () {
                 return {text: part, mark: HAS_LETTER.test(part) && !!marks[letterIndex]};
             });
             return {index: ayahIndex, sura: ayah.sura_id, verse: ayah.verse_id, parts: parts,
-                href: '#!/surah?id=' + ayah.sura_id + '#ayah-' + ayah.verse_id};
+                href: links.surah(ayah)};
         });
     }
 

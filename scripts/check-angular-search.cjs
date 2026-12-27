@@ -57,13 +57,13 @@ deployedSearch.hash = '!/search';
             () =>
                 new Set(
                     Array.from(
-                        document.querySelectorAll('#data-list .ayah-source a[href]'),
+                        document.querySelectorAll('#data-list .ayah-source a[href*="id="]'),
                         (a) => a.getAttribute('href').match(/id=(\d+)/)[1],
                     ),
                 ).size === 1,
         );
         const sources = await page
-            .locator('#data-list .ayah-source a')
+            .locator('#data-list .ayah-source a[href*="id="]')
             .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
         assert.equal(new Set(sources.map((s) => s.match(/id=(\d+)/)[1])).size, 1);
         await suwar.getByRole('button', { name: 'إزالة التحديد' }).click();
@@ -81,13 +81,13 @@ deployedSearch.hash = '!/search';
         await page.waitForFunction(() =>
             Array.from(
                 document.querySelectorAll('#data-list > li:first-child .ayah-source a'),
-            ).some((a) => a.getAttribute('href').endsWith('id=1#ayah-3')),
+            ).some((a) => a.getAttribute('href').endsWith('#ayah-3')),
         );
         assert.ok(
             await page
                 .locator('#data-list > li')
                 .first()
-                .locator('.ayah-source a[href="#!/surah?id=1#ayah-2"]')
+                .locator('.ayah-source a[href^="#!/surah?id=1&ayat="][href$="#ayah-2"]')
                 .count(),
         );
         await page
@@ -155,7 +155,7 @@ deployedSearch.hash = '!/search';
         await page.waitForURL(/#!\/search\?q=v1\./);
         await page.waitForFunction(() => document.querySelector('.block-text')?.value === 'رحمة');
         await firstAyah.waitFor();
-        assert.match(await firstAyah.getAttribute('href'), /id=2#ayah-/);
+        assert.match(await firstAyah.getAttribute('href'), /id=2(&ayat=[\d,-]+)?#ayah-/);
 
         await query.fill('زنجبيلا');
         await page.locator('.primary-search').click();
