@@ -190,6 +190,9 @@ function getRegexPatternForString(text, config) {
  * and the search page looks for the query on each side of it by itself.
  * «ومعه في الآية نفسها» (sameAyah) does the same within one ayah: SAME_AYAH stands between parts that may come in any
  * order and at any distance.
+ * Some signs end their ayah: every «۩», and some «ۜ». What follows such a sign is in the next ayah, so compile() also
+ * returns searches: the query as it is, and the same query with the ayah ending at the sign. The query itself does not
+ * change, because saved links and the saved searches are checked against it.
  */
 var ANYWHERE_BREAK = '\uE005', SAME_AYAH = '\uE007';
 var QuranSearchBlocks = (function () {
@@ -202,6 +205,11 @@ var QuranSearchBlocks = (function () {
     types.splice(types.indexOf(rootType) + 1, 0, relatedType);
     var sameAyahType = {value: 'sameAyah', label: 'ومعه في الآية نفسها', hint: 'ضعه بين جزأين لتظهر الآيات التي ورد فيها كل منهما، بأي ترتيب ومهما تباعدا. ويمكنك تكراره لأجزاء أخرى.'};
     types.splice(types.findIndex(function (type) { return type.value === 'ayahBreak'; }) + 1, 0, sameAyahType);
+    var symbolType = types.find(function (type) { return type.value === 'symbol'; });
+    types[types.indexOf(symbolType)] = Object.assign({}, symbolType, {hint: 'ابحث عن علامة وقف أو سجدة، أو اجمع الكلمات القريبة منها. إن وقعت العلامة في آخر الآية، فالكلمات بعدها من أول الآية التالية في السورة نفسها.'});
+    var closingSymbols = QuranQueryBuilder.symbols.map(function (symbol) { return symbol.value; }).filter(function (symbol) {
+        return all_ayat.some(function (ayah) { return ayah.text.trimEnd().endsWith(symbol); });
+    });
     var minRoots = 2, maxRoots = 10;
     // New «المسافة بين عبارتين» parts start with this distance. normalise() keeps the older default,
     // because saved links leave out 'atLeastOne'.
@@ -384,7 +392,30 @@ var QuranSearchBlocks = (function () {
     function isBreak(block) {
         return Boolean(block) && (block.type === 'ayahBreak' || isSameAyah(block));
     }
+    /** The blocks with the ayah ending at each sign that can end one, or null when nothing follows such a sign. */
+    function endingAtSymbols(blocks) {
+        var changed = false;
+        var result = blocks.flatMap(function (block, index) {
+            if (block.type !== 'symbol' || !closingSymbols.includes(block.symbol)) return [block];
+            var edge = {type: 'ayahBreak', ayahMode: 'edge'};
+            if (block.symbolMode === 'after') {
+                changed = true;
+                return [Object.assign({}, block, {symbolMode: 'only'}), edge, Object.assign(QuranQueryBuilder.create('capture'), {count: block.count})];
+            }
+            var next = blocks.slice(index + 1).find(function (other) { return !isCondition(other); });
+            if (!next || isBreak(next)) return [block];
+            changed = true;
+            return [block, edge];
+        });
+        return changed ? result : null;
+    }
     function compile(blocks) {
+        var compiled = compileAyat(blocks);
+        if (compiled.error) return compiled;
+        var ending = endingAtSymbols(blocks);
+        return ending ? Object.assign({}, compiled, {searches: [compiled.query, compileAyat(ending).query]}) : compiled;
+    }
+    function compileAyat(blocks) {
         if (!Array.isArray(blocks) || !blocks.some(function (block) { return isAnywhereBreak(block) || isSameAyah(block); })) return compileConditions(blocks);
         var placed = blocks.filter(function (block) { return !isCondition(block); });
         if (placed.some(function (block, index) { return isSameAyah(block) && (!index || index === placed.length - 1 || isBreak(placed[index - 1]) || isBreak(placed[index + 1])); }))
