@@ -13,6 +13,7 @@ import { SearchAssistantComponent } from '../assistant/search-assistant.componen
 import { pageOf, readerLinks } from '../core/mushaf.mjs';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
+import { RelatedBlockComponent } from './related-block.component';
 import { RootBlockComponent } from './root-block.component';
 import { RootWordsComponent } from './root-words.component';
 import { createSearchState } from './search-state.mjs';
@@ -20,7 +21,7 @@ import { createSearchState } from './search-state.mjs';
 @Component({
     selector: 'quran-search',
     standalone: true,
-    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent, RootBlockComponent, RootWordsComponent],
+    imports: [FormsModule, NumberDigitsDirective, SearchAssistantComponent, RelatedBlockComponent, RootBlockComponent, RootWordsComponent],
     templateUrl: './search.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

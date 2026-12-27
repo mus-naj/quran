@@ -13,6 +13,7 @@
 import { all_ayat, all_suwar, QuranSearchBlocks } from '../core/quran-engine.mjs';
 import { toLatin } from '../core/numerals.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
+import { completeRelated, hasRelated } from '../core/related-words.mjs';
 import { canChooseRoots, joinRootLetters, knownRoot, occurs, readRequest } from './assistant-roots.mjs';
 
 const MARKS = [
@@ -48,7 +49,7 @@ const list = (values) => values.map((value) => ({ value }));
 
 /*
  * Slots. Quoted: {text} any text, {word} one word, {phrase} two words or more, {start} and {end} parts of a word,
- * {letter}, {root}, {lemmas} 1 to 10 words of that root, {choices} 2 to 10 texts, {excluded} 1 to 10 texts, {roots} 2 to 10 roots joined by «و».
+ * {letter}, {root}, {near} a word whose related words are searched for, {lemmas} 1 to 10 words of that root, {choices} 2 to 10 texts, {excluded} 1 to 10 texts, {roots} 2 to 10 roots joined by «و».
  * Numbers: {words} {gap} {letters} {surah} {ayah}.
  * keywords: other words that should bring the phrase up. also: other wordings with the same meaning.
  */
@@ -57,6 +58,8 @@ const PHRASES = [
     { root: true, say: 'ابحث عن كلمات من جذر {root}', keywords: 'مشتقات اشتقاق أصل صيغ' },
     { root: true, say: 'ابحث عن كلمات من جذر {root} بصيغة {lemmas}', build: chosenLemmas, keywords: 'صيغ تشكيل بعض كلمات الجذر' },
     { intent: 'text_contains', say: 'ابحث عن نص {text}', build: (q) => [text(q[0])], keywords: 'آيات يحتوي جزء', also: ['ابحث عن {text}'] },
+    { name: 'related', say: 'ابحث عن كلمات متقاربة مع {near}', build: related, keywords: 'قريبة المعنى مترادفة مرادفات شبيهة معنى',
+        also: ['ابحث عن كلمات متقاربة المعنى مع {near}', 'ابحث عن الكلمات المتقاربة مع {near}', 'ابحث عن كلمات قريبة من {near}', 'كلمات متقاربة مع {near}', 'كلمات قريبة من {near}'] },
     { intent: 'context_after', say: 'اجمع {words} كلمات بعد {text}', build: (q, n) => [{ type: 'context', value: q[0], count: n[0], direction: 'after' }], keywords: 'تلي التالية تكرار' },
     { intent: 'context_before', say: 'اجمع {words} كلمات قبل {text}', build: (q, n) => [{ type: 'context', value: q[0], count: n[0], direction: 'before' }], keywords: 'تسبق السابقة تكرار' },
     { intent: 'text_starts', say: 'ابحث عن كلمات تبدأ بـ {start}', build: (q) => [text(q[0], 'starts')], keywords: 'بداية أول' },
@@ -150,6 +153,7 @@ const PARTS = [
     { say: 'كلمة {word}', build: (q) => [text(q[0], 'whole')], keywords: 'كاملة مستقلة لفظ', also: ['كلمة {word} كاملة'] },
     { say: 'كلمة من جذر {root}', build: (q) => [text(q[0], 'whole')], keywords: 'مشتقات أصل', also: ['كلمات من جذر {root}', 'جذر {root}'] },
     { say: 'كلمة من جذر {root} بصيغة {lemmas}', build: chosenLemmas, keywords: 'صيغ تشكيل' },
+    { say: 'كلمة متقاربة مع {near}', build: related, keywords: 'قريبة المعنى مترادفة', also: ['كلمات متقاربة مع {near}', 'كلمة قريبة من {near}'] },
     { say: 'عبارة {phrase}', build: (q) => [text(q[0], 'phrase')], keywords: 'جملة', also: ['العبارة {phrase}'] },
     { say: 'كلمة غير محددة', build: () => [{ type: 'word' }], keywords: 'مجهولة أي', also: ['أي كلمة'] },
     { say: 'كلمة غير محددة أو أكثر', build: () => [{ type: 'words' }], keywords: 'مجهولة كلمات' },
@@ -187,6 +191,11 @@ const SAME_AYAH = { type: 'sameAyah' };
 
 function anyLetters() {
     return { type: 'letters', repetition: 'zeroOrMore' };
+}
+
+/** chooseRoots() finds the related words. */
+function related(q) {
+    return [{ type: 'related', value: q[0].trim() }];
 }
 
 function severalRoots(q) {
@@ -328,7 +337,7 @@ function grammarOf(phrases, plan) {
 
 function addPhrase(frames, phrase, order) {
     phrase.order = order;
-    phrase.quotes = [...phrase.say.matchAll(/\{(text|word|phrase|start|end|letter|root|roots|lemmas|choices|excluded)\}/g)].map((slot) => slot[1]);
+    phrase.quotes = [...phrase.say.matchAll(/\{(text|word|phrase|start|end|letter|near|root|roots|lemmas|choices|excluded)\}/g)].map((slot) => slot[1]);
     phrase.numbers = [...phrase.say.matchAll(/\{(words|gap|letters|surah|ayah)\}/g)].map((slot) => slot[1]);
     phrase.frames = [phrase.say, ...(phrase.also || [])].flatMap((say) => {
         const several = say.replace(/\{(?:choices|excluded|lemmas)\}/, '«» او «»').replace('{roots}', '«» و «»');
@@ -368,7 +377,7 @@ function textProblem(kind, value) {
     if (QuranSearchBlocks.compile([QuranSearchBlocks.create('text', value)]).error) return 'اكتب نصاً عربياً فقط بين «علامتي التنصيص».';
     const words = value.trim().split(/\s+/).length;
     if (kind === 'letter' && !QuranSearchBlocks.alphabet.includes(value)) return 'اكتب حرفاً واحداً بين «علامتي التنصيص».';
-    if (['word', 'start', 'end'].includes(kind) && words > 1) return 'اكتب كلمة واحدة فقط بين «علامتي التنصيص».';
+    if (['word', 'near', 'start', 'end'].includes(kind) && words > 1) return 'اكتب كلمة واحدة فقط بين «علامتي التنصيص».';
     if (kind === 'roots' && words > 1 && joinRootLetters(value) === value) return 'اكتب كلمة واحدة فقط بين كل «علامتي تنصيص».';
     if (kind === 'phrase' && words < 2) return 'اكتب كلمتين على الأقل، أو اختر البحث عن كلمة كاملة.';
     return '';
@@ -446,6 +455,15 @@ function planRoots(typed) {
         problem: '',
         proposal: proposalOf(typed),
         reading: { text: '', quotes, roots: quotes.map(() => true), literal: false, simple: false, unclear: false },
+    };
+}
+
+function planRelated(typed) {
+    return {
+        phrase: typed.phrase,
+        problem: '',
+        proposal: proposalOf(typed),
+        reading: { text: '', quotes: typed.quotes, roots: [false], literal: false, simple: false, unclear: false },
     };
 }
 
@@ -665,12 +683,13 @@ function mergeSettings(settings, more) {
     return true;
 }
 
-/** Roots are only found later, so a plan is checked with a root in every place that waits for one. */
+/** Roots and related words are only found later, so a plan is checked with a word in every place that waits for them. */
 function finish(plan) {
     const { blocks } = plan.proposal;
     const wrong = (problem) => ({ phrase: plan.phrase, problem, proposal: null, reading: null });
     if (blocks.length > 30) return wrong('عدد الأجزاء كبير. احذف بعضها.');
-    const { error } = QuranSearchBlocks.compile(blocks.filter((block) => block.type !== 'allRoots'));
+    const { error } = QuranSearchBlocks.compile(blocks.filter((block) => block.type !== 'allRoots')
+        .map((block) => (block.type === 'related' ? { ...block, type: 'text', matchMode: 'whole' } : block)));
     return error && blocks.some((block) => block.type !== 'allRoots') ? wrong(error) : plan;
 }
 
@@ -789,6 +808,7 @@ function planPhrase(latin) {
         if (problem) return { phrase: typed.phrase, problem, proposal: null, reading: null };
         if (typed.phrase.quotes.includes('lemmas')) return planLemmas(typed);
         if (typed.phrase.build && typed.phrase.root) return planRoots(typed);
+        if (typed.phrase.quotes.includes('near')) return planRelated(typed);
     }
     const reading = readRequest(latin);
     if (reading.unclear) return null;
@@ -948,6 +968,8 @@ function suggestText(request, caret, quote, options) {
     } else if (isRootSlot(kind)) {
         if (!options.index) return { items: [], needsRoots: true };
         found = completeRoot(typed, options.index, options.limit);
+    } else if (kind === 'near') {
+        found = completeRelated(typed, options.limit).map((value) => ({ value }));
     } else if (kind === 'letter') {
         const letter = typed.trim();
         found = QuranSearchBlocks.alphabet.filter((value) => !letter || fold(value) === fold(letter)).map((value) => ({ value }));
@@ -1086,6 +1108,8 @@ function suggestPhrases(request, options) {
             // «الله غفور» has no single root.
             if (quotes !== parsed.quotes && /\s/.test(quotes[0])) return;
         }
+        // Only words with related words are offered them.
+        if (quotes.some((value, index) => value.trim() && slotOf(phrase, index) === 'near' && !hasRelated(value))) return;
         // Only a text that the Quran has can give results as typed.
         if (quotes !== parsed.quotes && !isRootSlot(slotOf(phrase, 0)) && !isInQuran(quotes[0])) return;
         const wording = write(phrase, filled);

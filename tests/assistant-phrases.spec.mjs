@@ -19,7 +19,7 @@ const index = new QuranRoots.RootIndex(json('data/quran-roots.json'));
 const TEXTS = {
     text: ['الله', 'غفور رحيم', 'عَلِمَ'], word: ['رحمة', 'نور', 'هدى'], phrase: ['رب العالمين', 'إن الله', 'الحمد لله'],
     start: ['است', 'وال', 'ي'], end: ['ون', 'ين', 'م'], letter: ['ن', 'أ', 'ة'], root: ['رحم', 'صبر', 'علم'],
-    roots: ['غفر', 'رحمة', 'ع ل م'], lemmas: ['رَحِيم'],
+    near: ['ماء', 'تراب', 'خوف'], roots: ['غفر', 'رحمة', 'ع ل م'], lemmas: ['رَحِيم'],
     choices: ['علم', 'نور', 'هدى'], excluded: ['كفر', 'ون', 'ظلم'],
 };
 const NUMBERS = { words: [1, 20], gap: [0, 50], letters: [1, 50], surah: [2, 2], ayah: [255, 1] };
@@ -70,8 +70,8 @@ async function expectUnderstood(item, context) {
     const letters = text.replace(/الحرف الاختياري «رحمة»/, 'الحرف الاختياري «ن»').replace(/الحرف «رحمة»/, 'الحرف «ن»')
         .replace(/العبارة الكاملة «رحمة»/, 'العبارة الكاملة «رب العالمين»').replace(/عبارة «رحمة»/, 'عبارة «رب العالمين»');
     const plan = planRequest(letters);
-    // «آية تجمع جذور» compiles once its roots are found.
-    const waits = plan?.proposal?.blocks.some((block) => block.type === 'allRoots');
+    // «آية تجمع جذور» and «كلمات متقاربة» compile once their words are found.
+    const waits = plan?.proposal?.blocks.some((block) => ['allRoots', 'related'].includes(block.type));
     if (!plan || plan.problem || (!waits && QuranSearchBlocks.compile(plan.proposal.blocks).error)) {
         fail(context + ' → ' + item.text + ' : ' + (plan ? plan.problem : 'not understood'));
         return;

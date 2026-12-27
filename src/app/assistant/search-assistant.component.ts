@@ -5,9 +5,10 @@ import { toLatin } from '../core/numerals.mjs';
 // The builder's parts plus root words; see QuranSearchBlocks.
 import { QuranSearchBlocks as QuranQueryBuilder } from '../core/quran-engine.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
+import { hasRelated } from '../core/related-words.mjs';
 import { releaseVersion } from '../core/release';
 import { absentTexts, describeSearch, planRequest, suggest } from './assistant-phrases.mjs';
-import { askForRoots, canChooseRoots, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
+import { askForRoots, canChooseRoots, chooseGroup, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
 import {
     type PlannerManifest,
     type PlannerSuggestion,
@@ -43,6 +44,14 @@ interface ChosenRoot {
     guessed: boolean;
 }
 
+/** The words searched for beside a typed word; groups are the meanings to choose from. */
+interface RelatedChoice {
+    text: string;
+    group: string;
+    words: string[];
+    groups: string[];
+}
+
 interface RootChoice {
     proposal: PlannerSuggestion;
     chosen: ChosenRoot[];
@@ -50,6 +59,8 @@ interface RootChoice {
     unsupported: boolean;
     repeated: [string, string] | null;
     absentForm: string | null;
+    related: RelatedChoice[];
+    unrelated: string | null;
 }
 
 type RequestReading = ReturnType<typeof readRequest>;
@@ -67,6 +78,9 @@ interface AssistantState {
     /** The words that the shown proposal widens to their roots. */
     chosenRoots: ChosenRoot[];
     canChooseRoots: boolean;
+    related: RelatedChoice[];
+    /** The searched word, when it has related words to search for instead. */
+    relatedWord: string;
     choosingRoots: boolean;
     consent: boolean;
     info: PlannerManifest | null;
@@ -106,6 +120,8 @@ export class SearchAssistantComponent {
         literalProposal: null,
         chosenRoots: [],
         canChooseRoots: false,
+        related: [],
+        relatedWord: '',
         choosingRoots: false,
         consent: false,
         info: null,
@@ -116,6 +132,7 @@ export class SearchAssistantComponent {
         'رحمة',
         'ابحث عن كلمة «رحمة» كاملة تتبعها «من»',
         'ابحث عن كلمات من جذر «رحم»',
+        'ابحث عن كلمات متقاربة مع «الماء»',
         'اجمع ٣ كلمات بعد «ولكن»',
     ];
     readonly moreExamples = signal<string[]>([]);
@@ -412,7 +429,8 @@ export class SearchAssistantComponent {
                 return;
             }
             // Only words that need their root wait for the root index.
-            const needsRoots = !plan?.proposal || reading.roots.includes(true) || absentTexts(plan).length > 0;
+            const needsRoots = !plan?.proposal || reading.roots.includes(true) || absentTexts(plan).length > 0 ||
+                proposal.blocks.some((block) => block.type === 'related');
             const choice = needsRoots ? await this.chooseRoots(proposal, reading) : null;
             if (!this.isCurrent(current)) return;
             const problem = this.rootProblem(choice);
@@ -420,8 +438,13 @@ export class SearchAssistantComponent {
                 this.patch({ status: 'clarify', message: problem });
                 return;
             }
-            const found = choice && choice !== 'unavailable' ? choice : { proposal, chosen: [] };
-            this.patch({ literalProposal: proposal, canChooseRoots: canChooseRoots(proposal) });
+            const found = choice && choice !== 'unavailable' ? choice : { proposal, chosen: [], related: [] };
+            this.patch({
+                literalProposal: proposal,
+                canChooseRoots: canChooseRoots(proposal),
+                related: found.related,
+                relatedWord: this.relatedWordOf(proposal),
+            });
             this.show(found.proposal, found.chosen);
         } catch {
             if (!this.isCurrent(current)) return;
@@ -453,6 +476,29 @@ export class SearchAssistantComponent {
         else this.show(choice.proposal, choice.chosen);
     }
 
+    /** Search again with the words of another meaning of the typed word. */
+    async pickGroup(at: number, group: string): Promise<void> {
+        const { proposal } = this.state();
+        if (!proposal) return;
+        const current = this.generation;
+        const index = await this.loadRootIndex();
+        if (!this.isCurrent(current)) return;
+        const found = chooseGroup(proposal, at, group, index) as { proposal: PlannerSuggestion; choice: RelatedChoice };
+        this.patch({ related: this.state().related.map((choice, other) => (other === at ? found.choice : choice)) });
+        this.show(found.proposal, this.state().chosenRoots);
+    }
+
+    searchRelated(word: string): void {
+        this.searchExample('ابحث عن كلمات متقاربة مع «' + word + '»');
+    }
+
+    /** The word of a search for one word alone, when it has related words. */
+    private relatedWordOf({ blocks }: PlannerSuggestion): string {
+        const [block] = blocks as { type: string; value?: string }[];
+        const word = blocks.length === 1 && block.type === 'text' ? (block.value ?? '').trim() : '';
+        return /^\S+$/.test(word) && hasRelated(word) ? word : '';
+    }
+
     private show(proposal: PlannerSuggestion, chosenRoots: ChosenRoot[]): void {
         if (!this.searchProposal()(structuredClone(proposal), this.state().text)) {
             this.patch({ status: 'clarify', proposal: null, message: 'تعذر تنفيذ هذا البحث. جرّب صياغة أبسط.' });
@@ -472,11 +518,11 @@ export class SearchAssistantComponent {
                 index,
                 model: () => QuranRoots.loadModel(releaseVersion),
             })) as RootChoice | null;
-            if (choice?.missing.length || choice?.repeated || choice?.absentForm) return choice;
+            if (choice?.missing.length || choice?.repeated || choice?.absentForm || choice?.unrelated) return choice;
             return choice && !QuranQueryBuilder.compile(choice.proposal.blocks).error ? choice : null;
         } catch {
             // The suggestion still works as typed unless the user asked for roots.
-            return reading.roots.includes(true) ? 'unavailable' : null;
+            return reading.roots.includes(true) || proposal.blocks.some((block) => block.type === 'related') ? 'unavailable' : null;
         }
     }
 
@@ -491,6 +537,8 @@ export class SearchAssistantComponent {
     private rootProblem(choice: RootChoice | 'unavailable' | null): string {
         if (choice === 'unavailable') return 'تعذر تحميل فهرس الجذور. تحقق من الاتصال ثم أعد المحاولة.';
         if (choice?.missing.length) return 'لم أجد جذراً للكلمة «' + choice.missing[0] + '».';
+        if (choice?.unrelated)
+            return 'لا توجد لدي كلمات متقاربة مع «' + choice.unrelated + '». جرّب كلمة أقرب إلى لفظ القرآن، أو ابحث بجذرها.';
         if (choice?.absentForm) return 'لم أجد الصيغة «' + choice.absentForm + '» بين كلمات هذا الجذر. اختر من الاقتراحات.';
         if (choice?.repeated)
             return '«' + choice.repeated[0] + '» و«' + choice.repeated[1] + '» من الجذر نفسه. اكتب كلمة من جذر آخر.';

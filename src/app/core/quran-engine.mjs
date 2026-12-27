@@ -198,6 +198,8 @@ var QuranSearchBlocks = (function () {
     types.splice(types.findIndex(function (type) { return type.value === 'alternatives'; }) + 1, 0, rootType);
     var allRootsType = {value: 'allRoots', label: 'آية تجمع جذور كلمتين أو أكثر', hint: 'اكتب كلمتين أو أكثر، أو جذورها، فتظهر الآيات التي وردت فيها كلمة من كل جذر، بأي ترتيب ومهما تباعدت.'};
     types.splice(types.indexOf(rootType) + 1, 0, allRootsType);
+    var relatedType = {value: 'related', label: 'كلمات متقاربة المعنى', hint: 'اكتب كلمة مثل «الماء»، فتطابق كلمات قريبة منها في المعنى وردت في القرآن، مثل البحر والنهر والسحاب. يمكنك اختيار ما تريد منها.'};
+    types.splice(types.indexOf(rootType) + 1, 0, relatedType);
     var sameAyahType = {value: 'sameAyah', label: 'ومعه في الآية نفسها', hint: 'ضعه بين جزأين لتظهر الآيات التي ورد فيها كل منهما، بأي ترتيب ومهما تباعدا. ويمكنك تكراره لأجزاء أخرى.'};
     types.splice(types.findIndex(function (type) { return type.value === 'ayahBreak'; }) + 1, 0, sameAyahType);
     var minRoots = 2, maxRoots = 10;
@@ -296,6 +298,17 @@ var QuranSearchBlocks = (function () {
             query: typeof block.query === 'string' ? block.query : '',
         });
     }
+    function relatedFields(block) {
+        delete block.root;
+        var group = typeof block.group === 'string' ? block.group : '';
+        rootFields(block);
+        delete block.root;
+        return Object.assign(block, {group: group});
+    }
+    /** Parts that match a list of whole Quran words. */
+    function isWordList(block) {
+        return Boolean(block) && (block.type === 'root' || block.type === relatedType.value);
+    }
     function rootEntry(entry) {
         entry = entry || {};
         return rootFields({value: typeof entry.value === 'string' ? entry.value : '', root: entry.root, lemmas: entry.lemmas, query: entry.query});
@@ -320,11 +333,13 @@ var QuranSearchBlocks = (function () {
         var block = QuranQueryBuilder.create(type, value);
         if (type === 'between') block.gapMode = anyGap.value;
         if (type === 'ayahBreak') block.ayahMode = 'edge';
+        if (type === relatedType.value) return relatedFields(Object.assign(block, {matchMode: 'whole'}));
         return type === 'root' ? rootFields(Object.assign(block, {matchMode: 'whole'})) : block;
     }
     function normalise(blocks) {
         return QuranQueryBuilder.normalise(blocks).map(function (block) {
             if (block.type === 'root') return rootFields(block);
+            if (block.type === relatedType.value) return relatedFields(block);
             if (block.type === 'ayahBreak') return Object.assign(block, {ayahMode: block.ayahMode === 'anywhere' ? 'anywhere' : 'edge'});
             if (block.type === allRootsType.value) return Object.assign(block, {roots: rootEntries(block.roots)});
             if ('rootWords' in block) {
@@ -432,7 +447,14 @@ var QuranSearchBlocks = (function () {
                 parts.push(block);
                 continue;
             }
-            if (!block || block.type !== 'root') continue;
+            if (!isWordList(block)) continue;
+            if (block.type === relatedType.value) {
+                if (!String(block.value || '').trim()) return {error: 'اكتب كلمة في الجزء ' + (i + 1) + '، أو احذف هذا الجزء.'};
+                if (!block.group) return {error: 'لا توجد كلمات متقاربة مع «' + block.value + '» في الجزء ' + (i + 1) + '. اكتب كلمة أخرى.'};
+                if (!rootQueryPattern.test(block.query || '')) return {error: 'اختر كلمة واحدة على الأقل من الكلمات المتقاربة في الجزء ' + (i + 1) + '.'};
+                parts.push(block);
+                continue;
+            }
             if (!block.root || !block.value || !String(block.value).trim()) return {error: 'اكتب جذراً أو كلمة في الجزء ' + (i + 1) + '، أو احذف هذا الجزء.'};
             if (!rootQueryPattern.test(block.query || '')) return {error: 'اختر كلمة واحدة على الأقل من كلمات الجذر في الجزء ' + (i + 1) + '.'};
             parts.push(block);
@@ -441,7 +463,7 @@ var QuranSearchBlocks = (function () {
         // Check the phrases first, so that an error names the right part.
         var checked = QuranQueryBuilder.compile(blocks.map(function (block) {
             if (hasAnyGap(block)) return Object.assign({}, block, widestRange);
-            return block && block.type === 'root' ? asText(block, 0) : block;
+            return isWordList(block) ? asText(block, 0) : block;
         }));
         if (checked.error) return checked;
         var compiled = QuranQueryBuilder.compile(blocks.map(function (block) {
@@ -451,7 +473,7 @@ var QuranSearchBlocks = (function () {
         if (compiled.error) return compiled;
         var query = compiled.query;
         parts.forEach(function (part, index) {
-            var partQuery = part.type === 'root' ? part.query
+            var partQuery = isWordList(part) ? part.query
                 : QuranQueryBuilder.compile([Object.assign({}, part, widestRange)]).query.split(widestRangeQuery).join(anyGapQuery);
             query = query.split('(?<= )' + placeholder(index) + '(?= )').join(partQuery);
         });
@@ -469,6 +491,9 @@ var QuranSearchBlocks = (function () {
                 if (!entry.root) return '«' + (entry.value || 'لم يُكتب بعد') + '»';
                 return '«' + Array.from(entry.root).join(' ') + '»' + (entry.lemmas && entry.lemmas.length ? ' (' + entry.lemmas.join('، ') + ')' : '');
             }).join(' و');
+        }
+        if (block.type === relatedType.value) {
+            return 'كلمات متقاربة مع «' + (block.value || 'لم تُكتب بعد') + '»' + (block.lemmas && block.lemmas.length ? ': ' + block.lemmas.join('، ') : '');
         }
         if (isSameAyah(block)) return 'ومعه في الآية نفسها ← بأي ترتيب';
         if (isAnywhereBreak(block)) return 'فاصل آية ← في أي موضع من الآية التالية في السورة نفسها';
@@ -491,7 +516,7 @@ var QuranSearchBlocks = (function () {
             (block.lemmas && block.lemmas.length ? ': ' + block.lemmas.join('، ') : ': كل كلماته');
     }
     function separates(left, right) {
-        return QuranQueryBuilder.separates(left.type === 'root' ? asText(left, 0) : left, right.type === 'root' ? asText(right, 0) : right);
+        return QuranQueryBuilder.separates(isWordList(left) ? asText(left, 0) : left, isWordList(right) ? asText(right, 0) : right);
     }
     return Object.assign({}, QuranQueryBuilder, {types: types, gapModes: gapModes, ayahModes: ayahModes, isAnywhereBreak: isAnywhereBreak, isSameAyah: isSameAyah, isBreak: isBreak, distanceDescription: distanceDescription, create: create, normalise: normalise, compile: compile, preview: preview, separates: separates, isCondition: isCondition, rootEntry: rootEntry, minRoots: minRoots, maxRoots: maxRoots, rootWordFields: rootWordFields, activeRootWords: activeRootWords, fieldWords: fieldWords, fieldText: fieldText});
 }());

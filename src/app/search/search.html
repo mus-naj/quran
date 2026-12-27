@@ -270,6 +270,14 @@
                                         (plainWord)="vm.setRootWords(block, false)"
                                     ></quran-root-block>
                                 }
+                                @if (block.type === 'related') {
+                                    <quran-related-block
+                                        [block]="block"
+                                        [hintId]="'block-hint-' + block.id"
+                                        [track]="vm.trackPart"
+                                        (changed)="vm.builderChanged()"
+                                    ></quran-related-block>
+                                }
                                 @if (block.type === 'allRoots') {
                                     <div class="all-roots">
                                         @for (entry of block.roots; track entry) {
@@ -910,6 +918,7 @@
                 <div class="search-tools" aria-label="أدوات الكلمات والعبارات">
                     <button type="button" (click)="vm.addBlock('alternatives')">ابحث عن أحد الخيارات</button>
                     <button type="button" (click)="vm.addBlock('root')">ابحث بكلمات جذر</button>
+                    <button type="button" (click)="vm.addBlock('related')">ابحث بكلمات متقاربة المعنى</button>
                     <button type="button" (click)="vm.addBlock('allRoots')">ابحث عن آية تجمع جذرين أو أكثر</button>
                     <button type="button" (click)="vm.addBlock('exclude')">أضف شرط استبعاد</button>
                     <button type="button" (click)="vm.addBlock('symbol')">ابحث بعلامة قرآنية</button>
