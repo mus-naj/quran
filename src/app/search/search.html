@@ -1280,11 +1280,14 @@
                                 <p>
                                     <span [innerHTML]="ayah.text_with_highlight"></span>
                                     <b class="ayah-source">
-                                        <a [href]="'#!/surah?id=' + ayah.sura_id + '#ayah-' + ayah.verse_id">
+                                        <a [href]="readerLinks.surah(ayah)">
                                             سورة
                                             {{ vm.suwar[ayah.sura_id - 1].title }}
                                             - الآية
                                             {{ ayah.verse_id }}
+                                        </a>
+                                        <a class="mushaf-page-link" [href]="readerLinks.page(ayah)">
+                                            صفحة {{ pageOf(ayah.sura_id, ayah.verse_id) }}
                                         </a>
                                     </b>
                                 </p>

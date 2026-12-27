@@ -898,6 +898,7 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 #data-list > li { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 18px 24px; margin-bottom: 12px; }
 #data-list p { font-size: 1.2rem; line-height: 2.2; margin: 0; }
 .ayah-source a { color: var(--accent); font-size: .85rem; }
+.ayah-source .mushaf-page-link { margin-inline-start: 1rem; }
 .filter, .sidebar-title { background: white; border-color: var(--line); border-radius: 10px; }
 .highlightedText { background: #fff0bd; color: #583c0a; border-radius: 3px; }
 #empty-search-results { background: #fff5dc; border-radius: 12px; padding: 24px; }
