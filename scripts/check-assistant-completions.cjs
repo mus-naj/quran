@@ -99,6 +99,15 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             if (process.env.ASSISTANT_SCREENSHOT)
                 await page.screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-results-' + width + '.png') });
 
+            // «كلمة» without a text is any word next to another part.
+            await box.fill('كلمة تتبعها كلمة من جذر «أله»');
+            await page.locator('#assistant-check[data-state=supported]').waitFor();
+            await press(search);
+            await page.locator('.searched-for', { hasText: 'كلمة غير محددة، ثم ' }).waitFor();
+            await page.locator('#data-list > li').first().waitFor();
+            if (process.env.ASSISTANT_SCREENSHOT)
+                await page.screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-any-word-' + width + '.png') });
+
             // Conditions are chosen one after the other: words to exclude, a surah, and whole words.
             await box.fill('');
             await box.pressSequentially('ابحث عن نص «رحم»');
