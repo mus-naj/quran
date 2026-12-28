@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inje
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { PageLocation } from '../core/page-location';
-import { all_ayat, all_suwar } from '../core/quran-engine.mjs';
+import { all_ayat, all_suwar, QuranSearchLink } from '../core/quran-engine.mjs';
 import { QuranRoots } from '../core/quran-roots.mjs';
 import { releaseVersion } from '../core/release';
 
@@ -264,11 +264,13 @@ export class RootsComponent {
         this.shown = pageSize;
         const lemmas = this.details?.lemmas.filter((group) => group.forms.some((form) => this.checked.has(form.id))) ?? [];
         this.searchHref = forms.length
-            ? QuranRoots.searchLink(
-                  forms,
-                  this.selected?.root,
-                  this.submitted,
-                  lemmas.length === this.details?.lemmas.length ? [] : lemmas.map((group) => group.lemma),
+            ? '#!/search?q=' + QuranSearchLink.encode(
+                  QuranRoots.searchParameters(
+                      forms,
+                      this.selected?.root,
+                      this.submitted,
+                      lemmas.length === this.details?.lemmas.length ? [] : lemmas.map((group) => group.lemma),
+                  ),
               )
             : '';
     }

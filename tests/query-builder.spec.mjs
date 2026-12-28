@@ -445,7 +445,7 @@ describe('URL-safe saved-search format', function () {
     it('round trips Unicode, punctuation and all saved settings without raw URL syntax', function () {
         var params = {s: 'ولكن (. . .) ', qb: JSON.stringify([QuranQueryBuilder.create('context', 'ولكن')]), filter_results: 'قال & رب#=?%+ ۝', ayah: 2, surah: 1, remove_harakah: false};
         var encoded = QuranSearchLink.encode(params);
-        expect(encoded).toMatch(/^v1\.[A-Za-z0-9_-]+$/);
+        expect(encoded).toMatch(/^v2\.[A-Za-z0-9_-]+$/);
         expect(QuranSearchLink.parameters({q: encoded})).toEqual(params);
         expect(QuranSearchLink.parameters({q: 'v1.invalid'})).toEqual({q: 'v1.invalid'});
     });

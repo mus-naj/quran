@@ -52,12 +52,10 @@ const runSemantic = process.argv.includes('--semantic');
             await page
                 .getByRole('button', { name: 'ابحث عن إجابة', exact: true })
                 .click();
-            const token = Buffer.from(
-                JSON.stringify({ question }),
-                'utf8',
-            ).toString('base64url');
+            const { QuranSearchLink } = await import('../src/app/core/quran-engine.mjs');
+            const token = QuranSearchLink.encode({ question });
             await page.waitForURL(
-                (url) => url.hash === '#!/questions?q=v1.' + token,
+                (url) => url.hash === '#!/questions?q=' + token,
             );
             await page.locator('.questions-response').waitFor();
         }
@@ -92,7 +90,7 @@ const runSemantic = process.argv.includes('--semantic');
                 .getByText('ما هي دلائل رحمة الله؟', { exact: true })
                 .count(),
         );
-        await page.waitForURL(/#!\/questions\?q=v1\.[\w-]+$/);
+        await page.waitForURL(/#!\/questions\?q=v2\.[\w-]+$/);
         const saved = page.url();
         await page.reload();
         await page.locator('#questions-answer-title').waitFor();

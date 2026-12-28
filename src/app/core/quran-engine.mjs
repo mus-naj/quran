@@ -1,5 +1,6 @@
 import { all_ayat, all_suwar } from '../../generated/corpus.mjs';
 import { QuranQueryBuilder } from '../../generated/query-builder.mjs';
+import { compressText, expandText } from './link-codec.mjs';
 import { toLatin } from './numerals.mjs';
 
 const FATHATAN = "\u064B"; // ً
@@ -546,20 +547,48 @@ var QuranSearchLink = {
         if (compact.word_match === 'contains' && !compact.exclude_part_of_words) delete compact.word_match;
         return compact;
     },
+    // The short form, for page addresses.
     encode: function (params) {
+        params = QuranSearchLink.compact(params);
+        try {
+            var blocks = JSON.parse(params.qb);
+            if (Array.isArray(blocks) && JSON.stringify(blocks) === params.qb) {
+                // The parts are kept as they are, not as quoted text, and the search text is made from them again.
+                if (QuranSearchBlocks.compile(QuranSearchBlocks.normalise(blocks)).query === params.s) delete params.s;
+                params = Object.assign({qb: null}, params, {qb: blocks});
+            }
+        } catch (error) { /* Keep a search without valid parts as it is. */ }
+        return 'v2.' + compressText(JSON.stringify(params));
+    },
+    // The form without compression, for the search library. Its saved files must open in older copies of the site too.
+    encodePlain: function (params) {
         params = QuranSearchLink.compact(params);
         var bytes = encodeURIComponent(JSON.stringify(params)).replace(/%([0-9A-F]{2})/g, function (_, hex) {
             return String.fromCharCode(parseInt(hex, 16));
         });
         return 'v1.' + btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     },
+    isShort: function (q) {
+        return typeof q === 'string' && q.startsWith('v2.');
+    },
+    decode: function (q) {
+        if (QuranSearchLink.isShort(q)) {
+            var params = JSON.parse(expandText(q.slice(3)));
+            if (params && Array.isArray(params.qb)) {
+                if (params.s === undefined) params.s = QuranSearchBlocks.compile(QuranSearchBlocks.normalise(params.qb)).query;
+                params.qb = JSON.stringify(params.qb);
+            }
+            return params;
+        }
+        var bytes = atob(q.slice(3).replace(/-/g, '+').replace(/_/g, '/'));
+        return JSON.parse(decodeURIComponent(Array.from(bytes).map(function (byte) {
+            return '%' + byte.charCodeAt(0).toString(16).padStart(2, '0');
+        }).join('')));
+    },
     parameters: function (raw) {
-        if (typeof raw.q !== 'string' || !/^v1\.[A-Za-z0-9_-]+$/.test(raw.q)) return raw;
+        if (typeof raw.q !== 'string' || !/^v[12]\.[A-Za-z0-9_-]+$/.test(raw.q)) return raw;
         try {
-            var bytes = atob(raw.q.slice(3).replace(/-/g, '+').replace(/_/g, '/'));
-            var decoded = JSON.parse(decodeURIComponent(Array.from(bytes).map(function (byte) {
-                return '%' + byte.charCodeAt(0).toString(16).padStart(2, '0');
-            }).join('')));
+            var decoded = QuranSearchLink.decode(raw.q);
             if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) return raw;
             if (typeof decoded.qb === 'string') {
                 try {
