@@ -66,7 +66,7 @@ function addAfterEachLetter(add_str, str) {
 
     var chars_arr = str.split("");
 
-    var ignored_chars = '\uE002\uE003\uE004\uE006\uE010\uE011\uE012\uE013\uE014\uE015\uE016\uE017\uE018\uE019\uE01A:<>!{}+-.(|)[]*?؟$^ ْ' + numbers + kul_alharakat;
+    var ignored_chars = '\uE002\uE003\uE004\uE006\uE008\uE010\uE011\uE012\uE013\uE014\uE015\uE016\uE017\uE018\uE019\uE01A:<>!{}+-.(|)[]*?؟$^ ْ' + numbers + kul_alharakat;
     const ignored_chars_arr = ignored_chars.split("");
     const count_chars = chars_arr.length;
     for (var i = 0; i < count_chars; i++) {
@@ -85,6 +85,10 @@ function getRegexPatternForString(text, config) {
     // Digits of other scripts act like 0-9. Bare Arabic digits keep their own handling below.
     text = text.replace(/\{[\p{Nd},]+\}/gu, toLatin)
         .replace(/(?![٠-٩])\p{Nd}/gu, toLatin);
+    // The text writes a harakah before its shadda; people type them in either order.
+    text = text.replace(/\u0651([\u064B-\u0650])/g, '$1' + SHADDA);
+    // The dagger alif after a harakah has no key, so «ذَلِكَ» also stands for «ذَٰلِكَ». Expanded last, as \uE008.
+    text = text.replace(/[\u064B-\u0652]+(?![\u064B-\u0652\u0670])/g, '$&\uE008');
     // Protect per-block boundaries from whitespace and letter expansion.
     // Expand them after the remaining search language has been translated.
     text = text.replace(/\(\?<= \)/g, '\uE002').replace(/\(\?= \)/g, '\uE003');
@@ -100,8 +104,10 @@ function getRegexPatternForString(text, config) {
     let optional_kul_alharakat = optionalChars(kul_alharakat);
     text = addAfterEachLetter(optional_kul_alharakat, text);
 
-    // use ".." to match any number of words
-    text = text.replace(/(^|\s)\.\.(\s|$)/g, " .(?: .)*? ");
+    // use ".." to match any number of words, also right after or before the end of an ayah (\uE004)
+    text = text.replace(/(^|\s|\uE004)\.\.(?=(\s|\uE004|$))/g, function (match, before, after) {
+        return (before === '\uE004' ? before : ' ') + '.(?: .)*?' + (after ? '' : ' ');
+    });
     //text = text.replace(/\s\.\.\s/g,"(?:\\s[^"++"])*\\s");
 
     // Keep whole-word wildcards separate from single-letter patterns. A dagger
@@ -122,11 +128,6 @@ function getRegexPatternForString(text, config) {
     });
 
     text = text.replace(/(\d)/g, "\\$1");
-
-    // set SHADDA and Harakah in the proper order
-    text = text.replace(SHADDA + FATHA, FATHA + SHADDA);
-    text = text.replace(SHADDA + KASRA, KASRA + SHADDA);
-    text = text.replace(SHADDA + DAMMA, DAMMA + SHADDA);
 
     var wordMatch = config.wordMatch || (config.excludePartOfWords ? 'whole' : 'contains');
     if (wordMatch === 'whole') {
@@ -163,6 +164,7 @@ function getRegexPatternForString(text, config) {
     text = text.replace(/\uE000/g, '(?:' + wordPattern + ')');
     text = text.replace(/\uE001/g, '(?:' + wordPattern + ')?');
     text = text.replace(/\uE002/g, '(?<= )').replace(/\uE003/g, '(?= )');
+    text = text.replace(/\uE008/g, 'ٰ?');
     text = text.replace(/\uE006/g, '(?:[ا-يآؤئإأٱء]' + optional_kul_alharakat + ')');
     text = text.replace(/[\uE010-\uE01A]/g, function (character) { return character === '\uE01A' ? ',' : String(character.charCodeAt(0) - 0xE010); });
 
