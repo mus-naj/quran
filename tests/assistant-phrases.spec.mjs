@@ -342,6 +342,36 @@ describe('«تتبعها»', () => {
         expect(planRequest('ابحث عن نص «الله» تتبعها ما حكم الربا')).toBeNull();
     });
 
+    it('takes «كلمة» without a text as any word', async () => {
+        for (const [bare, full] of [
+            ['كلمة تتبعها كلمة من جذر «أله»', 'أي كلمة تتبعها كلمة من جذر «أله»'],
+            ['ابحث عن كلمة تتبعها كلمة من جذر «أله»', 'ابحث عن كلمة غير محددة واحدة تتبعها كلمة من جذر «أله»'],
+            ['ابحث عن نص «الله» تتبعها كلمة تتبعها «رحيم»', 'ابحث عن نص «الله» تتبعها أي كلمة تتبعها «رحيم»'],
+            ['ابحث عن نص «الله» تتبعها كلمه', 'ابحث عن نص «الله» تتبعها كلمة غير محددة'],
+            ['كلمة تتبعها «الله» في سورة البقرة', 'أي كلمة تتبعها «الله» في سورة البقرة'],
+            ['كلمة، في بداية الآية فقط تتبعها «الله»', 'أي كلمة تتبعها «الله»، في بداية الآية فقط'],
+            ['آية تشتمل على كلمة تتبعها «الله»', 'آية تشتمل على أي كلمة تتبعها «الله»'],
+            ['آية تشتمل على «الله» تتبعها كلمة و«رحيم»', 'آية تشتمل على «الله» تتبعها أي كلمة و«رحيم»'],
+        ]) {
+            const found = await searchOf(bare);
+            expect(found).withContext(bare).toBeTruthy();
+            expect(found).withContext(bare).toEqual(await searchOf(full));
+            expect(found.blocks.some((block) => block.type === 'word')).withContext(bare).toBe(true);
+        }
+        // Counted without the search: a word right before «الله» in the same ayah.
+        const expected = all_ayat.filter((ayah) => words(ayah).indexOf('الله', 1) > 0).length;
+        expect(expected).toBeGreaterThan(0);
+        expect(ayat(await search('كلمة تتبعها «الله»')).length).toBe(expected);
+    });
+
+    it('keeps «كلمة» as a word of the Quran by itself or in quotation marks', async () => {
+        for (const request of ['كلمة', 'ابحث عن كلمة', 'كلمة في سورة البقرة', 'ابحث عن كلمة «كلمة» كاملة تتبعها «ربك»', 'آية تشتمل على كلمة'])
+            expect((await search(request))[0]).withContext(request).toEqual(jasmine.objectContaining({ type: 'text', value: 'كلمة' }));
+        const next = suggest('كلمة', undefined, { index }).items.find((item) => item.label === 'تتبعها');
+        expect(next.text).toBe('كلمة تتبعها ');
+        expect((await search(next.text + '«الله»'))[0].type).toBe('word');
+    });
+
     it('is offered after every complete request that something can follow', () => {
         const next = (request) => suggest(request, undefined, { index }).items.find((item) => item.kind === 'next');
         for (const request of ['رحمة', 'ابحث عن كلمة «رحمة» كاملة', 'اجمع ٣ كلمات بعد «ولكن»', 'ابحث عن كلمة «رحمة» كاملة تتبعها «من»'])
