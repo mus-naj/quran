@@ -250,7 +250,7 @@ export function createSearchState({
             library.save({
                 name: vm.libraryForm.name,
                 group: vm.libraryForm.group || 'عام',
-                q: QuranSearchLink.encode(currentSearchParameters()),
+                q: QuranSearchLink.encodePlain(currentSearchParameters()),
             });
             vm.libraryForm.filter = null;
             return 'تم حفظ البحث في هذا المتصفح.';
@@ -259,8 +259,13 @@ export function createSearchState({
     vm.openLibrarySearch = function (entry) {
         libraryAction(function () {
             var safe = QuranLibraryData.entry(entry);
-            vm.restoreLocation({ q: safe.q }, true);
-            location.write({ q: safe.q }, { fragment: '' });
+            var link = {
+                q: QuranSearchLink.encode(
+                    QuranSearchLink.parameters({ q: safe.q }),
+                ),
+            };
+            vm.restoreLocation(link, true);
+            location.write(link, { fragment: '' });
             return 'تم فتح البحث المحفوظ.';
         });
     };
@@ -1024,7 +1029,8 @@ export function createSearchState({
         } else {
             filterResults();
         }
-        if (vm.userSearchQuery && !source.q)
+        // An older, longer link becomes a short one once it opens.
+        if (vm.userSearchQuery && !QuranSearchLink.isShort(source.q))
             saveParameters(params, {
                 replace: true,
                 fragment: location.fragment?.(),

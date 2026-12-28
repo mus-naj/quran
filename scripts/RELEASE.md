@@ -9,6 +9,8 @@ Angular runtime and build tools are pinned together in package.json and package-
 
 The questions page is hidden since 2026-12-28: its links are not shown and `#!/questions` opens the search page. To bring it back, set `questionsPageShown` to true in src/app/core/site-pages.mjs, build a release and run check-quran-questions.cjs. While it is hidden, run check-hidden-questions.cjs instead.
 
+Page addresses hold their settings compressed (`q=v2.`, `state=v2.`, src/app/core/link-codec.mjs). Never edit the byte ranges or the dictionary there: shared links depend on them. The longer `v1.` links and the search library's `v1.` entries must keep opening; scripts/check-short-links.cjs checks this.
+
 Hash routes preserve existing `#!/search`, `#!/surah`, `#!/questions`, `#!/roots`, `#!/statistics` and `#!/search-features` links. A stale published document reloads once with the current release ID and keeps the hash. While the app is open, a five-minute or visibility check offers the update. Development builds skip the release check.
 
 D3 is bundled from the pinned npm dependency. The planner and the semantic verse worker still fetch their versioned, same-origin assets only on demand.
