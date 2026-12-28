@@ -2,6 +2,12 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
+const { questionsPageShown } = require('../src/app/core/site-pages.mjs');
+
+if (!questionsPageShown) {
+    console.error('The questions page is hidden: run check-hidden-questions.cjs, or show it in src/app/core/site-pages.mjs and build again.');
+    process.exit(1);
+}
 
 const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 const catalog = JSON.parse(

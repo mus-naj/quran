@@ -2,6 +2,7 @@
 // Usage: node scripts/check-first-press.cjs http://127.0.0.1:8780/quran/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { questionsPageShown } = require('../src/app/core/site-pages.mjs');
 const openManualSearch = require('./open-manual-search.cjs');
 const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 
@@ -65,7 +66,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             await results(page);
             assert.equal(await page.locator('.root-word-chip.on').count(), 1);
         });
-        await check('questions', '#!/questions', async (page, press) => {
+        if (questionsPageShown) await check('questions', '#!/questions', async (page, press) => {
             await page.locator('#questions-input').fill('كيف أدخل الجنة؟');
             await press('.questions-primary');
             await page.locator('#questions-response').waitFor();

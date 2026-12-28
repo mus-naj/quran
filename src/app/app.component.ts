@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { checkRelease, refreshRelease, releaseVersion } from './core/release';
+import { questionsPageShown } from './core/site-pages.mjs';
 
 @Component({
     selector: 'quran-app',
@@ -12,7 +13,9 @@ import { checkRelease, refreshRelease, releaseVersion } from './core/release';
                 <ul>
                     <li><a href="#!/surah">تصفح القرآن الكريم</a></li>
                     <li><a href="#!/search">البحث في القرآن</a></li>
-                    <li><a href="#!/questions">أسئلة من القرآن</a></li>
+                    @if (questionsPageShown) {
+                        <li><a href="#!/questions">أسئلة من القرآن</a></li>
+                    }
                     <li><a href="#!/roots">البحث بالجذر</a></li>
                     <li><a href="#!/statistics">إحصاءات السور</a></li>
                     <li><a href="#!/search-features">مميزات البحث</a></li>
@@ -32,6 +35,7 @@ import { checkRelease, refreshRelease, releaseVersion } from './core/release';
 export class AppComponent {
     readonly availableRelease = signal<string | null>(null);
     readonly refreshApp = refreshRelease;
+    readonly questionsPageShown = questionsPageShown;
 
     constructor() {
         const destroy = inject(DestroyRef);
