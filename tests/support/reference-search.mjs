@@ -270,11 +270,12 @@ function findSide(blocks, ayat, { words, starts, ends, wordMatch, wordRules }) {
                 result.found = true;
                 result.possible.add(text);
             }
-            // Matches do not overlap: the next one starts where this one ends, or later.
+            // Matches do not overlap: the next one starts where this one ends, or later. An excluded one takes no place.
             if (before({ t, k }, free)) continue;
-            free = readings[0];
             const kept = texts(readings[0]);
-            if (kept.length) result.count++;
+            if (!kept.length) continue;
+            free = readings[0];
+            result.count++;
             result.values.push(...kept);
         }
     }

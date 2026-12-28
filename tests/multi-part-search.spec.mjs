@@ -48,10 +48,9 @@ function check(blocks, settings = {}) {
     const expected = referenceSearch(blocks, ayat, { ...settings, words });
     const found = new Map(vm.foundAyat.map((group) => [group.sura_id + ':' + group.verse_id, group]));
     // Where a part can be read in several ways, a word exclusion judges the reading that the page shows.
-    // An excluded match also hides a match that overlaps it; see «Differences» below.
     const oneReading = !blocks.some((block) => block.type === 'exclude' && block.scope === 'word');
     expect(places(vm).filter((place) => !expected.some((item) => item.place === place))).withContext('زائد: ' + name).toEqual([]);
-    expect(expected.filter((item) => (oneReading || (item.certain && item.count)) && !found.has(item.place)).map((item) => item.place))
+    expect(expected.filter((item) => (oneReading || item.certain) && !found.has(item.place)).map((item) => item.place))
         .withContext('ناقص: ' + name).toEqual([]);
     for (const { place, length, certain, count, values, possible } of expected) {
         const group = found.get(place);
@@ -184,10 +183,8 @@ describe('Three parts or more', function () {
                 const [first, second] = neighbours(dice);
                 // Words after a sign that ends its ayah are another question.
                 const left = draw(dice, 1 + dice.below(2), [first], { atEnd: true, tries: 30 });
-                // «كلمة أو أكثر» beside the break has its own spec under «Differences».
-                if (left?.blocks.at(-1).type === 'words') continue;
                 const right = left && draw(dice, 1 + dice.below(2), [second], { atStart: true, tries: 30 });
-                if (right && right.blocks[0].type !== 'words') return { place: left.place, blocks: [...left.blocks, part('ayahBreak'), ...right.blocks], settings: { ayat: around(left.place, 600) } };
+                if (right) return { place: left.place, blocks: [...left.blocks, part('ayahBreak'), ...right.blocks], settings: { ayat: around(left.place, 600) } };
             }
             return null;
         });
@@ -276,40 +273,38 @@ describe('Several parts with known places', function () {
     });
 });
 
-/*
- * Differences that the second count found in the search as it is today. They wait here (xit) until the search is
- * corrected; then «xit» becomes «it». The numbers are ayat found today and ayat that should be found.
- */
-describe('Differences', function () {
-    // Beside a break, «كلمة أو أكثر» stands for exactly one word. 44 ayat of 452.
-    xit('«كلمة أو أكثر» after the end of an ayah takes more than one word', function () {
+/* Searches that this comparison once found wrong. */
+describe('Corrected searches', function () {
+    // It stood for exactly one word there: 44 ayat of 452.
+    it('«كلمة أو أكثر» after the end of an ayah takes more than one word', function () {
         const { places: found } = check([part('text', 'ون', { matchMode: 'ends' }), part('ayahBreak'), part('words'), whole('الله')]);
         expect(found.length).toBe(452);
         expect(check([whole('الرحيم'), part('ayahBreak'), part('words'), whole('الدين')]).places).toEqual(['1:3']);
     });
 
-    // 6 ayat of 80.
-    xit('«كلمة أو أكثر» before the end of an ayah takes more than one word', function () {
+    // The same: 6 ayat of 80.
+    it('«كلمة أو أكثر» before the end of an ayah takes more than one word', function () {
         expect(check([whole('الله'), part('words'), part('ayahBreak'), whole('إن')]).places.length).toBe(80);
     });
 
-    // The Quran text has a dagger alif here, which is not typed: 0 ayat of 270, but 270 without harakat.
-    xit('words typed with harakat match a letter that also has a dagger alif', function () {
+    // The Quran text has a dagger alif here, which is not typed: there were no results, but 270 without harakat.
+    it('words typed with harakat match a letter that also has a dagger alif', function () {
         expect(check([whole('ذَلِكَ'), part('word')]).places.length).toBe(270);
         expect(check([whole('هَذَا'), part('word')]).places.length).toBeGreaterThan(0);
     });
 
-    // Only the first shadda typed before its harakah is put in order: 0 ayat of 252.
-    xit('a shadda typed before its harakah works on every letter', function () {
+    // Only the first shadda typed before its harakah was put in order, so nothing was found.
+    it('a shadda typed before its harakah works on every letter', function () {
         const typed = (value) => value.replace(/([\u064E-\u0650])\u0651/g, '\u0651$1');
         const search = (...values) => check(values.map((value) => part('text', value, { join: 'space' }))).places;
         expect(search('إِنَّ', 'اللَّهَ').length).toBe(252);
         expect(search(typed('إِنَّ'), typed('اللَّهَ')).length).toBe(252);
     });
 
-    // An excluded match hides the match that overlaps it: «يُكَذِّبُونَ بِيَوْمِ» is lost to «الَّذِينَ يُكَذِّبُونَ». 15 ayat of 4212.
-    xit('a word exclusion keeps a match that overlaps an excluded one', function () {
-        const { vm } = search([part('text', 'ن'), part('exclude', '', { scope: 'word', choices: [{ value: 'الذين' }] }), part('word')]);
-        expect(places(vm)).toContain('83:11');
+    // An excluded match hid the match that overlaps it: «يُكَذِّبُونَ بِيَوْمِ» was lost to «الَّذِينَ يُكَذِّبُونَ».
+    it('a word exclusion keeps a match that overlaps an excluded one', function () {
+        const found = check([part('text', 'ن'), part('exclude', '', { scope: 'word', choices: [{ value: 'الذين' }] }), part('word')]).places;
+        expect(found.length).toBe(4212);
+        expect(found).toContain('83:11');
     });
 });

@@ -414,6 +414,9 @@ export function createSearchState({
                 count++;
                 if (!wordRules) ranges.push(match.indices[0]);
                 values.push(...found.map((value) => value.replaceAll(BOUNDARY, '۝')));
+            } else {
+                // An excluded match must not hide another one that starts inside it.
+                regex.lastIndex = match.index + 1;
             }
         }
         return { values, ranges, count };
