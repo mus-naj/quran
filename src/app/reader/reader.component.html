@@ -66,12 +66,12 @@
                                 }
                             }
                             <p [id]="anchor(ayah)" class="ayah" [class.selected]="isSelected(ayah)"
-                               [attr.aria-current]="isSelected(ayah) ? 'true' : null">
-                                {{ayah.text}}
+                               [attr.aria-current]="isSelected(ayah) ? 'true' : null">{{ayah.text.trim()}}
                                 <a class="link" [href]="ayahHref(ayah)"
                                    [attr.aria-label]="'رابط الآية ' + ayah.verse_id"
-                                   (click)="scrollIfCurrent($event, anchor(ayah))">({{ayah.verse_id}})</a>
-                            </p>
+                                   (click)="scrollIfCurrent($event, anchor(ayah))">({{ayah.verse_id}})</a></p>
+                            <!-- Outside the ayah: a space at its start would leave a piece of its highlight on the line before. -->
+                            {{' '}}
                         }
                         <footer>
                             @if (selectedPage) {

@@ -36,6 +36,22 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             assert.deepEqual(await marked(), []);
             await fits();
 
+            // The highlight of an ayah starts at its own first word, never on the line before,
+            // wherever the lines break; and a space still parts it from the ayah before.
+            await page.goto(base + '#!/surah?id=28');
+            await page.locator('#ayah-88').waitFor();
+            for (let step = 0; step < 40; step++) {
+                await page.setViewportSize({ width: width - step * 2, height: 900 });
+                const stray = await page.locator('.ayah').evaluateAll((all) =>
+                    all.filter((item) => item.getClientRects()[0].width < 1).map((item) => item.id));
+                assert.deepEqual(stray, [], 'pieces of ayat on the line before at width ' + (width - step * 2));
+            }
+            await page.setViewportSize({ width, height: 900 });
+            const gap = await page.evaluate(() =>
+                document.getElementById('ayah-1').getBoundingClientRect().left -
+                document.getElementById('ayah-2').getClientRects()[0].right);
+            assert.ok(gap > 2, 'a space between two ayat');
+
             // A link marks its ayat and opens at the first one.
             await page.goto(base + '#!/surah?id=2&ayat=255,285-286');
             await inView('ayah-255');
