@@ -113,7 +113,7 @@ const PHRASES = [
     { intent: 'letter_optional', say: 'ابحث عن {end} ثم الحرف الاختياري {letter} ثم {end} متصلة', build: (q) => [text(q[0]), { type: 'letter', value: q[1], letterMode: 'specific', letterOptional: true }, text(q[2])] },
     ...symbolPhrases(),
 
-    { intent: 'word_only', say: 'ابحث عن كلمة غير محددة واحدة', build: () => [{ type: 'word' }] },
+    { intent: 'word_only', say: 'ابحث عن كلمة غير محددة واحدة', build: () => [{ type: 'word' }], also: ['ابحث عن أي كلمة', 'أي كلمة'] },
     { intent: 'words_only', say: 'ابحث عن كلمة مجهولة أو أكثر', build: () => [{ type: 'words' }] },
     { intent: 'letters_one_only', say: 'ابحث عن حرف واحد مجهول بالضبط', build: () => [{ type: 'letters', repetition: 'one' }] },
     { intent: 'letters_many_only', say: 'ابحث عن حرف مجهول واحد أو أكثر', build: () => [{ type: 'letters', repetition: 'oneOrMore' }] },
@@ -493,7 +493,7 @@ const PART_STARTS = [...new Set(AYAH_PARTS.flatMap(({ say, also = [] }) => [say,
 /** Whether «و» begins another part of the ayah: a quoted text, «وكلمة …», or the beginning of such words. */
 function beginsPart(before, rest) {
     // «حرف واحد», «حرف مجهول واحد» and «كلمة واحدة».
-    if (/(?:حرف|كلم[ةه]|مجهول[ةه]?)\s*$/.test(before)) return false;
+    if (/(?:حرف|كلم[ةه]|مجهول[ةه]?)\s*$/.test(before) && 'احده'.startsWith(fold(/^\s*([\u0621-\u0652]*)/.exec(rest)[1])) && !/^\s*[\u0001\p{Nd}]/u.test(rest)) return false;
     if (/^\s*\p{Nd}/u.test(rest)) return true;
     // «و «…» بأي ترتيب وبينهما …» is one part about two texts.
     if (/^\s*\u0001/.test(rest)) return !/^\s*\u0001+\s*ب/.test(rest);
@@ -630,13 +630,34 @@ function separateTexts(request, parts) {
     });
 }
 
+/** «كلمة» without quotation marks and with nothing after it. */
+const isBareWord = (typed) => /^(?:ا?بحث عن )?كلمه$/.test(readFrame(typed)?.frame ?? '');
+
+/**
+ * «كلمة تتبعها …» and «… تتبعها كلمة» mean any word there, like «أي كلمة».
+ * Without a word before or after it, «كلمة» is still that word of the Quran.
+ */
+function planBareWord(request, parts, at) {
+    const { kind, start, end } = parts[at];
+    const typed = request.slice(start, end);
+    if (kind === 'join' || (kind !== 'next' && parts[at + 1]?.kind !== 'next') || !isBareWord(typed)) return null;
+    const phrase = PHRASES.find(({ intent }) => intent === 'word_only');
+    return {
+        phrase,
+        problem: '',
+        proposal: proposalOf({ ...readFrame(typed), phrase }),
+        reading: { text: '', quotes: [], roots: [], literal: false, simple: false, unclear: false },
+    };
+}
+
 function planParts(request, split) {
     const parts = separateTexts(request, split);
     const typed = request.slice(parts[0].start, parts[0].end);
     const isAyah = parts[0].kind === 'head';
     if (isAyah && !typed.trim()) return null;
-    let head = isAyah ? planPart(typed, AYAH) : planSingle(typed);
-    const plain = !isAyah && head && !planPhrase(typed) && plainText(typed);
+    const anyWord = planBareWord(request, parts, 0);
+    let head = anyWord ?? (isAyah ? planPart(typed, AYAH) : planSingle(typed));
+    const plain = !isAyah && !anyWord && head && !planPhrase(typed) && plainText(typed);
     if (plain && parts[1].kind === 'next') head = planText(plain, wholeWhenFound(plain.value));
     if (!head?.proposal) return head;
     const wrong = (problem) => ({ phrase: head.phrase, problem, proposal: null, reading: null });
@@ -645,12 +666,13 @@ function planParts(request, split) {
     const first = readingOf(head);
     const reading = { ...first, quotes: [...first.quotes], roots: [...first.roots] };
     const settings = { ...head.proposal.settings };
-    for (const { kind, start, end } of parts.slice(1)) {
+    for (const [at, { kind, start, end }] of parts.entries()) {
+        if (!at) continue;
         const last = blocks.filter((block) => !QuranSearchBlocks.isCondition(block)).at(-1);
         if (!last) return wrong('هذا شرط على الآية كلها، فلا يتبعه جزء آخر.');
         const isJoined = kind === 'join';
         if (!request.slice(start, end).trim()) return wrong('اختر الجزء التالي من الاقتراحات، أو احذف «' + { next: NEXT, join: JOIN, ayah: NEXT_AYAH, and: AND }[kind] + '».');
-        const part = planPart(request.slice(start, end), GRAMMARS[kind]);
+        const part = planBareWord(request, parts, at) ?? planPart(request.slice(start, end), GRAMMARS[kind]);
         if (!part) return null;
         if (part.problem) return wrong(part.problem);
         const [begin, ...others] = part.proposal.blocks;
@@ -1165,7 +1187,9 @@ function additionsTo(request, { index }) {
     // Texts that the Quran lacks can only be widened to their root; what follows them cannot be known yet.
     const hasText = !plain || isInQuran(plain.value);
     const works = (text) => text.length <= 640 && Boolean(planRequest(text)?.proposal);
-    const links = [add('next', AND + ' …', request + ' ' + AND, 'أضف جزءاً آخر في الآية نفسها'), ...[[NEXT, 'أضف الجزء التالي', plain && writeText(plain, wholeWhenFound(plain.value).matchMode)],
+    // «كلمة تتبعها» is any word, and not the word «كلمة».
+    const anyWord = plain && isBareWord(request);
+    const links = [add('next', AND + ' …', request + ' ' + AND, 'أضف جزءاً آخر في الآية نفسها'), ...[[NEXT, anyWord ? 'أي كلمة، ثم الجزء التالي' : 'أضف الجزء التالي', plain && !anyWord && writeText(plain, wholeWhenFound(plain.value).matchMode)],
         [JOIN, 'أكمل داخل الكلمة نفسها', plain && writeText(plain, 'contains')],
         [NEXT_AYAH, 'في الآية التالية مباشرة', plain && writeText(plain, 'contains')]]
         .map(([label, hint, start]) => add('next', label, (start || request) + ' ' + label + ' ', hint))]
