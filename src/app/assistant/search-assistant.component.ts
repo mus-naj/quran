@@ -7,6 +7,7 @@ import { QuranSearchBlocks as QuranQueryBuilder } from '../core/quran-engine.mjs
 import { QuranRoots } from '../core/quran-roots.mjs';
 import { hasRelated } from '../core/related-words.mjs';
 import { releaseVersion } from '../core/release';
+import { questionsPageShown } from '../core/site-pages.mjs';
 import { absentTexts, describeSearch, planRequest, suggest } from './assistant-phrases.mjs';
 import { askForRoots, canChooseRoots, chooseGroup, chooseRoots, readRequest, simpleProposal } from './assistant-roots.mjs';
 import {
@@ -392,7 +393,8 @@ export class SearchAssistantComponent {
                 proposal: null,
                 message: plan ? message : this.completions().length
                     ? 'لم أفهم هذه الصياغة. اختر أقرب صيغة من الاقتراحات.'
-                    : 'لم أفهم هذه الصياغة. اكتب كلمة وردت في القرآن ثم اختر من الاقتراحات. وللأسئلة عن المعاني استخدم صفحة الأسئلة.',
+                    : 'لم أفهم هذه الصياغة. اكتب كلمة وردت في القرآن ثم اختر من الاقتراحات.'
+                        + (questionsPageShown ? ' وللأسئلة عن المعاني استخدم صفحة الأسئلة.' : ''),
             });
             return;
         }

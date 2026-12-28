@@ -13,6 +13,7 @@ import { SearchAssistantComponent } from '../assistant/search-assistant.componen
 import { pageOf, readerLinks } from '../core/mushaf.mjs';
 import { NumberDigitsDirective } from '../core/number-digits.directive';
 import { PageLocation } from '../core/page-location';
+import { questionsPageShown } from '../core/site-pages.mjs';
 import { RelatedBlockComponent } from './related-block.component';
 import { RootBlockComponent } from './root-block.component';
 import { RootWordsComponent } from './root-words.component';
@@ -36,6 +37,7 @@ export class SearchComponent {
     });
 
     readonly pageOf = pageOf;
+    readonly questionsPageShown = questionsPageShown;
     private linkedResults: { ayat: unknown[] }[] | undefined;
     private links: ReturnType<typeof readerLinks>;
 
