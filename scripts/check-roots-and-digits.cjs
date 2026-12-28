@@ -1,6 +1,7 @@
 // Usage: node scripts/check-roots-and-digits.cjs http://127.0.0.1:8780/quran/
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { questionsPageShown } = require('../src/app/core/site-pages.mjs');
 const openManualSearch = require('./open-manual-search.cjs');
 const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
 
@@ -64,13 +65,15 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
         await page.locator('#surah-search-number').fill('३६');
         assert.equal(await page.locator('#suwar-list a').getAttribute('href'), '#!/surah?id=36#surah');
 
-        await page.goto(base + '#!/questions');
-        await page.locator('.questions-examples button').first().waitFor();
-        for (const question of ['२:२५५', 'الآية ২৫৫ من سورة البقرة']) {
-            await page.locator('#questions-input').fill(question);
-            await page.locator('#questions-input').press('Enter');
-            await page.locator('.questions-submitted').getByText(question, { exact: true }).waitFor();
-            assert.equal(await page.locator('.questions-related a').getAttribute('href'), '#!/surah?id=2#ayah-255');
+        if (questionsPageShown) {
+            await page.goto(base + '#!/questions');
+            await page.locator('.questions-examples button').first().waitFor();
+            for (const question of ['२:२५५', 'الآية ২৫৫ من سورة البقرة']) {
+                await page.locator('#questions-input').fill(question);
+                await page.locator('#questions-input').press('Enter');
+                await page.locator('.questions-submitted').getByText(question, { exact: true }).waitFor();
+                assert.equal(await page.locator('.questions-related a').getAttribute('href'), '#!/surah?id=2#ayah-255');
+            }
         }
 
         await page.locator('#main-menu').getByRole('link', { name: 'البحث بالجذر', exact: true }).click();

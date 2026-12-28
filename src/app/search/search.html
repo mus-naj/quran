@@ -4,7 +4,9 @@
             <span class="eyebrow">تدبّر الكلمات · اكتشف السياق</span>
             <h1>ابحث في القرآن بطريقتك</h1>
             <p class="description">اكتب كلمة أو عبارة واضغط «ابحث»، أو اختر من الاقتراحات لبحث أدق.</p>
-            <a class="questions-entry-link" href="#!/questions">لديك سؤال؟ اقرأ الآيات المرتبطة به ←</a>
+            @if (questionsPageShown) {
+                <a class="questions-entry-link" href="#!/questions">لديك سؤال؟ اقرأ الآيات المرتبطة به ←</a>
+            }
         </div>
         <quran-search-assistant [searchProposal]="searchProposal" [openRequest]="vm.searchRequest"></quran-search-assistant>
         <details class="search-library">
