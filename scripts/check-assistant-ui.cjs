@@ -79,7 +79,7 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
             await initial.waitFor();
             assert.equal(await initial.inputValue(), "علم");
             await page.locator(".assistant-search").click();
-            await page.waitForURL(/q=v1\./);
+            await page.waitForURL(/q=v2\./);
             const saved = page.url();
             await page.reload();
             await page.waitForSelector(".surrounding-controls");

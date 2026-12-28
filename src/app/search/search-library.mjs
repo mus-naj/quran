@@ -113,7 +113,7 @@ export const QuranLibraryData = {
         return {
             name: entry.name.trim(),
             group: entry.group.trim(),
-            q: QuranSearchLink.encode(safe),
+            q: QuranSearchLink.encodePlain(safe),
             createdAt: timestamp(entry.createdAt),
             updatedAt: timestamp(entry.updatedAt),
         };

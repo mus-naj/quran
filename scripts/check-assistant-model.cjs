@@ -147,14 +147,14 @@ const base = process.argv[2] || "http://127.0.0.1:8780/quran/";
                 fullPage: true,
             });
         await assertProposal(gold);
-        await page.waitForURL(/q=v1\./);
+        await page.waitForURL(/q=v2\./);
         const saved = page.url();
         await page.reload();
         await page.waitForSelector(".query-block");
         const serialized = new URLSearchParams(new URL(saved).hash.split("?")[1].split("#")[0]).get("q");
-        assert.match(serialized, /^v1\.[\w-]+$/);
-        const compact = JSON.parse(Buffer.from(serialized.slice(3), "base64url").toString("utf8"));
-        const restored = JSON.parse(compact.qb);
+        assert.match(serialized, /^v2\.[\w-]+$/);
+        const { QuranSearchLink } = await import("../src/app/core/quran-engine.mjs");
+        const restored = JSON.parse(QuranSearchLink.parameters({ q: serialized }).qb);
         assert.equal(restored[0].type, gold.blocks[0].type);
         assert.equal(restored[0].value, gold.blocks[0].value);
         if (gold.settings) {

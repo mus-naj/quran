@@ -304,14 +304,13 @@ var QuranRoots = (function () {
         return tokens.length === 1 ? tokens[0] : '(?:' + tokens.join('|') + ')';
     }
 
-    // A link to the main search page matching any of the forms as whole words (exact vowelling).
+    // The settings of a search on the main page for any of the forms as whole words (exact vowelling).
     // With a root, the search page opens it as a «كلمات من جذر» part that the user can combine with others.
-    function searchLink(forms, root, word, lemmas) {
+    function searchParameters(forms, root, word, lemmas) {
         var query = formsQuery(forms);
-        var link = '#!/search?s=' + encodeURIComponent(query);
-        if (!root) return link;
+        if (!root) return {s: query};
         var block = {type: 'root', value: word || Array.from(root).join(' '), root: root, lemmas: lemmas || [], query: query};
-        return link + '&qb=' + encodeURIComponent(JSON.stringify([block]));
+        return {s: query, qb: JSON.stringify([block])};
     }
 
     var indexPromise = null, modelPromise = null;
@@ -335,7 +334,7 @@ var QuranRoots = (function () {
     }
 
     return {normalizeWord: normalizeWord, modelText: modelText, compatible: compatible, siteTokens: siteTokens, RootModel: RootModel, RootIndex: RootIndex,
-        ayatFor: ayatFor, formsQuery: formsQuery, searchLink: searchLink, loadIndex: loadIndex, loadModel: loadModel};
+        ayatFor: ayatFor, formsQuery: formsQuery, searchParameters: searchParameters, loadIndex: loadIndex, loadModel: loadModel};
 })();
 
 export { QuranRoots };

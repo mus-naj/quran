@@ -467,7 +467,7 @@ describe('Cross-ayah searches', function () {
         vm.filtersChanged();
         vm.copySearchLink();
         var copied = vm.shareUrl;
-        expect(copied).toMatch(/#!\/search\?q=v1\.[A-Za-z0-9_-]+$/);
+        expect(copied).toMatch(/#!\/search\?q=v2\.[A-Za-z0-9_-]+$/);
         expect(copied).not.toMatch(/[\u0600-\u06ff\uE004\s<>"{}]/);
         var params = {};
         copied
@@ -508,7 +508,7 @@ describe('Legacy structure migration', function () {
         };
         const location = createLocation(old, 'main-container');
         let vm = initState(location);
-        expect(location.read().q).toMatch(/^v1\.[A-Za-z0-9_-]+$/);
+        expect(location.read().q).toMatch(/^v2\.[A-Za-z0-9_-]+$/);
         expect(location.read().qb).toBeUndefined();
         expect(location.fragment()).toBe('main-container');
         expect(vm.queryBlocks[0].type).toBe('context');
@@ -572,7 +572,7 @@ describe('Local search library storage and portable files', function () {
         return {
             name: name || 'بحث',
             group: group || 'عام',
-            q: QuranSearchLink.encode({
+            q: QuranSearchLink.encodePlain({
                 s: QuranQueryBuilder.compile([block]).query,
                 qb: JSON.stringify([block]),
                 ayah: 2,
@@ -659,7 +659,7 @@ describe('Local search library storage and portable files', function () {
             JSON.stringify({ format: 'other', version: 1, searches: [] }),
             file([
                 Object.assign(search(), {
-                    q: QuranSearchLink.encode({
+                    q: QuranSearchLink.encodePlain({
                         s: 'قال',
                         filter_results: true,
                     }),
@@ -673,7 +673,7 @@ describe('Local search library storage and portable files', function () {
         });
         var safe = QuranLibraryData.entry(
             Object.assign(search(), {
-                q: QuranSearchLink.encode({
+                q: QuranSearchLink.encodePlain({
                     s: 'قال',
                     destination: 'https://bad.example',
                 }),
@@ -917,7 +917,7 @@ describe('Applying an assistant proposal to the existing builder', function () {
         expect(saved.surah).toBe(1);
         expect(saved.ayah).toBe(2);
         expect(JSON.parse(saved.qb)[1].type).toBe('ayahBreak');
-        expect(location.read().q).toMatch(/^v1\./);
+        expect(location.read().q).toMatch(/^v2\./);
     });
     it('keeps all three global options through apply, save and undo', function () {
         vm.searchConfig.searchFromBeginning = true;

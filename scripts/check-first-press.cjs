@@ -41,7 +41,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             () => Math.abs(document.getElementById('main-container').getBoundingClientRect().top) < 2,
         );
         assert.equal(await page.locator('.builder-error, .builder-submit .field-hint').count(), 0);
-        assert.match(page.url(), /q=v1\./);
+        assert.match(page.url(), /q=v2\./);
     };
     try {
         await check('root word', '#!/search', async (page, press) => {
