@@ -52,11 +52,11 @@
 .resume b { color: var(--text); }
 
 .surah-head { margin-block: 24px; text-align: center; }
-.surah-head h1 { margin: 0; font-family: Amiri, 'Noto Sans Arabic', serif; font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.6; }
+.surah-head h1 { margin: 0; font-family: 'Scheherazade New', 'Noto Sans Arabic', serif; font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.6; }
 .surah-head p { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin: 0; color: var(--muted); font-size: .9rem; }
 .page-title { margin: 0; text-align: center; font-size: 1.3rem; }
 
-.mushaf-page { margin-block: 20px; padding: 14px clamp(14px, 4vw, 40px) 14px; border: 1px solid var(--frame); border-radius: 6px; outline: 1px solid var(--frame); outline-offset: -6px; background: var(--paper); scroll-margin-top: 76px; font-family: Amiri, 'Noto Sans Arabic', serif; font-size: calc(clamp(1.45rem, 1.2rem + 1vw, 1.8rem) * var(--quran-scale, 1)); line-height: 2.15; text-align: justify; }
+.mushaf-page { margin-block: 20px; padding: 14px clamp(14px, 4vw, 40px) 14px; border: 1px solid var(--frame); border-radius: 6px; outline: 1px solid var(--frame); outline-offset: -6px; background: var(--paper); scroll-margin-top: 76px; font-family: 'Scheherazade New', 'Noto Sans Arabic', serif; font-size: calc(clamp(1.45rem, 1.2rem + 1vw, 1.8rem) * var(--quran-scale, 1)); line-height: 2.15; text-align: justify; }
 .page-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 6px; color: var(--muted); font-family: 'Noto Sans Arabic', sans-serif; font-size: .8rem; line-height: 2; }
 .mushaf-page h2 { margin: .4em 0 0; color: var(--strong); font-size: 1.15em; line-height: 1.8; text-align: center; }
 .basmala { margin: 0 0 .1em; text-align: center; }

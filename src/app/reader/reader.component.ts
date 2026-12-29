@@ -115,16 +115,18 @@ export class ReaderComponent {
     private inPlace = false;
 
     private observer?: IntersectionObserver;
+    private placeHolder?: ResizeObserver;
     private moved = false;
 
     constructor() {
         const view = this.document.defaultView!;
         const move = () => (this.moved = true);
-        const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+        const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'click'];
         for (const name of gestures) view.addEventListener(name, move, { passive: true });
         inject(DestroyRef).onDestroy(() => {
             for (const name of gestures) view.removeEventListener(name, move);
             this.observer?.disconnect();
+            this.placeHolder?.disconnect();
             this.document.body.classList.remove('night-reading');
         });
         this.showNight();
@@ -438,17 +440,13 @@ export class ReaderComponent {
         const pages = this.pages;
         const current = () => this.pages === pages && this.location.fragment() === fragment;
         this.moved = false;
+        this.placeHolder?.disconnect();
         this.afterRender(() => {
             if (!current()) return;
             if (place) this.scroll(place);
             if (opened) this.showCurrentInIndex();
             this.watchPages(remember);
-            // The Quran font can arrive after the text and move it.
-            if (place) {
-                void this.document.fonts?.load('1em Amiri', 'ا').then(() => {
-                    if (!this.moved && current()) this.scroll(place);
-                }, () => undefined);
-            }
+            if (place) this.holdPlace(place);
         });
     }
 
@@ -463,6 +461,18 @@ export class ReaderComponent {
         }
         const rest = text.slice(end).trimEnd();
         return rest ? [...pieces, { text: rest, hit: false }] : pieces;
+    }
+
+    /**
+     * The fonts can arrive after the text and change its height, which moves the ayah away in Safari. Until the visitor
+     * does something, every change of height brings the place back.
+     */
+    private holdPlace(place: string): void {
+        this.placeHolder = new ResizeObserver(() => {
+            if (this.moved) this.placeHolder?.disconnect();
+            else this.scroll(place);
+        });
+        this.placeHolder.observe(this.host);
     }
 
     /** Follow the page that crosses the upper part of the screen. */
