@@ -81,6 +81,23 @@ function addAfterEachLetter(add_str, str) {
     return str_result;
 }
 
+/*
+ * In four ayat the mushaf joins the lam to «ما» and parts it from its word: «فَمَالِ الَّذِينَ» (70:36), «فَمَالِ هَؤُلَاءِ» (4:78),
+ * «مَالِ هَذَا» (18:49, 25:7). People type «فما للذين», so these words, typed one after the other, stand for both spellings.
+ */
+const typed_marks = '[' + FATHATAN + '-' + SUKUN + ']*';
+const parted_lam = new RegExp(
+    '(م' + typed_marks + 'ا' + typed_marks + ')' +
+    // What compile() writes between two parts that may touch.
+    '((?:\\(\\?= \\))? +(?:\\(\\?<= \\))?)(\\(\\?:\\. \\)\\{0,\\d+\\}\\??)?' +
+    '(ل' + typed_marks + ')' +
+    '(?:(ل' + typed_marks + 'ذ' + typed_marks + 'ي' + typed_marks + 'ن)|(?=ه' + typed_marks + '\u0670?(?:ذ' + typed_marks + 'ا|ؤ' + typed_marks + 'ل' + typed_marks + 'ا' + typed_marks + 'ء)))', 'g');
+function withPartedLam(text) {
+    return text.replace(parted_lam, function (typed, ma, space, gap, lam, rest) {
+        return '(?:' + typed + '|' + ma + lam + space + (rest ? 'ا' + rest : '') + ')';
+    });
+}
+
 /**
  * Whether a repeated group holds another repetition, such as «((.)+)+». Looking for one can take the browser
  * longer than anyone waits, and a link can carry any search, so it must not freeze the page of who opens it.
@@ -107,6 +124,7 @@ function getRegexPatternForString(text, config) {
         .replace(/(?![٠-٩])\p{Nd}/gu, toLatin);
     // The text writes a harakah before its shadda; people type them in either order.
     text = text.replace(/\u0651([\u064B-\u0650])/g, '$1' + SHADDA);
+    text = withPartedLam(text);
     // The dagger alif after a harakah has no key, so «ذَلِكَ» also stands for «ذَٰلِكَ». Expanded last, as \uE008.
     text = text.replace(/[\u064B-\u0652]+(?![\u064B-\u0652\u0670])/g, '$&\uE008');
     // Protect per-block boundaries from whitespace and letter expansion.

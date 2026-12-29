@@ -578,3 +578,16 @@ describe('Every option of the parts editor', () => {
             expect(labels(typed)).withContext(typed).toMatch(wanted);
     });
 });
+
+describe('A pair that the mushaf spells another way', function () {
+    it('is a known request, and is not called absent', function () {
+        for (const request of ['ابحث عن كلمة «فما» كاملة تتبعها كلمة «للذين»', 'فما للذين']) {
+            const plan = planRequest(request);
+            expect(absentTexts(plan)).withContext(request).toEqual([]);
+            const { query } = QuranSearchBlocks.compile(plan.proposal.blocks);
+            const regex = getRegexPatternForString(query, { wordMatch: 'contains' });
+            const places = all_ayat.filter((ayah) => ayah.text.search(regex) >= 0).map((ayah) => ayah.sura_id + ':' + ayah.verse_id);
+            expect(places).withContext(request).toEqual(['70:36']);
+        }
+    });
+});
