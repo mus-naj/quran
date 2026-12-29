@@ -477,12 +477,15 @@ const word = (source) => '(?<![\\u0621-\\u0652\\u0670])' + source + '(?![\\u0621
 const AYAH_WITH = '(?:ال)?[آا]ي[ةه]\\s+(?:(?:تشتمل|تحتوي)(?:\\s+عل[ىي])?|تضم)(?![\\u0621-\\u0652\\u0670])';
 /** «آية تشتمل على» at the beginning of a request. */
 const HEAD = new RegExp('^\\s*(?:[اأإ]?بحث\\s+عن\\s+)?' + AYAH_WITH, 'u');
+/** «في الآية الأخيرة» or «في آخر آية»; «في آخر الآية» is the end of any ayah. */
+const LAST_AYAH = 'في\\s+(?:ال[آا]ي[ةه]\\s+ال[أا]خير[ةه]|[آا]خر\\s+[آا]ي[ةه])';
 /** What begins another part or condition of a request: «تتبعها», «تتصل بها», «تليها آية تشتمل على», a clause, or a place in the Quran. */
 const BOUNDARIES = new RegExp(
     '(?<next>' + word('و?[تي]تبعه(?:ا|ما)?') + ')|(?<join>' + word('و?[تي]تصل به(?:ا|ما)?') + ')' +
     '|(?<ayah>' + word('و?[تي]ليها\\s+' + AYAH_WITH) + ')' +
     '|(?<clause>' + word('و(?:استبعد|اشترط)') + ')' +
-    '|(?<place>' + word('(?:في|من)\\s+(?:سورة|سوره|السورة)') + '|' + word('في\\s+ال[آا]ية') + '(?=\\s+(?:رقم\\s+)?\\p{Nd}))' +
+    '|(?<place>' + word(LAST_AYAH + '(?:\\s+(?:من|في)\\s+(?:كل\\s+سور[ةه]|كل\\s+السور|السور[ةه]))?') +
+    '|' + word('(?:في|من)\\s+(?:سورة|سوره|السورة)') + '|' + word('في\\s+ال[آا]ية') + '(?=\\s+(?:رقم\\s+)?\\p{Nd}))' +
     '|(?<and>(?<![\\u0621-\\u0652\\u0670])و(?=\\s*(?:$|[\\u0001\\u0621-\\u064A\\p{Nd}])))', 'gu',
 );
 
@@ -715,23 +718,25 @@ function finish(plan) {
     return error && blocks.some((block) => block.type !== 'allRoots') ? wrong(error) : plan;
 }
 
-/** «سورة البقرة», «سورة ٢ آية ٢٥٥» or «الآية رقم ٥»: {surah, ayah, settings}, {problem}, or null. */
+/** «سورة البقرة», «سورة ٢ آية ٢٥٥», «الآية رقم ٥» or «الآية الأخيرة»: {surah, ayah, settings}, {problem}, or null. ayah: a number, or 'last'. */
 function readPlace(typed) {
     const parsed = readFrame(typed);
     if (!parsed || parsed.quotes.length || parsed.listMode) return null;
     const { settings } = parsed;
     const rest = [...foldedSettings, ...foldedLimits].reduce((left, [, label]) => left.replaceAll(label, ' '), fold(toLatin(typed)))
         .replace(PUNCTUATION, ' ').replace(/\s+/g, ' ').trim();
+    if (/^في (?:الايه الاخيره|اخر ايه)(?: (?:من|في) (?:كل سوره|كل السور|السوره))?$/.test(rest)) return { surah: null, ayah: 'last', settings };
     const ayahOnly = /^في الايه (?:رقم )?([0-9]+)$/.exec(rest);
     if (ayahOnly) {
         const ayah = Number(ayahOnly[1]);
         return ayah >= NUMBERS.ayah.min && ayah <= NUMBERS.ayah.max ? { surah: null, ayah, settings } : { problem: NUMBERS.ayah.message };
     }
-    const found = /^(?:في|من) (?:ال)?سوره (?:رقم )?(.+?)(?: (?:في )?(?:ال)?ايه (?:البدايه )?(?:رقم )?([0-9]+))?$/.exec(rest);
+    const found = /^(?:في|من) (?:ال)?سوره (?:رقم )?(.+?)(?: (?:في )?(?:ال)?ايه (?:البدايه )?(?:رقم )?([0-9]+)| ((?:ال)?ايه الاخيره|اخر ايه))?$/.exec(rest);
     if (!found) return null;
     const surah = /^[0-9]+$/.test(found[1]) ? Number(found[1]) : surahNamed(found[1])?.order;
     if (!surah) return null;
     if (surah < 1 || surah > all_suwar.length) return { problem: NUMBERS.surah.message };
+    if (found[3]) return { surah, ayah: 'last', settings };
     const ayah = found[2] ? Number(found[2]) : null;
     const { title, ['number of ayat']: ayat } = all_suwar[surah - 1];
     if (ayah !== null && (ayah < 1 || ayah > ayat)) return { problem: 'آيات سورة ' + title.replace(HARAKAT, '') + ' ' + arabicDigits(ayat) + ' فقط.' };
@@ -761,8 +766,11 @@ function planConditions(request) {
         if (found.problem) return wrong(found.problem);
         if (!mergeSettings(settings, found.settings ?? found.proposal.settings)) return wrong('اختر حداً واحداً للبحث كله.');
         if (kind === 'place') {
-            if (reference.surah !== null || reference.ayah !== null) return wrong('اختر موضعاً واحداً للبحث.');
-            reference = { surah: found.surah, ayah: found.ayah };
+            // «في سورة البقرة» and «في الآية الأخيرة» are one place, in any order.
+            const [surahOnly, lastOnly] = reference.ayah === 'last' ? [found, reference] : [reference, found];
+            const isOnePlace = lastOnly.ayah === 'last' && lastOnly.surah === null && surahOnly.ayah === null;
+            if (!isOnePlace && (reference.surah !== null || reference.ayah !== null)) return wrong('اختر موضعاً واحداً للبحث.');
+            reference = { surah: found.surah ?? reference.surah, ayah: found.ayah ?? reference.ayah };
             continue;
         }
         blocks.push(...found.proposal.blocks);
@@ -793,7 +801,8 @@ export function describeSearch({ blocks, reference, settings }) {
     return [
         (blocks.some(isApart) ? AYAH_HEAD + ' ' : '') + parts.join(''),
         reference?.surah ? 'في سورة ' + all_suwar[reference.surah - 1].title.replace(HARAKAT, '') : '',
-        reference?.ayah ? 'في الآية رقم ' + arabicDigits(reference.ayah) : '',
+        reference?.ayah === 'last' ? (blocks.some((block) => block.type === 'ayahBreak') ? 'تنتهي بالآية الأخيرة من السورة' : 'في الآية الأخيرة من السورة')
+            : reference?.ayah ? 'في الآية رقم ' + arabicDigits(reference.ayah) : '',
         ...SETTINGS.filter(([key]) => settings?.[key]).map(([, label]) => label),
         ...LIMITS.filter(([key]) => key === settings?.wordMatch).map(([, label]) => label),
     ].filter(Boolean).join('، ');
@@ -1204,6 +1213,7 @@ function additionsTo(request, { index }) {
         reading.quotes.every((value) => value.split(/\s+/).some((word) => knownRoot(word, index)))) offer('مع المشتقات', 'كل كلمات الجذر');
     offer('في سورة ', 'كل سور القرآن', 'البقرة');
     offer(proposal.reference.surah && !proposal.reference.ayah ? 'آية ١' : 'في الآية رقم ١', 'غيّر الرقم');
+    offer('في الآية الأخيرة', proposal.reference.surah ? 'آخر آية من السورة' : 'آخر آية من كل سورة');
     for (const phrase of CLAUSES) {
         const text = request + ' ' + write(phrase, { quotes: [], numbers: [], settings: {}, listMode: null });
         const samples = ['علم', 'رحم'];
@@ -1229,7 +1239,10 @@ function beginningOf(request) {
     for (const cut of [typed.length, ...cuts]) {
         const base = typed.slice(0, cut).replace(/[،,\s]+$/, '');
         if (/[«»"“”]/.test(typed.slice(cut))) return null;
-        if (base && planRequest(base)?.proposal) return { base, words: fold(typed.slice(cut)).split(/\s+/).filter(Boolean) };
+        const words = fold(typed.slice(cut)).split(/\s+/).filter(Boolean);
+        // «الله في» is in the Quran, but in «الله في الآ» the «في» begins a place.
+        if (/\sفي$/.test(base) && words.length && ['سوره', 'الايه'].some((place) => place.startsWith(words[0]))) continue;
+        if (base && planRequest(base)?.proposal) return { base, words };
     }
     return null;
 }

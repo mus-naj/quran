@@ -306,11 +306,14 @@ export function referenceSearch(blocks, ayat, settings = {}) {
         }
     }
     const length = sides.at(-1).to;
+    const lastAyat = {};
+    for (const { sura, verse } of rows) lastAyat[sura] = Math.max(lastAyat[sura] ?? 0, verse);
     const results = [];
     for (const [index, row] of rows.entries()) {
         const group = rows.slice(index, index + length);
         if (group.length < length || group.some((item, offset) => item.sura !== row.sura || item.verse !== row.verse + offset)) continue;
-        if ((surah && row.sura !== surah) || (ayah && row.verse !== ayah)) continue;
+        if ((surah && row.sura !== surah) || (ayah && ayah !== 'last' && row.verse !== ayah)) continue;
+        if (ayah === 'last' && lastAyat[row.sura] !== group.at(-1).verse) continue;
         if (group.some((item) => verseRules.some((rule) => hasTyped(item.tokens, rule)))) continue;
         if (!needed.every((tests) => group.some((item) => tests.every((test) => item.tokens.some((token) => token.units && test(token)))))) continue;
         const found = [];

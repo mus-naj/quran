@@ -494,6 +494,25 @@ describe('Every option of the parts editor', () => {
         expect(suggest('رحمة في سورة ', undefined, { index }).items.length).toBe(114);
     });
 
+    it('can limit any request to the last ayah of a surah, or of every surah', async () => {
+        for (const request of all.filter((candidate) => !/سورة/.test(candidate)))
+            await covers(request + '، في الآية الأخيرة', {}, { surah: null, ayah: 'last' });
+        for (const place of ['في الآية الأخيرة', 'في الايه الاخيره', 'في آخر آية', 'في اخر اية من السورة', 'في الآية الأخيرة من كل سورة'])
+            await covers('رحمة ' + place, { type: 'text', value: 'رحمة' }, { surah: null, ayah: 'last' });
+        for (const place of ['في سورة البقرة الآية الأخيرة', 'في سورة البقرة، في الآية الأخيرة', 'في الآية الأخيرة من سورة البقرة', 'في آخر آية في سورة ٢', 'في سورة البقرة آخر آية'])
+            await covers('رحمة ' + place, { type: 'text', value: 'رحمة' }, { surah: 2, ayah: 'last' });
+        await covers('رحمة في الآية الأخيرة واستبعد الآيات التي تحتوي «كفر»، في نهاية الآية فقط', { type: 'exclude' }, { ayah: 'last', searchOnEnd: true });
+        for (const request of ['رحمة في الآية الأخيرة في الآية رقم ٥', 'رحمة في سورة البقرة آية ٥ في الآية الأخيرة', 'رحمة في الآية الأخيرة في سورة البقرة في سورة النساء'])
+            expect(planRequest(request)?.problem).withContext(request).toBeTruthy();
+        const labels = (typed) => suggest(typed, undefined, { index }).items.map((item) => item.label);
+        for (const typed of ['رحمة في الآ', 'رحمة في الآية', 'رحمة في الآية الأخ', 'رحمة في سورة البقرة'])
+            expect(labels(typed)).withContext(typed).toContain('في الآية الأخيرة');
+        for (const [typed, label] of [['الله في الآ', 'في الآية الأخيرة'], ['الله في سو', 'في سورة …']])
+            expect(suggest(typed, undefined, { index }).items.find((item) => item.label === label)?.text).withContext(typed).toMatch(/^الله، في (?:الآية الأخيرة|سورة )$/);
+        expect(labels('رحمة في سورة البقرة آية ٥')).not.toContain('في الآية الأخيرة');
+        expect(describeSearch(await searchOf('رحمة في الآية الأخيرة'))).toContain('في الآية الأخيرة من السورة');
+    });
+
     it('can exclude words from any request, and require roots', async () => {
         for (const request of all.filter((candidate) => !/جذور/.test(candidate))) {
             await covers(request + ' واستبعد الآيات التي تحتوي «كفر» أو «ظلم»، مطابقة الخيارات كبدايات كلمات',
