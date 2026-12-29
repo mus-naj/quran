@@ -3,7 +3,7 @@
  * (support/reference-search.mjs) that shares no code with the search engine.
  * The searches are made from real ayat with fixed seeds, so a failure repeats and names the search that differs.
  */
-import { all_ayat, QuranSearchBlocks } from '../src/app/core/quran-engine.mjs';
+import { all_ayat, getRegexPatternForString, QuranSearchBlocks } from '../src/app/core/quran-engine.mjs';
 import { createSearchState } from '../src/app/search/search-state.mjs';
 import { referenceSearch, tokens } from './support/reference-search.mjs';
 import { OPTIONS, random, searchFor } from './support/search-cases.mjs';
@@ -318,5 +318,59 @@ describe('Corrected searches', function () {
         const found = check([part('text', 'ن'), part('exclude', '', { scope: 'word', choices: [{ value: 'الذين' }] }), part('word')]).places;
         expect(found.length).toBe(4212);
         expect(found).toContain('83:11');
+    });
+});
+
+/* The reference search reads the words as the mushaf spells them, so these places are listed by hand. */
+describe('Two words that follow one another', function () {
+    const pair = (first, second, mode = 'whole') => [part('text', first, { matchMode: mode }), part('text', second, { matchMode: mode, join: 'space' })];
+    const found = (blocks) => search(blocks).vm.foundAyat;
+    const placesOf = (blocks) => found(blocks).map((group) => group.sura_id + ':' + group.verse_id);
+
+    it('are found where the mushaf parts the lam from its word', function () {
+        for (const [first, second, expected] of [
+            ['فما', 'للذين', ['70:36']],
+            ['فَمَا', 'لِلَّذِينَ', ['70:36']],
+            ['فما', 'لهؤلاء', ['4:78']],
+            ['ما', 'لهذا', ['18:49', '25:7']],
+            ['مَا', 'لِهَذَا', ['18:49', '25:7']],
+        ]) {
+            for (const mode of ['whole', 'contains', 'starts', 'ends'])
+                if (mode === 'whole' || first.length > 2) expect(placesOf(pair(first, second, mode))).withContext(first + ' ' + second + ' ' + mode).toEqual(expected);
+            expect(placesOf([part('text', first + ' ' + second)])).withContext(first + ' ' + second).toContain(expected[0]);
+            for (const gapMode of ['any', 'adjacent'])
+                expect(placesOf([part('between', first, { endValue: second, gapMode })])).withContext(gapMode).toContain(expected[0]);
+        }
+        expect(found(pair('فما', 'للذين'))[0].exact_match).toEqual(['فَمَالِ الَّذِينَ']);
+        expect(found(pair('فما', 'للذين'))[0].text_with_highlight).toContain("<span class='highlightedText'>فَمَالِ الَّذِينَ</span>");
+    });
+
+    it('still need each harakah that was typed', function () {
+        expect(placesOf(pair('فَمُا', 'للذين'))).toEqual([]);
+        expect(placesOf(pair('فما', 'لُلذين'))).toEqual([]);
+    });
+
+    it('are found as before where the lam is not parted', function () {
+        expect(placesOf(pair('فما', 'للظالمين'))).toEqual(['35:37']);
+        expect(placesOf(pair('فمال', 'الذين'))).toEqual(['70:36']);
+        expect(placesOf([whole('فما'), part('word')])).not.toContain('70:36');
+    });
+
+    // Every pair of the Quran, typed without harakat, in the first ayah that has it.
+    it('are found for every pair of the Quran', function () {
+        const seen = new Set();
+        const missing = [];
+        for (const ayah of all_ayat) {
+            const list = tokens(ayah.text).filter((token) => token.units).map((token) => token.text.replace(/[\u064B-\u0652\u0670]/g, ''));
+            for (let at = 1; at < list.length; at++) {
+                const key = list[at - 1] + ' ' + list[at];
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const { query } = QuranSearchBlocks.compile(pair(list[at - 1], list[at]));
+                if (!getRegexPatternForString(query, { wordMatch: 'contains' }).test(ayah.text)) missing.push(ayah.sura_id + ':' + ayah.verse_id + ' ' + key);
+            }
+        }
+        expect(seen.size).toBeGreaterThan(40000);
+        expect(missing).toEqual([]);
     });
 });
