@@ -934,10 +934,11 @@
                             type="number"
                             min="1"
                             max="286"
-                            [ngModel]="vm.reference.ayah"
+                            [disabled]="vm.reference.ayah === 'last'"
+                            [ngModel]="vm.reference.ayah === 'last' ? null : vm.reference.ayah"
                             (ngModelChange)="vm.reference.ayah = $event; vm.builderChanged()"
                             [ngModelOptions]="{ standalone: true }"
-                            placeholder="كل الآيات"
+                            [placeholder]="vm.reference.ayah === 'last' ? 'الأخيرة' : 'كل الآيات'"
                     /></label>
                     <label
                         >السورة
@@ -953,6 +954,15 @@
                                 </option>
                             }
                         </select></label
+                    >
+                    <label class="last-ayah-option">
+                        <input
+                            type="checkbox"
+                            [ngModel]="vm.reference.ayah === 'last'"
+                            (ngModelChange)="vm.reference.ayah = $event ? 'last' : null; vm.builderChanged()"
+                            [ngModelOptions]="{ standalone: true }"
+                        />
+                        <span>{{ vm.isCrossAyah() ? 'تنتهي بالآية الأخيرة من السورة' : 'في الآية الأخيرة من السورة' }}</span></label
                     >
                 </div>
                 <details class="global-boundary-options" [open]="vm.searchConfig.wordMatch !== 'contains'">

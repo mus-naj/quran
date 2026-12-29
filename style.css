@@ -1011,6 +1011,8 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
 .reference-filters label { display: flex; flex: 1 1 180px; flex-direction: column; gap: .4rem; min-width: 0; }
 .reference-filters input, .reference-filters select { width: 100%; box-sizing: border-box; min-width: 0; }
 
+.reference-filters .last-ayah-option { flex: 1 1 100%; flex-direction: row; align-items: center; }
+.reference-filters .last-ayah-option input { width: auto; }
 .reference-filters input { padding: .75rem; border: 1px solid #91b4ab; border-radius: .65rem; background: white; color: inherit; font: inherit; }
 
 .share-search { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1rem; }

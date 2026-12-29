@@ -29,6 +29,7 @@ import {
 } from '../core/office-files.mjs';
 import { createLibraryStore, QuranLibraryData } from './search-library.mjs';
 
+const LAST_AYAH = 'last';
 const PAGE_SIZE = 20;
 const INITIAL_FREQUENCIES = 200;
 const MORE_FREQUENCIES = 1000;
@@ -40,6 +41,10 @@ const ayatByReference = new Map(
 
 function referenceKey(ayah, offset = 0) {
     return ayah.sura_id + ':' + (ayah.verse_id + offset);
+}
+
+function endsSurah(ayah) {
+    return ayah.verse_id === all_suwar[ayah.sura_id - 1]['number of ayat'];
 }
 
 function trueKeys(value) {
@@ -137,6 +142,7 @@ export function createSearchState({
         searchConfig: readConfig({}),
         // What was typed in the main search box for the search that is open.
         searchRequest: '',
+        // ayah: a number, or LAST_AYAH for the last one of its surah.
         reference: { ayah: null, surah: null },
         shouldRemoveLastHarakah: false,
         FATHA,
@@ -442,9 +448,10 @@ export function createSearchState({
             return { regex, from, to: ayahCount };
         });
         const groups = [];
+        const inLastAyah = vm.reference.ayah === LAST_AYAH;
 
         for (const [index, source] of ayat.entries()) {
-            if (vm.reference.ayah && source.verse_id !== vm.reference.ayah)
+            if (vm.reference.ayah && !inLastAyah && source.verse_id !== vm.reference.ayah)
                 continue;
             if (vm.reference.surah && source.sura_id !== vm.reference.surah)
                 continue;
@@ -459,6 +466,8 @@ export function createSearchState({
                 )
             )
                 continue;
+            // Several ayat can only end with the last one: none follows it in its surah.
+            if (inLastAyah && !endsSurah(parts.at(-1))) continue;
 
             const text = parts.map((part) => part.text).join(BOUNDARY);
             if (excludedBy(exclusions, 'verse', text)) continue;
@@ -755,8 +764,8 @@ export function createSearchState({
         var isNumber = (value, most) => value === null || (Number.isInteger(value) && value >= 1 && value <= most);
         if (
             !isNumber(reference.surah, all_suwar.length) ||
-            !isNumber(reference.ayah, 286) ||
-            (reference.surah && reference.ayah && !references.has(reference.surah + ':' + reference.ayah))
+            !(reference.ayah === LAST_AYAH || isNumber(reference.ayah, 286)) ||
+            (reference.surah && reference.ayah && reference.ayah !== LAST_AYAH && !references.has(reference.surah + ':' + reference.ayah))
         )
             return false;
         var previous = structuredClone({
@@ -1018,7 +1027,7 @@ export function createSearchState({
             vm.userSearchQuery = typeof params.s === 'string' ? params.s : '';
             vm.searchRequest = typeof params.request === 'string' ? params.request.slice(0, 640) : '';
             vm.reference = {
-                ayah: Number(params.ayah) || null,
+                ayah: params.ayah === LAST_AYAH ? LAST_AYAH : Number(params.ayah) || null,
                 surah: Number(params.surah) || null,
             };
             vm.searchConfig = readConfig(params);
@@ -1155,6 +1164,7 @@ export function createSearchState({
         if (compiled.error) return;
         if (
             vm.reference.ayah !== null &&
+            vm.reference.ayah !== LAST_AYAH &&
             (!Number.isInteger(vm.reference.ayah) ||
                 vm.reference.ayah < 1 ||
                 vm.reference.ayah > 286)

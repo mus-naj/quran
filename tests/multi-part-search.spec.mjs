@@ -172,6 +172,18 @@ describe('Three parts or more', function () {
         });
     });
 
+    it('in the last ayah of a surah, and in two ayat that end with it', function () {
+        const last = all_ayat.filter((ayah, at) => all_ayat[at + 1]?.sura_id !== ayah.sura_id);
+        expect(last.length).toBe(114);
+        many(12, 45000, (dice, number) => {
+            const made = draw(dice, 2, last, {});
+            return made && { ...made, settings: { ayah: 'last', ...(number % 3 === 2 && { surah: Number(made.place.split(':')[0]) }) } };
+        });
+        const every = check([part('word')], { ayah: 'last' });
+        expect(every.places ?? every.map((item) => item.place)).toEqual(last.map((ayah) => ayah.sura_id + ':' + ayah.verse_id));
+        check([part('text', 'الله'), part('ayahBreak', '', { ayahMode: 'anywhere' }), part('text', 'الله')], { ayah: 'last' });
+    });
+
     const neighbours = (dice) => {
         const at = dice.pick([...all_ayat.keys()].filter((index) => all_ayat[index + 1]?.sura_id === all_ayat[index].sura_id));
         return [all_ayat[at], all_ayat[at + 1]];
