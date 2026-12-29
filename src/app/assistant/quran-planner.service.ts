@@ -21,7 +21,7 @@ export interface PlannerBlock {
 export interface PlannerSuggestion {
     status: 'suggestion';
     blocks: PlannerBlock[];
-    reference?: { surah: number | null; ayah: number | null };
+    reference?: { surah: number | null; ayah: number | 'last' | null };
     settings?: {
         searchFromBeginning?: boolean;
         searchOnEnd?: boolean;
