@@ -285,16 +285,24 @@ var QuranRoots = (function () {
             });
         });
         var found = Object.keys(byAyah).map(Number).sort(function (a, b) { return a - b; });
-        var links = readerLinks(found.map(function (ayahIndex) { return allAyat[ayahIndex]; }));
-        return found.map(function (ayahIndex) {
+        var results = found.map(function (ayahIndex) {
             var ayah = allAyat[ayahIndex], marks = byAyah[ayahIndex], letterIndex = -1;
             var parts = String(ayah.text).split(/(\s+)/).filter(function (p) { return p.length; }).map(function (part) {
                 if (/^\s+$/.test(part)) return {text: part, mark: false};
                 if (HAS_LETTER.test(part)) letterIndex++;
                 return {text: part, mark: HAS_LETTER.test(part) && !!marks[letterIndex]};
             });
-            return {index: ayahIndex, sura: ayah.sura_id, verse: ayah.verse_id, parts: parts,
-                href: links.surah(ayah)};
+            var position = 0, ranges = [];
+            parts.forEach(function (part) {
+                if (part.mark) ranges.push([position, position + part.text.length]);
+                position += part.text.length;
+            });
+            return {index: ayahIndex, parts: parts, source: Object.assign({}, ayah, {ranges: ranges})};
+        });
+        var links = readerLinks(results.map(function (result) { return result.source; }));
+        return results.map(function (result) {
+            return {index: result.index, sura: result.source.sura_id, verse: result.source.verse_id, parts: result.parts,
+                href: links.surah(result.source)};
         });
     }
 

@@ -18,7 +18,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
                 await page.goto(base + '#!/' + route);
                 await page.reload();
                 await page.locator('router-outlet + *').waitFor();
-                await page.locator('h1, h2').first().waitFor();
+                await page.locator('h1:visible, h2:visible').first().waitFor();
                 assert.equal(await page.locator('#main-menu a').count(), 5, route);
                 assert.equal(await page.locator('a[href*="questions"]').count(), 0, route);
                 assert.equal(await page.getByText(/أسئلة من القرآن|صفحة الأسئلة/).count(), 0, route);

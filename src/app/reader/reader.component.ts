@@ -4,26 +4,38 @@ import {
     ChangeDetectionStrategy,
     ChangeDetectorRef,
     Component,
+    DestroyRef,
+    ElementRef,
     inject,
     Injector,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
+    allJuz,
     ayahKey,
     ayatOfPage,
+    formatAyat,
+    foundParams,
     groupByPage,
+    juzOfPage,
+    mergeRanges,
     PAGE_COUNT,
     parseAyat,
+    parseMatch,
 } from '../core/mushaf.mjs';
 import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar } from '../core/quran-engine.mjs';
-import { QuranQuestions } from '../core/quran-questions.mjs';
+import { findInMushaf, pageHref, surahHref } from './reader-search.mjs';
+import { readSettings, saveSettings, SCALES } from './reader-settings.mjs';
 
 interface Surah {
     order: number;
     title: string;
+    where: string;
+    'number of ayat': number;
+    'arrival order': number;
 }
 
 interface Ayah {
@@ -35,17 +47,19 @@ interface Ayah {
 
 interface MushafPage {
     page: number;
+    juz: number;
+    title: string;
     ayat: Ayah[];
+}
+
+interface Place {
+    label: string;
+    href: string;
 }
 
 const chapters: Surah[] = all_suwar;
 const ayat: Ayah[] = all_ayat;
-const chapterNames = new Map(
-    chapters.map((surah) => [
-        surah.order,
-        QuranQuestions.normalize(surah.title),
-    ]),
-);
+const easternDigits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 
 @Component({
     selector: 'quran-reader',
@@ -54,70 +68,113 @@ const chapterNames = new Map(
     templateUrl: './reader.component.html',
     styleUrl: './reader.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
+    host: {
+        '[class.night]': 'settings.night',
+        '[style.--quran-scale]': 'settings.scale',
+        '(document:keydown)': 'onKey($event)',
+    },
 })
 export class ReaderComponent {
     private readonly location = inject(PageLocation);
     private readonly document = inject(DOCUMENT);
     private readonly injector = inject(Injector);
     private readonly change = inject(ChangeDetectorRef);
+    private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+    private readonly storage = () => this.document.defaultView!.localStorage;
 
     readonly pageCount = PAGE_COUNT;
+    readonly juzList: { juz: number; surah: number; verse: number; page: number }[] = allJuz;
+    readonly surahHref: (order: number) => string = surahHref;
+    readonly pageHref: (page: number) => string = pageHref;
+
     searchText = '';
-    searchNumber = '';
-    pageNumber = '';
-    pageError = false;
+    found: { suwar: Surah[]; places: Place[]; best?: string } = findInMushaf('');
+    indexTab: 'suwar' | 'juz' = 'suwar';
+    /** Open as a drawer or a menu; both are always in view on wide screens. */
+    indexOpen = false;
+    toolsOpen = false;
+    settings: { scale: number; night: boolean; last?: Place } = readSettings(this.storage);
+    /** Where the visitor stopped, offered when the reader opens without an address. */
+    resume?: Place;
 
     /** The reader shows a whole surah, or everything on one page of the mushaf. */
     selectedSurah?: Surah;
     selectedPage?: number;
     pageRequested = false;
     pages: MushafPage[] = [];
-    /** The ayat that the link lists, such as those found by a search. */
-    linkedAyat: Ayah[] = [];
-    private selected = new Set<string>();
+    /** The page under the reader's eyes. */
+    currentPage = 1;
+    /** The ayat found by a search, listed in the link, with the parts of their text that matched. */
+    foundAyat: Ayah[] = [];
+    private matches = new Map<string, [number, number][]>();
+    private foundPieces = new Map<Ayah, { text: string; hit: boolean }[]>();
+    /** The ayat that the visitor chose by pressing their numbers, or that a link to an ayah names. */
+    chosenAyat: Ayah[] = [];
+    copyStatus = '';
+    /** The address changes because of a press in the text, so the text must not move. */
+    private inPlace = false;
+
+    private observer?: IntersectionObserver;
+    private moved = false;
 
     constructor() {
+        const view = this.document.defaultView!;
+        const move = () => (this.moved = true);
+        const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+        for (const name of gestures) view.addEventListener(name, move, { passive: true });
+        inject(DestroyRef).onDestroy(() => {
+            for (const name of gestures) view.removeEventListener(name, move);
+            this.observer?.disconnect();
+            this.document.body.classList.remove('night-reading');
+        });
+        this.showNight();
         this.readLocation();
         this.location.changes
             .pipe(takeUntilDestroyed())
             .subscribe(() => this.readLocation());
     }
 
-    get filteredSuwar(): Surah[] {
-        const text = this.searchText.trim();
-        const name = QuranQuestions.normalize(text);
-        const number = toLatin(this.searchNumber.trim());
-        return chapters.filter(
-            (surah) =>
-                (!text ||
-                    (!!name &&
-                        chapterNames.get(surah.order)?.includes(name))) &&
-                (!number ||
-                    (/^\d{1,3}$/.test(number) &&
-                        surah.order === Number(number))),
-        );
+    get currentJuz(): number {
+        return juzOfPage(this.currentPage);
     }
 
-    get pageSuwar(): Surah[] {
-        const orders = new Set(this.pages.flatMap((item) => item.ayat.map((ayah) => ayah.sura_id)));
-        return [...orders].map((order) => chapters[order - 1]);
+    get placeTitle(): string {
+        const page = this.pages.find((item) => item.page === this.currentPage);
+        return this.selectedSurah ? 'سورة ' + this.selectedSurah.title : (page?.title ?? '');
+    }
+
+    get smallest(): boolean {
+        return this.settings.scale === SCALES[0];
+    }
+
+    get largest(): boolean {
+        return this.settings.scale === SCALES.at(-1);
+    }
+
+    /** The same place in the other view, with the same marked ayat. */
+    get otherViewHref(): string {
+        const found = this.foundAyat.map((ayah) => ({ ...ayah, ranges: this.matches.get(ayahKey(ayah.sura_id, ayah.verse_id)) }));
+        const list = (found.length ? foundParams(found) : '') +
+            (this.chosenAyat.length ? '&mark=' + formatAyat(this.chosenAyat) : '');
+        return this.selectedPage
+            ? '#!/surah?id=' + this.pages[0].ayat[0].sura_id + list + '#page-' + this.selectedPage
+            : '#!/surah?page=' + this.currentPage + list + '#surah';
+    }
+
+    get previousSurah(): Surah | undefined {
+        return chapters[this.selectedSurah!.order - 2];
+    }
+
+    get nextSurah(): Surah | undefined {
+        return chapters[this.selectedSurah!.order];
     }
 
     surahTitle(order: number): string {
         return chapters[order - 1].title;
     }
 
-    surahHref(order: number, fragment = 'surah'): string {
-        return '#!/surah?id=' + order + '#' + fragment;
-    }
-
-    pageHref(page: number): string {
-        return '#!/surah?page=' + page + '#surah';
-    }
-
-    /** This page or surah without its marked ayat. */
-    get plainHref(): string {
-        return this.selectedPage ? this.pageHref(this.selectedPage) : this.surahHref(this.selectedSurah!.order);
+    number(value: number): string {
+        return easternDigits.format(value);
     }
 
     /** One page can hold the same ayah number of several surahs. */
@@ -130,34 +187,158 @@ export class ReaderComponent {
         return '#!/surah?' + place + '#' + this.anchor(ayah);
     }
 
-    isSelected(ayah: Ayah): boolean {
-        return this.selected.has(ayahKey(ayah.sura_id, ayah.verse_id));
+    isFound(ayah: Ayah): boolean {
+        return this.foundPieces.has(ayah);
+    }
+
+    isChosen(ayah: Ayah): boolean {
+        return this.chosenAyat.includes(ayah);
+    }
+
+    /** The text of an ayah, cut where a part that matched the search starts or ends. */
+    pieces(ayah: Ayah): { text: string; hit: boolean }[] {
+        return this.foundPieces.get(ayah) ?? [{ text: ayah.text.trim(), hit: false }];
     }
 
     label(ayah: Ayah): string {
         return this.selectedPage ? this.surahTitle(ayah.sura_id) + ' ' + ayah.verse_id : String(ayah.verse_id);
     }
 
-    openPage(): void {
-        const page = this.readPage(this.pageNumber);
-        this.pageError = !page;
-        if (page) void this.location.write({ page }, { fragment: 'surah' });
-    }
-
     statisticsHref(order: number): string {
         return '#!/statistics?id=' + order;
     }
 
-    scrollIfCurrent(event: MouseEvent, target: string): void {
-        if (
-            event.button !== 0 ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey ||
-            event.altKey
-        )
+    search(text: string): void {
+        this.searchText = text;
+        this.found = findInMushaf(text);
+        if (text.trim()) this.indexTab = 'suwar';
+    }
+
+    openBest(): void {
+        if (this.found.best) this.follow(this.found.best);
+    }
+
+    /** A link to the place already open changes no address, so it only scrolls there. */
+    onIndexClick(event: MouseEvent): void {
+        const link = (event.target as Element).closest('a');
+        if (!link || !this.plainClick(event)) return;
+        event.preventDefault();
+        this.follow(link.getAttribute('href')!);
+    }
+
+    private follow(href: string): void {
+        this.indexOpen = false;
+        const { location } = this.document;
+        if (location.hash === href) this.afterRender(() => this.scroll(this.location.fragment()));
+        else location.hash = href;
+        this.change.markForCheck();
+    }
+
+    openIndex(): void {
+        this.indexOpen = true;
+        this.toolsOpen = false;
+        this.afterRender(() => {
+            this.showCurrentInIndex();
+            this.host.querySelector<HTMLElement>('#surah-search-title')?.focus();
+        });
+    }
+
+    closeIndex(): void {
+        this.indexOpen = false;
+        this.afterRender(() => this.host.querySelector<HTMLElement>('.index-button')?.focus());
+    }
+
+    // A method, because Angular cancels a click whose handler evaluates to false, as «toolsOpen = false» does.
+    closeTools(): void {
+        this.toolsOpen = false;
+    }
+
+    showTab(tab: 'suwar' | 'juz'): void {
+        this.indexTab = tab;
+        this.afterRender(() => this.showCurrentInIndex());
+    }
+
+    resize(step: number): void {
+        const scale = SCALES[SCALES.indexOf(this.settings.scale) + step];
+        if (!scale) return;
+        // Keep the line being read where it is while the text around it grows or shrinks.
+        const reading = [...this.host.querySelectorAll('.ayah')].find((item) => item.getBoundingClientRect().bottom > 100);
+        const top = reading?.getBoundingClientRect().top ?? 0;
+        this.saveSettings({ scale });
+        this.afterRender(() => {
+            if (reading) this.document.defaultView!.scrollBy(0, reading.getBoundingClientRect().top - top);
+        });
+    }
+
+    toggleNight(): void {
+        this.saveSettings({ night: !this.settings.night });
+        this.showNight();
+    }
+
+    onKey(event: KeyboardEvent): void {
+        if (event.key === 'Escape') {
+            if (this.indexOpen) this.closeIndex();
+            else if (this.toolsOpen) this.toolsOpen = false;
+            else if (this.chosenAyat.length) this.choose([]);
             return;
-        if (this.location.fragment() === target) this.scroll(target);
+        }
+        const step = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+        const typing = (event.target as Element).closest?.('input, textarea, select');
+        if (!step || typing || !this.selectedPage || this.indexOpen) return;
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const page = this.selectedPage + step;
+        if (page < 1 || page > PAGE_COUNT) return;
+        event.preventDefault();
+        this.follow(pageHref(page));
+    }
+
+    toggleAyah(event: MouseEvent, ayah: Ayah): void {
+        if (!this.plainClick(event)) return;
+        event.preventDefault();
+        this.choose(this.isChosen(ayah) ? this.chosenAyat.filter((item) => item !== ayah) : [...this.chosenAyat, ayah]);
+    }
+
+    choose(ayat: Ayah[]): void {
+        this.copyStatus = '';
+        this.rewrite({ mark: ayat.length ? formatAyat(ayat, this.selectedSurah?.order) : null });
+    }
+
+    hideFound(): void {
+        this.rewrite({ ayat: null, match: null, mark: this.location.read()['mark'] ?? null });
+    }
+
+    /** Change what is marked, in the address too, without moving the text or adding a step to «back». */
+    private rewrite(change: Record<string, string | null>): void {
+        this.inPlace = true;
+        const place = this.selectedPage ? { page: this.selectedPage } : { id: this.selectedSurah!.order };
+        void this.location
+            .write({ ...this.location.read(), ...place, ...change }, { replace: true, fragment: null })
+            .finally(() => (this.inPlace = false));
+    }
+
+    copyAyat(): Promise<void> {
+        const text = this.chosenAyat.map((ayah) =>
+            '﴿' + ayah.text.trim() + '﴾ [' + this.surahTitle(ayah.sura_id) + ': ' + ayah.verse_id + ']').join('\n');
+        return this.copy(text, this.chosenAyat.length > 1 ? 'نُسخت الآيات' : 'نُسخت الآية');
+    }
+
+    copyLink(): Promise<void> {
+        const [first] = this.chosenAyat;
+        const place = this.selectedPage ? 'page=' + this.selectedPage : 'id=' + this.selectedSurah!.order;
+        const href = this.chosenAyat.length === 1
+            ? this.ayahHref(first)
+            : '#!/surah?' + place + '&mark=' + formatAyat(this.chosenAyat, this.selectedSurah?.order);
+        return this.copy(this.location.baseUrl() + href, 'نُسخ الرابط');
+    }
+
+    private async copy(text: string, done: string): Promise<void> {
+        try {
+            await this.document.defaultView!.navigator.clipboard.writeText(text);
+            this.copyStatus = done;
+        } catch {
+            this.copyStatus = 'تعذّر النسخ في هذا المتصفح';
+        }
+        this.change.markForCheck();
     }
 
     scroll(target: string): void {
@@ -166,9 +347,44 @@ export class ReaderComponent {
             ?.scrollIntoView({ block: 'start' });
     }
 
+    private plainClick(event: MouseEvent): boolean {
+        return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+    }
+
+    private afterRender(action: () => void): void {
+        afterNextRender(action, { injector: this.injector });
+        this.change.markForCheck();
+    }
+
+    private saveSettings(change: Partial<ReaderComponent['settings']>): void {
+        this.settings = { ...this.settings, ...change };
+        saveSettings(this.storage, this.settings);
+    }
+
+    private showNight(): void {
+        this.document.body.classList.toggle('night-reading', this.settings.night);
+    }
+
+    private showCurrentInIndex(): void {
+        const list = this.host.querySelector('#suwar-list-container');
+        const current = list?.querySelector('[aria-current]');
+        if (!list || !current) return;
+        // Not scrollIntoView, which would move the whole page too.
+        list.scrollTop += current.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3;
+    }
+
     private readPage(text: string): number | undefined {
         const page = toLatin(text.trim());
         return /^\d{1,3}$/.test(page) && Number(page) >= 1 && Number(page) <= PAGE_COUNT ? Number(page) : undefined;
+    }
+
+    private describe(groups: { page: number; ayat: Ayah[] }[]): MushafPage[] {
+        return groups.map(({ page, ayat }) => ({
+            page,
+            ayat,
+            juz: juzOfPage(page),
+            title: [...new Set(ayat.map((ayah) => ayah.sura_id))].map((order) => this.surahTitle(order)).join('، '),
+        }));
     }
 
     private readLocation(): void {
@@ -177,31 +393,99 @@ export class ReaderComponent {
         const page = this.pageRequested ? this.readPage(params['page']) : undefined;
         const id = params['id'] ? toLatin(params['id']) : '1';
         const surah = !this.pageRequested && /^\d{1,3}$/.test(id) ? chapters[Number(id) - 1] : undefined;
-        if (page !== this.selectedPage || surah !== this.selectedSurah || !this.pages.length) {
+        const opened = page !== this.selectedPage || surah !== this.selectedSurah || !this.pages.length;
+        if (opened) {
+            // What it still has to report is about the pages shown before.
+            this.observer?.disconnect();
             this.selectedPage = page;
             this.selectedSurah = surah;
-            if (page) this.pages = [{ page, ayat: ayatOfPage(page) }];
-            else this.pages = surah ? groupByPage(ayat.filter((ayah) => ayah.sura_id === surah.order)) : [];
+            if (page) this.pages = this.describe([{ page, ayat: ayatOfPage(page) }]);
+            else this.pages = surah ? this.describe(groupByPage(ayat.filter((ayah) => ayah.sura_id === surah.order))) : [];
+            this.currentPage = this.pages[0]?.page ?? 1;
         }
-        this.pageNumber = page ? String(page) : '';
-        this.pageError = false;
+        const unnamed = !this.pageRequested && !params['id'];
+        this.resume = unnamed ? this.settings.last : undefined;
 
         const shown = this.pages.flatMap((item) => item.ayat);
-        this.selected = parseAyat(params['ayat'], surah?.order);
-        this.linkedAyat = shown.filter((ayah) => this.isSelected(ayah));
+        const listed = (keys: Set<string>) => shown.filter((ayah) => keys.has(ayahKey(ayah.sura_id, ayah.verse_id)));
+        const foundKeys: Set<string> = parseAyat(params['ayat'], surah?.order);
+        this.matches = parseMatch(params['match'], foundKeys);
+        this.foundAyat = listed(foundKeys);
+        this.foundPieces = new Map(this.foundAyat.map((ayah) => [ayah, this.cut(ayah)]));
         const fragment = this.location.fragment();
         const target = shown.find((ayah) => this.anchor(ayah) === fragment);
-        if (target) this.selected.add(ayahKey(target.sura_id, target.verse_id));
+        const chosen: Set<string> = parseAyat(params['mark'], surah?.order);
+        // A link from the search results opens at one of the found ayat; that ayah was not chosen by the visitor.
+        if (target && !this.isFound(target)) chosen.add(ayahKey(target.sura_id, target.verse_id));
+        this.chosenAyat = listed(chosen);
+        const inPlace = this.inPlace;
         this.change.markForCheck();
+        if (!this.pages.length) {
+            this.observer?.disconnect();
+            return;
+        }
 
-        const place = target || fragment === 'surah' ? fragment : this.linkedAyat.length ? this.anchor(this.linkedAyat[0]) : '';
-        if (!place || !this.pages.length) return;
+        const named = target || fragment === 'surah' || this.pages.some((item) => 'page-' + item.page === fragment);
+        const marked = this.chosenAyat[0] ?? this.foundAyat[0];
+        const place = inPlace ? '' : named ? fragment : marked ? this.anchor(marked) : '';
+        if (place && place !== 'surah') {
+            // Known before the page is drawn, so the links of the toolbar are right from the start.
+            this.currentPage = this.pages.find((item) =>
+                'page-' + item.page === place || item.ayat.some((ayah) => this.anchor(ayah) === place))!.page;
+        }
+        // A look at a found ayah does not replace the place where the visitor stopped reading.
+        const remember = !unnamed && !this.foundAyat.length && (!this.chosenAyat.length || inPlace);
         const pages = this.pages;
-        afterNextRender(
-            () => {
-                if (this.pages === pages && this.location.fragment() === fragment) this.scroll(place);
-            },
-            { injector: this.injector },
-        );
+        const current = () => this.pages === pages && this.location.fragment() === fragment;
+        this.moved = false;
+        this.afterRender(() => {
+            if (!current()) return;
+            if (place) this.scroll(place);
+            if (opened) this.showCurrentInIndex();
+            this.watchPages(remember);
+            // The Quran font can arrive after the text and move it.
+            if (place) {
+                void this.document.fonts?.load('1em Amiri', 'ا').then(() => {
+                    if (!this.moved && current()) this.scroll(place);
+                }, () => undefined);
+            }
+        });
+    }
+
+    private cut(ayah: Ayah): { text: string; hit: boolean }[] {
+        const text = ayah.text;
+        const pieces: { text: string; hit: boolean }[] = [];
+        let end = text.length - text.trimStart().length;
+        for (const [start, stop] of mergeRanges(text, this.matches.get(ayahKey(ayah.sura_id, ayah.verse_id)) ?? [])) {
+            if (start > end) pieces.push({ text: text.slice(end, start), hit: false });
+            pieces.push({ text: text.slice(start, stop), hit: true });
+            end = stop;
+        }
+        const rest = text.slice(end).trimEnd();
+        return rest ? [...pieces, { text: rest, hit: false }] : pieces;
+    }
+
+    /** Follow the page that crosses the upper part of the screen. */
+    private watchPages(remember: boolean): void {
+        this.observer?.disconnect();
+        this.observer = new IntersectionObserver((entries) => {
+            const entry = entries.filter((item) => item.isIntersecting).at(-1);
+            if (entry) {
+                this.currentPage = Number((entry.target as HTMLElement).dataset['page']);
+                this.change.markForCheck();
+            }
+            if (remember) this.rememberPlace();
+        }, { rootMargin: '-30% 0px -69% 0px' });
+        for (const page of this.host.querySelectorAll('.mushaf-page')) this.observer.observe(page);
+    }
+
+    private rememberPlace(): void {
+        const page = this.currentPage;
+        const href = this.selectedSurah
+            ? '#!/surah?id=' + this.selectedSurah.order + '#page-' + page
+            : pageHref(page);
+        if (this.settings.last?.href === href) return;
+        const title = this.pages.find((item) => item.page === page)!.title;
+        this.saveSettings({ last: { href, label: 'سورة ' + title + '، صفحة ' + page } });
     }
 }

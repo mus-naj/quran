@@ -44,8 +44,8 @@ const folder = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'quran-e
                 if (width === 1280) {
                     const reader = await browser.newPage();
                     await reader.goto(base + links[0].slice(links[0].indexOf('#')));
-                    await reader.locator('.ayah.selected').first().waitFor();
-                    assert.equal(await reader.locator('.ayah.selected').count(), 1);
+                    await reader.locator('.ayah.found').first().waitFor();
+                    assert.equal(await reader.locator('.ayah.found').count(), 1);
                     await reader.close();
                 }
             }

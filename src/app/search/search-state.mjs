@@ -501,6 +501,7 @@ export function createSearchState({
                     .filter((range) => range[1] > range[0]);
                 return {
                     ...part,
+                    ranges: localRanges,
                     text_with_highlight: highlightRanges(
                         part.text,
                         localRanges,

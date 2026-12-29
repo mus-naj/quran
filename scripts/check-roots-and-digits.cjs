@@ -47,7 +47,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
         await page.locator('.reference-filters select').selectOption({ label: 'البَقَرَة' });
         await page.locator('.block-text').first().fill('الله');
         await page.locator('.primary-search').click();
-        await page.locator('#data-list .ayah-source a[href="#!/surah?id=2#ayah-255"]').waitFor();
+        await page.locator('#data-list .ayah-source a[href^="#!/surah?id=2&ayat=255&match="][href$="#ayah-255"]').waitFor();
         assert.equal(await page.locator('#data-list > li').count(), 1);
 
         await page.goto(base + '#!/statistics?id=٢');
@@ -61,9 +61,11 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
         await page.getByText('النطاق 10–20').first().waitFor();
 
         await page.goto(base + '#!/surah?id=१८');
-        await page.locator('#surah h2').getByText('الكهْف').waitFor();
-        await page.locator('#surah-search-number').fill('३६');
+        await page.locator('#surah h1').getByText('الكهْف').waitFor();
+        if (await page.locator('.index-button').isVisible()) await page.locator('.index-button').click();
+        await page.locator('#surah-search-title').fill('३६');
         assert.equal(await page.locator('#suwar-list a').getAttribute('href'), '#!/surah?id=36#surah');
+        await page.keyboard.press('Escape');
 
         if (questionsPageShown) {
             await page.goto(base + '#!/questions');

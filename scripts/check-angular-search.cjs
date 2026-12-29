@@ -155,7 +155,7 @@ deployedSearch.hash = '!/search';
         await page.waitForURL(/#!\/search\?q=v2\./);
         await page.waitForFunction(() => document.querySelector('.block-text')?.value === 'رحمة');
         await firstAyah.waitFor();
-        assert.match(await firstAyah.getAttribute('href'), /id=2(&ayat=[\d,-]+)?#ayah-/);
+        assert.match(await firstAyah.getAttribute('href'), /id=2&ayat=[\d,-]+&match=[\w.-]+#ayah-/);
 
         await query.fill('زنجبيلا');
         await page.locator('.primary-search').click();
