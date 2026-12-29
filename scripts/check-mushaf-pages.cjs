@@ -67,6 +67,17 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             await inView('ayah-58');
             assert.deepEqual(await marked(), ['ayah-58']);
 
+            // A found ayah looks different from the others, also from one under the pointer.
+            await page.goto(base + '#!/surah?id=2&ayat=255');
+            await inView('ayah-255');
+            const background = (id) => page.locator('#' + id).evaluate((ayah) => getComputedStyle(ayah).backgroundColor);
+            await page.mouse.move(0, 0);
+            const found = await background('ayah-255');
+            await page.locator('#ayah-255 .link').hover();
+            const foundUnderPointer = await background('ayah-255');
+            await page.locator('#ayah-256 .link').hover();
+            assert.equal(new Set([found, foundUnderPointer, await background('ayah-256'), await background('ayah-257')]).size, 4);
+
             // One page shows every ayah on it, also of several surahs.
             await page.goto(base + '#!/surah?page=٦٠٤&ayat=113:1,114:6');
             await inView('ayah-113-1');
