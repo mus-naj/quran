@@ -1,4 +1,4 @@
-import { deflateSync, inflateSync } from 'fflate';
+import { deflateSync, Inflate } from 'fflate';
 
 /*
  * Text packed for a page address: one byte for each Arabic letter, then deflate, then URL-safe base64.
@@ -68,8 +68,33 @@ export function compressText(text) {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// Far above any real link. A small address can hold text that takes all the memory of the browser once expanded.
+const LONGEST_TEXT = 2 ** 20;
+
+function inflate(bytes) {
+    const chunks = [];
+    let length = 0;
+    const stream = new Inflate({ dictionary }, (chunk) => {
+        length += chunk.length;
+        if (length > LONGEST_TEXT) throw new Error('Link text is too long');
+        chunks.push(chunk);
+    });
+    // In small pieces, so that the length is checked before much is expanded.
+    const step = 256;
+    for (let start = 0; start < bytes.length || !start; start += step) {
+        stream.push(bytes.slice(start, start + step), start + step >= bytes.length);
+    }
+    const all = new Uint8Array(length);
+    let position = 0;
+    for (const chunk of chunks) {
+        all.set(chunk, position);
+        position += chunk.length;
+    }
+    return all;
+}
+
 /** Throws when the text was not written by compressText(). */
 export function expandText(encoded) {
     const binary = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
-    return unpack(inflateSync(Uint8Array.from(binary, (character) => character.charCodeAt(0)), { dictionary }));
+    return unpack(inflate(Uint8Array.from(binary, (character) => character.charCodeAt(0))));
 }

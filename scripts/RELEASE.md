@@ -14,3 +14,5 @@ Page addresses hold their settings compressed (`q=v2.`, `state=v2.`, src/app/cor
 Hash routes preserve existing `#!/search`, `#!/surah`, `#!/questions`, `#!/roots`, `#!/statistics` and `#!/search-features` links. A stale published document reloads once with the current release ID and keeps the hash. While the app is open, a five-minute or visibility check offers the update. Development builds skip the release check.
 
 D3 is bundled from the pinned npm dependency. The planner and the semantic verse worker still fetch their versioned, same-origin assets only on demand.
+
+The Content-Security-Policy in src/index.html lets the page run only the site's own scripts and connect only to the site itself. A new outside host, inline script or data service must be added there, or the browser blocks it.
