@@ -1110,21 +1110,9 @@
     }
     @if (vm.isSearchDone) {
         <div class="results-summary" role="status">
-            <span
-                >{{ vm.resultStats.occurrences }} مطابقة ·
-                {{ vm.resultStats.groups }}
-                {{ vm.resultsCrossAyah ? 'مجموعة آيات' : 'آية مطابقة' }} · {{ vm.resultStats.ayat }} آية مختلفة</span
-            >
-            <span
-                >{{ vm.resultStats.distinctValues }}
-                {{ vm.resultsHaveCaptures ? 'نص ملتقط مختلف' : 'نص مطابق مختلف' }}
-                · {{ vm.resultStats.values }}
-                {{ vm.resultsHaveCaptures ? 'تكرار للنصوص الملتقطة' : 'تكرار للنصوص المطابقة' }}</span
-            >
-            <small
-                >الأعداد تخص المجموعات المعروضة بعد التصفية. المطابقة موضع واحد؛ قد يجمع أكثر من نص ملتقط. قد تتداخل
-                مجموعات الآيات.</small
-            >
+            @for (line of countsInWords; track $index) {
+                <span>{{ line }}</span>
+            }
         </div>
     }
     @if (vm.isSearchDone && vm.filteredAyat.length) {
