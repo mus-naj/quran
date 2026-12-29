@@ -450,3 +450,17 @@ describe('URL-safe saved-search format', function () {
         expect(QuranSearchLink.parameters({q: 'v1.invalid'})).toEqual({q: 'v1.invalid'});
     });
 });
+
+describe('Searches that would freeze the page', function () {
+    it('are refused when a repeated group holds another repetition', function () {
+        for (const query of ['((ـ|.)+)+ظظظ', '(( .)+)+ ظظظ', '(.)+ظ', '(?:ـ+){1,40}ظ', '(ا{1,}){2,}', '(*)+ظ']) {
+            expect(getRegexPatternForString(query, {})).withContext(query).toBeNull();
+        }
+    });
+
+    it('do not include the other uses of groups', function () {
+        for (const query of ['( .)+ الله', 'الله (?:. ){0,50}رحيم', '(ا|ل)+', '(?:ـ){2,4}', '(.) الله', 'الله .. رحيم', '((ا)|(.))']) {
+            expect(getRegexPatternForString(query, {})).withContext(query).toBeInstanceOf(RegExp);
+        }
+    });
+});

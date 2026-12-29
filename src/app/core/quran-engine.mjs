@@ -81,7 +81,27 @@ function addAfterEachLetter(add_str, str) {
     return str_result;
 }
 
+/**
+ * Whether a repeated group holds another repetition, such as «((.)+)+». Looking for one can take the browser
+ * longer than anyone waits, and a link can carry any search, so it must not freeze the page of who opens it.
+ * A group of one whole word, such as «( .)+», is safe: the space keeps its repetitions apart.
+ */
+function repeatsRepetition(text) {
+    var repeat = /^(?:\+|\{\p{Nd}+(?:,\p{Nd}*)?\})/u;
+    var starts = [];
+    for (var index = 0; index < text.length; index++) {
+        if (text[index] === '\\') index++;
+        else if (text[index] === '(') starts.push(index + 1);
+        else if (text[index] === ')' && starts.length) {
+            var body = text.slice(starts.pop(), index).replace(/^\?:/, '');
+            if (repeat.test(text.slice(index + 1)) && /[.+*{]/.test(body) && !/^(?: \.|\. )$/.test(body)) return true;
+        }
+    }
+    return false;
+}
+
 function getRegexPatternForString(text, config) {
+    if (repeatsRepetition(text)) return null;
     // Digits of other scripts act like 0-9. Bare Arabic digits keep their own handling below.
     text = text.replace(/\{[\p{Nd},]+\}/gu, toLatin)
         .replace(/(?![٠-٩])\p{Nd}/gu, toLatin);
