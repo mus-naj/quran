@@ -52,6 +52,15 @@ describe('Short links', function () {
         expectSameSearch(old, twoAyat);
     });
 
+    it('does not expand a small link into text that fills the memory', function () {
+        const link = compressText('a'.repeat(5 * 2 ** 20));
+        expect(link.length).toBeLessThan(10000);
+        expect(() => expandText(link)).toThrowError('Link text is too long');
+        expect(QuranSearchLink.parameters({ q: 'v2.' + link })).toEqual({ q: 'v2.' + link });
+        const long = 'رحمة '.repeat(20000);
+        expect(expandText(compressText(long))).toBe(long);
+    });
+
     it('is a small part of the old length', function () {
         for (const search of [mercy, twoAyat].map(settings)) {
             const short = QuranSearchLink.encode(search);
