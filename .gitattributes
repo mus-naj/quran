@@ -4,5 +4,3 @@ models/** -text
 assets/angular/** -text -whitespace
 # Preserve generated third-party bundles verbatim, including their license text.
 models/runtime/**/vendor/* -whitespace
-# Preserve the uploaded q-site snapshot and its model checksums.
-q-site/** -text -whitespace
