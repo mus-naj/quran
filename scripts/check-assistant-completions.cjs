@@ -231,7 +231,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
             if (process.env.ASSISTANT_SCREENSHOT)
                 await page.locator('.search-assistant').screenshot({ path: process.env.ASSISTANT_SCREENSHOT.replace('.png', '-roots-' + width + '.png') });
             assert.equal(await page.locator('.assistant-root-toggle').count(), 0);
-            await summary.getByText('91 آية مطابقة').waitFor();
+            await summary.getByText('91 آية').waitFor();
             assert.equal(await page.locator('.builder-error').count(), 0);
 
             // Escape closes; a space after a complete request offers longer ones.

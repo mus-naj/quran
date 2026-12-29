@@ -125,7 +125,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8780/quran/';
         }
         if (process.env.ROOTS_SCREENSHOT) await page.screenshot({ path: process.env.ROOTS_SCREENSHOT });
         await page.locator('.roots-search-link').click();
-        await page.locator('.results-summary').getByText(/234 مطابقة · 202 آية/).waitFor();
+        await page.locator('.results-summary').getByText(/234 موضعاً، ضمن 202 آية/).waitFor();
         assert.deepEqual(errors, []);
         console.log('Digits of every script and the roots page passed.');
     } finally {

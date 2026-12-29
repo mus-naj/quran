@@ -16,6 +16,7 @@ import { PageLocation } from '../core/page-location';
 import { questionsPageShown } from '../core/site-pages.mjs';
 import { RelatedBlockComponent } from './related-block.component';
 import { RootBlockComponent } from './root-block.component';
+import { describeCounts } from './results-summary.mjs';
 import { RootWordsComponent } from './root-words.component';
 import { createSearchState } from './search-state.mjs';
 
@@ -71,6 +72,14 @@ export class SearchComponent {
 
     get filteredLibrary() {
         return this.vm.libraryEntries.filter(this.vm.libraryMatchesGroup);
+    }
+
+    /** The counts of the shown results, in sentences. */
+    get countsInWords() {
+        return describeCounts(this.vm.resultStats, {
+            crossAyah: this.vm.resultsCrossAyah,
+            filtered: this.activeFilterCount > 0,
+        });
     }
 
     get activeFilterCount() {
