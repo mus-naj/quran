@@ -1,5 +1,5 @@
 import {
-    ayatOfPage, formatAyat, groupByPage, PAGE_COUNT, pageOf, parseAyat, readerLinks,
+    ayatOfPage, formatAyat, groupByPage, PAGE_COUNT, pageOf, parseAyat, parseMatch, readerLinks,
 } from '../src/app/core/mushaf.mjs';
 import { all_ayat, all_suwar } from '../src/app/core/quran-engine.mjs';
 
@@ -50,6 +50,26 @@ describe('Pages of the mushaf', function () {
         const links = readerLinks(['2:255', '2:256', '2:286', '3:2'].map(ayah));
         expect(links.surah(ayah('2:255'))).toBe('#!/surah?id=2&ayat=255-256,286#ayah-255');
         expect(links.page(ayah('2:255'))).toBe('#!/surah?page=42&ayat=2:255-256');
-        expect(links.surah(ayah('3:2'))).toBe('#!/surah?id=3#ayah-2');
+        expect(links.surah(ayah('3:2'))).toBe('#!/surah?id=3&ayat=2#ayah-2');
+    });
+
+    it('carries the matched parts of the found ayat', function () {
+        const text = all_ayat[261].text;
+        const start = text.indexOf('كُرْسِيُّهُ');
+        const found = [
+            { ...ayah('2:256'), text: all_ayat[262].text, ranges: [] },
+            // The same ayah found twice, with spaces and an overlap.
+            { ...ayah('2:255'), text, ranges: [[start - 1, start + 4]] },
+            { ...ayah('2:255'), text, ranges: [[start, start + 11], [1, 5]] },
+        ];
+        const link = readerLinks(found).surah(ayah('2:255'));
+        expect(link).toMatch(/^#!\/surah\?id=2&ayat=255-256&match=1_4-[0-9a-z]+_b\.#ayah-255$/);
+        const match = /match=([^#]*)/.exec(link)[1];
+        const keys = parseAyat('255-256', 2);
+        const ranges = parseMatch(match, keys);
+        expect(ranges.get('2:255').map(([from, to]) => text.slice(from, to))).toEqual([text.slice(1, 5), text.slice(start, start + 11)]);
+        expect(ranges.get('2:256')).toEqual([]);
+        expect(parseMatch(match, parseAyat('255', 2)).size).toBe(0);
+        expect(parseMatch(undefined, keys).size).toBe(0);
     });
 });

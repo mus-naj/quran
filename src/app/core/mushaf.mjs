@@ -64,6 +64,21 @@ export function ayatOfPage(page) {
     return all_ayat.slice(PAGE_STARTS[page - 1] - 1, page < PAGE_COUNT ? PAGE_STARTS[page] - 1 : undefined);
 }
 
+// The first ayah of every juz. In this mushaf each juz also starts at the top of a page.
+const JUZ_STARTS = [
+    [1, 1], [2, 142], [2, 253], [3, 93], [4, 24], [4, 148], [5, 82], [6, 111], [7, 88], [8, 41],
+    [9, 93], [11, 6], [12, 53], [15, 1], [17, 1], [18, 75], [21, 1], [23, 1], [25, 21], [27, 56],
+    [29, 46], [33, 31], [36, 28], [39, 32], [41, 47], [46, 1], [51, 31], [58, 1], [67, 1], [78, 1],
+];
+
+export const allJuz = JUZ_STARTS.map(([surah, verse], index) => ({
+    juz: index + 1, surah, verse, page: pageOf(surah, verse),
+}));
+
+export function juzOfPage(page) {
+    return allJuz.findLast((item) => item.page <= page).juz;
+}
+
 /** The ayat in the order given, split where the page changes. */
 export function groupByPage(ayat) {
     const pages = [];
@@ -113,7 +128,57 @@ export function formatAyat(ayat, surah) {
         .join(',');
 }
 
-/** Links from a list of found ayat to the reader, marking the others that were found in the same surah or page. */
+/** Ranges of characters in order, without overlaps and without the spaces at their ends. */
+export function mergeRanges(text, ranges) {
+    const merged = [];
+    for (const range of ranges) {
+        let [start, end] = range;
+        while (start < end && /\s/.test(text[start])) start++;
+        while (end > start && /\s/.test(text[end - 1])) end--;
+        if (end > start) merged.push([start, end]);
+    }
+    merged.sort((a, b) => a[0] - b[0]);
+    return merged.reduce((all, [start, end]) => {
+        const previous = all.at(-1);
+        if (previous && start <= previous[1]) previous[1] = Math.max(previous[1], end);
+        else all.push([start, end]);
+        return all;
+    }, []);
+}
+
+/**
+ * The «ayat» and «match» of a link. match holds, for each ayah of the list in order, the start and length in base 36 of
+ * the parts that matched a search: «3c_6-5a_4.0_8» is two parts of the first ayah and one of the second.
+ */
+export function foundParams(found, surah) {
+    const byKey = new Map();
+    for (const ayah of found) {
+        const key = ayahKey(ayah.sura_id, ayah.verse_id);
+        const ranges = [...(byKey.get(key)?.ranges ?? []), ...(ayah.ranges ?? [])];
+        byKey.set(key, { ...ayah, ranges });
+    }
+    const list = [...byKey.values()].sort((a, b) => a.sura_id - b.sura_id || a.verse_id - b.verse_id);
+    const matches = list.map((ayah) => mergeRanges(ayah.text ?? '', ayah.ranges)
+        .map(([start, end]) => start.toString(36) + '_' + (end - start).toString(36))
+        .join('-'));
+    return '&ayat=' + formatAyat(list, surah) + (matches.some(Boolean) ? '&match=' + matches.join('.') : '');
+}
+
+/** The matched parts by «surah:verse» key; none when the text does not belong to these ayat. */
+export function parseMatch(text, keys) {
+    const groups = String(text ?? '').split('.');
+    if (!text || groups.length !== keys.size) return new Map();
+    return new Map([...keys].map((key, index) => [
+        key,
+        [...groups[index].matchAll(/([0-9a-z]+)_([0-9a-z]+)/g)].map(([, start, length]) =>
+            [parseInt(start, 36), parseInt(start, 36) + parseInt(length, 36)]),
+    ]));
+}
+
+/**
+ * Links from a list of found ayat to the reader, marking the others that were found in the same surah or page.
+ * An ayah can carry the ranges of its text that matched.
+ */
 export function readerLinks(found) {
     const collect = (groupOf) => {
         const groups = new Map();
@@ -126,18 +191,16 @@ export function readerLinks(found) {
     };
     const surahs = collect((ayah) => ayah.sura_id);
     const pages = collect((ayah) => pageOf(ayah.sura_id, ayah.verse_id));
-    const surahLists = new Map([...surahs].map(([surah, ayat]) => [surah, formatAyat(ayat, surah)]));
-    const pageLists = new Map([...pages].map(([page, ayat]) => [page, formatAyat(ayat)]));
+    const surahLists = new Map([...surahs].map(([surah, ayat]) => [surah, foundParams(ayat, surah)]));
+    const pageLists = new Map([...pages].map(([page, ayat]) => [page, foundParams(ayat)]));
     return {
-        // The ayah in the fragment is marked too, so a list of that ayah alone is left out.
-        surah({ sura_id, verse_id }) {
-            const list = surahLists.get(sura_id);
-            const others = list && list !== String(verse_id) ? '&ayat=' + list : '';
-            return '#!/surah?id=' + sura_id + others + '#ayah-' + verse_id;
+        surah(ayah) {
+            const list = surahLists.get(ayah.sura_id) ?? foundParams([ayah], ayah.sura_id);
+            return '#!/surah?id=' + ayah.sura_id + list + '#ayah-' + ayah.verse_id;
         },
-        page({ sura_id, verse_id }) {
-            const page = pageOf(sura_id, verse_id);
-            return '#!/surah?page=' + page + '&ayat=' + (pageLists.get(page) ?? ayahKey(sura_id, verse_id));
+        page(ayah) {
+            const page = pageOf(ayah.sura_id, ayah.verse_id);
+            return '#!/surah?page=' + page + (pageLists.get(page) ?? foundParams([ayah]));
         },
     };
 }

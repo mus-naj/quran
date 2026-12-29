@@ -106,12 +106,11 @@ const runSemantic = process.argv.includes('--semantic');
         }, target);
         await page.locator('#surah-search-title').fill('البَقَرَة');
         assert.equal(await page.locator('#suwar-list a').count(), 1);
-        await page.locator('#surah-search-number').fill('۲');
         assert.equal(
             await page.locator('#suwar-list a').getAttribute('href'),
             '#!/surah?id=2#surah',
         );
-        await page.locator('#surah-search-number').fill('١');
+        await page.locator('#surah-search-title').fill('سورة لا توجد');
         assert.equal(await page.locator('#suwar-list a').count(), 0);
         await page.goBack();
         await page.waitForURL(saved);
