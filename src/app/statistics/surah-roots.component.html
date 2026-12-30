@@ -1,0 +1,67 @@
+<div class="stats-section-heading">
+    <div>
+        <h2 id="stats-roots-title">جذور السورة</h2>
+        <p class="field-hint">يجمع الجذر كلمات مثل «يعلمون» و«العليم» و«علماً» في سطر واحد. اضغط على جذر لعرض صيغه وآياته في السورة.</p>
+    </div>
+    <button type="button" [disabled]="!rows().length" (click)="exportRoots()">تصدير الجذور المعروضة CSV</button>
+</div>
+@if (error()) {
+    <p role="alert">تعذر تحميل فهرس الجذور. <button type="button" (click)="load()">إعادة المحاولة</button></p>
+} @else if (!all()) {
+    <p role="status">جار تحميل فهرس الجذور…</p>
+} @else {
+    <div class="stats-word-controls">
+        <label>تصفية الجذور
+            <input id="stats-root-filter" type="text" [ngModel]="filter()" (ngModelChange)="filter.set($event)" maxlength="20" placeholder="مثال: رحم">
+        </label>
+        <label>الترتيب
+            <select id="stats-root-sort" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+                <option value="frequency">الأكثر وروداً</option>
+                <option value="distinctive">الأكثر تمييزاً للسورة</option>
+                <option value="alphabetical">أبجدياً</option>
+            </select>
+        </label>
+    </div>
+    @if (active(); as row) {
+        <section class="stats-occurrences" aria-labelledby="stats-root-title">
+            <div class="stats-section-heading">
+                <div>
+                    <h3 id="stats-root-title">الجذر «{{ letters(row.root) }}»</h3>
+                    <span>ورد {{ times(row.count) }} في {{ ayat(occurrences().length) }} من السورة، و{{ times(row.quranCount) }} في القرآن كله.</span>
+                </div>
+                <button type="button" (click)="rootSelect.emit(null)">إغلاق مواضع الجذر</button>
+            </div>
+            <p>صيغه في السورة:
+                @for (form of row.forms; track form.text) {
+                    <span class="stats-form">{{ form.text }} <small>{{ form.count }}</small></span>
+                }
+            </p>
+            <p><a [href]="rootLink(row.root)">كل كلمات الجذر وآياته في القرآن ←</a></p>
+            <quran-occurrence-list [occurrences]="occurrences()" />
+        </section>
+    }
+    <p class="field-hint">{{ rows().length }} جذراً في القائمة. لا جذر للأدوات والضمائر وأكثر أسماء الأعلام، فلا تظهر هنا. الجذور من «Quranic Arabic Corpus».</p>
+    @if (rows().length) {
+        <div class="stats-table-wrap">
+            <table class="stats-word-table">
+                <thead><tr><th scope="col">الجذر</th><th scope="col">في السورة</th><th scope="col">في القرآن</th><th scope="col">نصيب السورة</th></tr></thead>
+                <tbody>
+                    @for (row of rows().slice(0, limit()); track row.root) {
+                        <tr [class.selected]="row === active()">
+                            <td>
+                                <button type="button" class="stats-word-button" (click)="rootSelect.emit(row.root)" [attr.aria-label]="'مواضع الجذر ' + letters(row.root)">{{ letters(row.root) }}</button>
+                                <div class="stats-frequency-track" aria-hidden="true"><span [style.width.%]="100 * row.count / most()"></span></div>
+                            </td>
+                            <td>{{ row.count }}</td><td>{{ row.quranCount }}</td><td>{{ 100 * row.count / row.quranCount | number:'1.0-1' }}٪</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (rows().length > limit()) {
+            <button type="button" (click)="more()">عرض المزيد من الجذور</button>
+        }
+    } @else {
+        <p>لا توجد جذور بهذه التصفية.</p>
+    }
+}

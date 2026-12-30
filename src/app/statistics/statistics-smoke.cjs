@@ -70,7 +70,7 @@ const url = (path) => new URL('#!' + path, base).href;
         await page.getByRole('button', {name: 'تطبيق النطاق', exact: true}).click();
         await page.waitForFunction(() => document.querySelector('.stats-chart-label')?.textContent.includes('3–6'));
         const savedUrl = page.url();
-        assert.match(savedUrl, /#!\/statistics\?state=v1\.[A-Za-z0-9_-]+$/);
+        assert.match(savedUrl, /#!\/statistics\?state=v2\.[A-Za-z0-9_-]+$/);
         await page.getByRole('button', {name: 'نسخ رابط الإحصاءات', exact: true}).click();
         assert.equal(await page.locator('#statistics-share-link').inputValue(), savedUrl);
 
