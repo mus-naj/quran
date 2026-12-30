@@ -1,0 +1,61 @@
+<div class="stats-section-heading">
+    <div>
+        <h2 id="stats-surahs-title">مقارنة السور</h2>
+        <p class="field-hint">رتّب السور بالمقياس الذي تريده، واضغط على اسم سورة لفتح إحصاءاتها. السورة المختارة ملوّنة.</p>
+    </div>
+    <button type="button" (click)="exportSurahs()">تصدير الجدول CSV</button>
+</div>
+<div class="stats-totals">
+    @for (total of totals(); track total.title) {
+        <div>
+            <h3>{{ total.title }}</h3>
+            <p>{{ total.surahs }} سورة · {{ total.ayat | number }} آية</p>
+            <p>{{ total.words | number }} كلمة · {{ total.letters | number }} حرفاً</p>
+            <p>متوسط الآية {{ total.average | number:'1.1-1' }} كلمة</p>
+        </div>
+    }
+</div>
+<div class="stats-word-controls">
+    <label>الترتيب
+        <select id="stats-surah-sort" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+            <option value="order">ترتيب المصحف</option>
+            <option value="revelation">ترتيب النزول</option>
+            @for (column of columns; track column.key) { <option [value]="column.key">الأكثر: {{ column.label }}</option> }
+        </select>
+    </label>
+    <label>السور
+        <select id="stats-surah-place" [ngModel]="place()" (ngModelChange)="place.set($event)">
+            <option value="">كل السور</option>
+            <option [value]="places[0]">المكية</option>
+            <option [value]="places[1]">المدنية</option>
+        </select>
+    </label>
+</div>
+<div class="stats-table-wrap">
+    <table class="stats-word-table stats-surah-table">
+        <thead>
+            <tr>
+                <th scope="col">السورة</th>
+                <th scope="col">ترتيب النزول</th>
+                @for (column of columns; track column.key) {
+                    <th scope="col" [class.is-measure]="column.key === measure()">{{ column.label }}</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (row of rows(); track row.id) {
+                <tr [class.selected]="row.id === surah()">
+                    <td>
+                        <button type="button" class="stats-word-button" (click)="surahSelect.emit(row.id)">{{ row.id }}. {{ row.title }}</button>
+                        <small>{{ row.where }}</small>
+                        <div class="stats-frequency-track" aria-hidden="true"><span [style.width.%]="100 * row[measure()] / most()"></span></div>
+                    </td>
+                    <td>{{ row.revelation }}</td>
+                    @for (column of columns; track column.key) {
+                        <td [class.is-measure]="column.key === measure()">{{ row[column.key] | number: digits(column.key) }}</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

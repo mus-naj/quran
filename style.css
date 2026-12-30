@@ -1031,6 +1031,39 @@ input[type=checkbox] { accent-color: var(--accent); width: 18px; height: 18px; }
     .stats-tabs button { padding-inline: .5rem; font-size: .9rem; }
 }
 
+/* What stands out in the surah, and the surah compared with the rest of the Quran. */
+.stats-neighbours { display: flex; gap: .5rem; }
+.stats-controls label { flex-basis: 150px; }
+.surah-stats button:disabled { opacity: .5; cursor: default; }
+.stats-highlights { margin-block: 1rem; padding: 1rem 1.2rem; background: #edf5f0; border-radius: 12px; }
+.stats-highlights h3 { margin: 0; font-size: 1.1rem; }
+.stats-highlights ul { margin: .5rem 0 0; padding: 0; list-style: none; }
+.stats-highlights li { padding-block: .5rem; line-height: 2.2; }
+.stats-highlights li + li { border-top: 1px solid #d3e3da; }
+.stats-highlights button { padding: .25rem .7rem; margin-inline: .15rem; background: white; }
+.stats-highlights small, .stats-elsewhere small, .stats-form small { color: #526761; }
+.stats-elsewhere p { margin-block: .4rem; line-height: 2.2; }
+.stats-elsewhere a, .stats-occurrences > p > a { color: var(--accent); }
+.stats-elsewhere p + p a { display: inline-block; padding: .1rem .7rem; margin: .15rem; border: 1px solid #c9d9cf; border-radius: 8px; background: white; text-decoration: none; }
+.stats-form { display: inline-block; padding: .1rem .7rem; margin: .15rem; border-radius: 8px; background: white; font-size: 1.15rem; }
+.stats-word-table td .stats-word-button { text-align: right; }
+.stats-exclusive { color: #7a5312; font-size: .85rem; }
+.stats-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-block: 1rem; }
+.stats-totals > div { padding: 1rem; background: #f3f6ef; border-radius: 12px; }
+.stats-totals h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.stats-totals p { margin: 0; font-size: .9rem; color: #526761; }
+.stats-surah-table .is-measure { background: #edf5f0; font-weight: bold; }
+.stats-surah-table tr.selected .is-measure { background: #fbeec4; }
+.stats-occurrences, .stats-overview h2, .stats-panel h2, .stats-occurrences h3 { scroll-margin-top: 1rem; }
+.stats-tabs button { flex-basis: 150px; }
+@media (max-width:600px) {
+    .stats-neighbours { flex: 1 1 100%; }
+    .stats-neighbours button { flex: 1; }
+    .stats-tabs button { flex-basis: 30%; }
+    .stats-highlights { padding: .8rem; }
+    .stats-surah-table th:not(:first-child):not(.is-measure), .stats-surah-table td:not(:first-child):not(.is-measure) { display: none; }
+}
+
 .stats-heading { background: transparent; border: 0; }
 .stats-heading > div { min-width: 0; flex: 1 1 260px; }
 .surah-stats h2 { color: var(--ink); }
