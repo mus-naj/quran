@@ -15,4 +15,4 @@ Hash routes preserve existing `#!/search`, `#!/surah`, `#!/questions`, `#!/roots
 
 D3 is bundled from the pinned npm dependency. The planner and the semantic verse worker still fetch their versioned, same-origin assets only on demand.
 
-The Content-Security-Policy in src/index.html lets the page run only the site's own scripts and connect only to the site itself. A new outside host, inline script or data service must be added there, or the browser blocks it.
+The Content-Security-Policy in src/index.html lets the page run only the site's own scripts and connect only to the site itself, except that the recitation in the reader plays audio files from cdn.islamic.network (`AUDIO_HOST` in src/app/reader/recitation.mjs). A new outside host, inline script or data service must be added there, or the browser blocks it.

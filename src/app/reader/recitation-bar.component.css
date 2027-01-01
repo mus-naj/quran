@@ -1,0 +1,24 @@
+/* The colours are those of the reader around it, by day and by night. */
+:host { display: block; }
+.recitation { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--playing-edge); border-radius: 12px; background: var(--surface); box-shadow: 0 4px 18px #0002; }
+button, select { border-color: var(--edge); background: var(--surface); color: var(--text); font-size: .85rem; }
+button:hover:not(:disabled) { background: var(--tint); }
+.controls, .choices { display: flex; align-items: center; gap: 6px; }
+.controls button:not(.now) { display: grid; place-items: center; width: 44px; padding: 0; }
+svg { width: 20px; height: 20px; fill: currentColor; }
+.controls .play { border-color: var(--accent); background: var(--accent); color: #fff; }
+.controls .play:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+.now { min-width: 7em; border-color: transparent; background: var(--playing); color: var(--playing-text); font-weight: bold; }
+.now:hover:not(:disabled) { background: var(--playing); text-decoration: underline; }
+/* Only a wait long enough to notice. */
+.now.waiting { animation: wait 1s .5s infinite alternate; }
+@keyframes wait { to { opacity: .45; } }
+p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .8rem; text-align: center; }
+p:empty { display: none; }
+
+@media (max-width: 700px) {
+    .recitation { padding: 8px; }
+    .controls, .choices { width: 100%; }
+    .now { flex: 1; min-width: 0; padding-inline: 4px; }
+    .choices select { flex: 1; min-width: 0; padding-inline: 8px; }
+}

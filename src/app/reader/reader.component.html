@@ -66,6 +66,9 @@
                     <span>صفحة {{currentPage}}، الجزء {{currentJuz}}</span>
                 </p>
             }
+            @if (pages.length && !player.current()) {
+                <button type="button" class="listen-button" (click)="listen()">استمع</button>
+            }
             <button type="button" class="tools-button" [attr.aria-expanded]="toolsOpen" aria-controls="reader-tools"
                     (click)="toolsOpen = !toolsOpen">العرض</button>
             <div id="reader-tools" class="tools" [class.open]="toolsOpen">
@@ -130,11 +133,11 @@
                                 <h2>سورة {{surahTitle(ayah.sura_id)}}</h2>
                             }
                             @if (ayah.sura_id !== 1 && ayah.sura_id !== 9) {
-                                <p class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                                <p class="basmala" [class.recited]="isBasmalaRecited(ayah)">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
                             }
                         }
                         <p [id]="anchor(ayah)" class="ayah" [class.found]="isFound(ayah)" [class.chosen]="isChosen(ayah)"
-                           [attr.aria-current]="isFound(ayah) || isChosen(ayah) ? 'true' : null">@for (piece of pieces(ayah); track $index) {@if (piece.hit) {<mark>{{piece.text}}</mark>} @else {{{piece.text}}}}{{' '}}
+                           [class.recited]="isRecited(ayah)" [attr.aria-current]="isFound(ayah) || isChosen(ayah) ? 'true' : null">@for (piece of pieces(ayah); track $index) {@if (piece.hit) {<mark>{{piece.text}}</mark>} @else {{{piece.text}}}}{{' '}}
                             <a class="link" [href]="ayahHref(ayah)" title="حدد الآية لنسخها أو نسخ رابطها"
                                [attr.aria-label]="(isChosen(ayah) ? 'ألغِ تحديد الآية ' : 'حدد الآية ') + ayah.verse_id"
                                (click)="toggleAyah($event, ayah)">﴿{{number(ayah.verse_id)}}﴾</a></p>
@@ -162,18 +165,26 @@
                     }
                 </nav>
             }
-            <p class="mushaf-note">أرقام الصفحات بحسب مصحف المدينة النبوية برواية حفص ({{pageCount}} صفحة).</p>
+            <p class="mushaf-note">أرقام الصفحات بحسب مصحف المدينة النبوية برواية حفص ({{pageCount}} صفحة). التلاوات من <a href="https://alquran.cloud/cdn" target="_blank" rel="noopener noreferrer">الشبكة الإسلامية</a>، ولا يُحمَّل منها شيء قبل أن تضغط «استمع».</p>
         } @else {
             <p role="status">{{pageRequested ? 'لم نجد صفحة بهذا الرقم.' : 'لم نجد سورة بهذا الرقم.'}}</p>
         }
 
-        @if (chosenAyat.length) {
-            <div class="ayah-actions" role="group" aria-label="الآيات التي حددتها">
-                <b>{{chosenAyat.length === 1 ? surahTitle(chosenAyat[0].sura_id) + ' ' + chosenAyat[0].verse_id : 'الآيات المحددة: ' + chosenAyat.length}}</b>
-                <button type="button" (click)="copyAyat()">{{chosenAyat.length === 1 ? 'نسخ الآية' : 'نسخ الآيات'}}</button>
-                <button type="button" (click)="copyLink()">نسخ الرابط</button>
-                <button type="button" (click)="choose([])">إلغاء التحديد</button>
-                <span role="status">{{copyStatus}}</span>
+        @if (chosenAyat.length || player.current()) {
+            <div class="bottom-bars">
+                @if (chosenAyat.length) {
+                    <div class="ayah-actions" role="group" aria-label="الآيات التي حددتها">
+                        <b>{{chosenAyat.length === 1 ? surahTitle(chosenAyat[0].sura_id) + ' ' + chosenAyat[0].verse_id : 'الآيات المحددة: ' + chosenAyat.length}}</b>
+                        <button type="button" (click)="listenToChosen()">{{chosenAyat.length === 1 ? 'استمع من هنا' : 'استمع إليها'}}</button>
+                        <button type="button" (click)="copyAyat()">{{chosenAyat.length === 1 ? 'نسخ الآية' : 'نسخ الآيات'}}</button>
+                        <button type="button" (click)="copyLink()">نسخ الرابط</button>
+                        <button type="button" (click)="choose([])">إلغاء التحديد</button>
+                        <span role="status">{{copyStatus}}</span>
+                    </div>
+                }
+                @if (player.current()) {
+                    <recitation-bar (show)="openRecited()" />
+                }
             </div>
         }
     </div>

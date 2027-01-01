@@ -1,0 +1,38 @@
+<section class="recitation" aria-label="التلاوة الصوتية">
+    <div class="controls">
+        <!-- The text runs from right to left, so «next» points to the left. -->
+        <button type="button" class="play" [attr.aria-label]="player.playing() ? 'إيقاف مؤقت' : 'تشغيل'"
+                [title]="player.playing() ? 'إيقاف مؤقت' : 'تشغيل'" (click)="player.toggle()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                @if (player.playing()) {
+                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                } @else {
+                    <path d="M7 4v16l13-8z" />
+                }
+            </svg>
+        </button>
+        <button type="button" aria-label="الآية السابقة" title="الآية السابقة" [disabled]="!player.hasPrevious()" (click)="player.skip(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10-7zM16 5h3v14h-3z" /></svg>
+        </button>
+        <button type="button" class="now" [class.waiting]="player.waiting()" title="اعرض الآية التي تُتلى" (click)="show.emit()">{{player.title()}}</button>
+        <button type="button" aria-label="الآية التالية" title="الآية التالية" [disabled]="!player.hasNext()" (click)="player.skip(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14L9 12zM5 5h3v14H5z" /></svg>
+        </button>
+        <button type="button" aria-label="إنهاء التلاوة" title="إنهاء التلاوة" (click)="player.stop()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" /></svg>
+        </button>
+    </div>
+    <div class="choices">
+        <select class="reciter" aria-label="القارئ" (change)="player.chooseReciter(valueOf($event))">
+            @for (reciter of reciters; track reciter.id) {
+                <option [value]="reciter.id" [selected]="reciter.id === player.settings().reciter">{{reciter.name}}</option>
+            }
+        </select>
+        <select class="repeat" aria-label="التكرار" (change)="player.chooseRepeat(valueOf($event))">
+            @for (repeat of repeats; track repeat) {
+                <option [value]="repeat" [selected]="repeat === player.settings().repeat">{{repeatLabel(repeat)}}</option>
+            }
+        </select>
+    </div>
+    <p role="status">@if (player.failed()) {تعذّر تشغيل التلاوة. تحقق من اتصالك بالإنترنت ثم اضغط «تشغيل»، أو اختر قارئاً آخر.}</p>
+</section>
