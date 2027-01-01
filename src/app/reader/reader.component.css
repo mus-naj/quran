@@ -2,12 +2,14 @@
     --surface: #fff; --paper: #fffdf6; --frame: #d9cfae; --text: #1d2f2b; --muted: #526963; --edge: var(--line);
     --strong: var(--accent); --tint: #e6f4ed; --hover: #fcf6c4; --found: #c3e6d6; --found-hover: #9dd6bc; --found-text: #0c3b31;
     --match: #ffd666; --match-text: #4a2d00; --chosen: #d5e4fa; --chosen-hover: #b9d1f4; --chosen-text: #15335e;
+    --playing: #fbd9c4; --playing-text: #5b2609; --playing-edge: #d08a5f;
     display: block; color: var(--text);
 }
 :host(.night) {
     --surface: #182723; --paper: #15221e; --frame: #4b5642; --text: #e9e5d8; --muted: #a3b6ae; --edge: #2f463f;
     --strong: #86d0b6; --tint: #20362f; --hover: #38401f; --found: #1f5a48; --found-hover: #2a7059; --found-text: #f3fbf6;
     --match: #f0c04a; --match-text: #2b1c00; --chosen: #274470; --chosen-hover: #335788; --chosen-text: #eff5ff;
+    --playing: #6e3a1f; --playing-text: #fff1e6; --playing-edge: #a5633c;
     color-scheme: dark;
 }
 :host a { color: var(--strong); }
@@ -67,18 +69,22 @@
 .ayah:hover { background: var(--hover); text-shadow: none; }
 .ayah .link { color: var(--strong); font-size: .85em; text-decoration: none; white-space: nowrap; }
 /*
- * Three looks that never pass for each other: yellow for the ayah under the pointer, green for the ayat found by a
- * search, with the words that matched in gold, and blue for the ayat that the visitor chose. A found ayah that is also
+ * Four looks that never pass for each other: yellow for the ayah under the pointer, green for the ayat found by a
+ * search, with the words that matched in gold, blue for the ayat that the visitor
+ * chose, and orange for the ayah being recited, whatever else it is. A found ayah that is also
  * chosen stays green and gets the blue number.
  */
-.ayah:is(.found, .chosen) { padding: .05em .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ayah:is(.found, .chosen, .recited) { padding: .05em .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ayah.chosen { background: var(--chosen); color: var(--chosen-text); }
 .ayah.chosen:hover { background: var(--chosen-hover); }
 .ayah.found { background: var(--found); color: var(--found-text); font-weight: bold; }
 .ayah.found:hover { background: var(--found-hover); }
 .ayah mark { border-radius: 4px; background: var(--match); color: var(--match-text); }
-.ayah:is(.found, .chosen) .link { padding: 0 .3em; border-radius: 1em; background: var(--accent); color: #fff; }
+.ayah:is(.found, .chosen, .recited) .link { padding: 0 .3em; border-radius: 1em; background: var(--accent); color: #fff; }
+.ayah.recited .link { background: #a34a17; }
 .ayah.chosen .link { background: #24579c; }
+.ayah.recited, .ayah.recited:hover { background: var(--playing); color: var(--playing-text); }
+.basmala.recited { border-radius: 6px; background: var(--playing); color: var(--playing-text); }
 
 .found-ayat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 1rem; padding: .75rem 1rem; border-radius: 10px; background: var(--tint); }
 .found-ayat-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 8.5rem; overflow-y: auto; }
@@ -91,7 +97,8 @@
 .pager small { display: block; color: var(--muted); font-size: .75rem; }
 .mushaf-note { color: var(--muted); font-size: .8rem; }
 
-.ayah-actions { position: sticky; bottom: 12px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 8px 14px; border: 1px solid #4a7dc4; border-radius: 12px; background: var(--surface); box-sizing: border-box; }
+.bottom-bars { position: sticky; bottom: 12px; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 16px; }
+.ayah-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: auto; padding: 8px 14px; border: 1px solid #4a7dc4; border-radius: 12px; background: var(--surface); box-sizing: border-box; }
 .ayah-actions [role=status]:empty { display: none; }
 
 @media (max-width: 1000px) {

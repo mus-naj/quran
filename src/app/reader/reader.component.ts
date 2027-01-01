@@ -5,9 +5,11 @@ import {
     ChangeDetectorRef,
     Component,
     DestroyRef,
+    effect,
     ElementRef,
     inject,
     Injector,
+    untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +23,7 @@ import {
     juzOfPage,
     mergeRanges,
     PAGE_COUNT,
+    pageOf,
     parseAyat,
     parseMatch,
 } from '../core/mushaf.mjs';
@@ -28,6 +31,8 @@ import { toLatin } from '../core/numerals.mjs';
 import { PageLocation } from '../core/page-location';
 import { all_ayat, all_suwar } from '../core/quran-engine.mjs';
 import { findInMushaf, pageHref, surahHref } from './reader-search.mjs';
+import { RecitationBarComponent } from './recitation-bar.component';
+import { RecitationPlayer, type Track } from './recitation-player';
 import { readSettings, saveSettings, SCALES } from './reader-settings.mjs';
 
 interface Surah {
@@ -64,7 +69,8 @@ const easternDigits = new Intl.NumberFormat('ar-EG', { useGrouping: false });
 @Component({
     selector: 'quran-reader',
     standalone: true,
-    imports: [FormsModule, NgTemplateOutlet],
+    imports: [FormsModule, NgTemplateOutlet, RecitationBarComponent],
+    providers: [RecitationPlayer],
     templateUrl: './reader.component.html',
     styleUrl: './reader.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +86,7 @@ export class ReaderComponent {
     private readonly injector = inject(Injector);
     private readonly change = inject(ChangeDetectorRef);
     private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+    readonly player = inject(RecitationPlayer);
     private readonly storage = () => this.document.defaultView!.localStorage;
 
     readonly pageCount = PAGE_COUNT;
@@ -113,6 +120,9 @@ export class ReaderComponent {
     copyStatus = '';
     /** The address changes because of a press in the text, so the text must not move. */
     private inPlace = false;
+    /** The ayah recited last, and whether the next place opened must show the one being recited. */
+    private recited?: Ayah;
+    private showRecited = false;
 
     private observer?: IntersectionObserver;
     private placeHolder?: ResizeObserver;
@@ -134,6 +144,10 @@ export class ReaderComponent {
         this.location.changes
             .pipe(takeUntilDestroyed())
             .subscribe(() => this.readLocation());
+        effect(() => {
+            const track = this.player.current();
+            untracked(() => this.follows(track));
+        });
     }
 
     get currentJuz(): number {
@@ -318,6 +332,94 @@ export class ReaderComponent {
             .finally(() => (this.inPlace = false));
     }
 
+    /** Recite from the ayah at the top of the screen to the end of the surah, or page after page. */
+    listen(): void {
+        this.recite(this.chosenAyat.length === 1 ? this.chosenAyat[0] : this.ayahInView());
+    }
+
+    /** Recite from the one ayah chosen, or only the ayat chosen when they are several. */
+    listenToChosen(): void {
+        if (this.chosenAyat.length > 1) {
+            this.player.play({ name: 'الآيات المحددة', ayat: this.chosenAyat });
+            return;
+        }
+        this.recite(this.chosenAyat[0]);
+        // The ayah has its look of being recited now, and the two bars together would hide half the screen of a phone.
+        this.choose([]);
+    }
+
+    private recite(from: Ayah): void {
+        this.recited = undefined;
+        this.player.play({
+            name: this.selectedPage ? 'الصفحة' : 'السورة',
+            ayat: this.pages.flatMap((item) => item.ayat),
+            page: this.selectedPage,
+        }, from);
+    }
+
+    isRecited(ayah: Ayah): boolean {
+        const track = this.player.current();
+        return !!track && !track.basmala && track.ayah.ID === ayah.ID;
+    }
+
+    isBasmalaRecited(ayah: Ayah): boolean {
+        const track = this.player.current();
+        return !!track?.basmala && track.ayah.ID === ayah.ID;
+    }
+
+    /** Show the ayah being recited, in the surah or page that holds it. */
+    openRecited(): void {
+        const ayah = this.player.current()?.ayah;
+        if (!ayah) return;
+        if (this.element(ayah)) {
+            this.scrollToRecited(ayah);
+            return;
+        }
+        this.showRecited = true;
+        const page = pageOf(ayah.sura_id, ayah.verse_id);
+        this.follow(this.player.passage()!.page ? pageHref(page) : '#!/surah?id=' + ayah.sura_id + '#page-' + page);
+    }
+
+    private element(ayah: Ayah): HTMLElement | null {
+        const shown = this.pages.some((item) => item.ayat.includes(ayah));
+        return shown ? this.document.getElementById(this.anchor(ayah)) : null;
+    }
+
+    private ayahInView(): Ayah {
+        const { innerHeight } = this.document.defaultView!;
+        const shown = this.pages.flatMap((item) => item.ayat);
+        const boxes = shown.map((ayah) => this.element(ayah)!.getBoundingClientRect());
+        // The first one that starts below the toolbar, or the long one that fills the screen.
+        let index = boxes.findIndex((box) => box.top >= 60 && box.top < innerHeight);
+        if (index < 0) index = boxes.findIndex((box) => box.bottom > 60);
+        return shown[Math.max(index, 0)];
+    }
+
+    /** The text goes along with the recitation, unless the visitor moved away to read something else. */
+    private follows(track?: Track): void {
+        const before = this.recited;
+        this.recited = track?.ayah;
+        if (!track || track.ayah === before) return;
+        const page = this.player.passage()?.page;
+        if (page && before && page !== this.selectedPage && this.selectedPage === pageOf(before.sura_id, before.verse_id)) {
+            this.showRecited = true;
+            void this.location.write({ page }, { replace: true, fragment: null });
+            return;
+        }
+        const { innerHeight } = this.document.defaultView!;
+        const last = before && this.element(before)?.getBoundingClientRect();
+        if (before && !(last && last.bottom > 0 && last.top < innerHeight)) return;
+        const box = this.element(track.ayah)?.getBoundingClientRect();
+        // The player covers the lowest part of the screen.
+        if (box && (box.top < 70 || box.bottom > innerHeight - 200)) this.scrollToRecited(track.ayah);
+    }
+
+    private scrollToRecited(ayah: Ayah): void {
+        const calm = this.document.defaultView!.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.moved = true;
+        this.element(ayah)?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    }
+
     copyAyat(): Promise<void> {
         const text = this.chosenAyat.map((ayah) =>
             '﴿' + ayah.text.trim() + '﴾ [' + this.surahTitle(ayah.sura_id) + ': ' + ayah.verse_id + ']').join('\n');
@@ -446,7 +548,10 @@ export class ReaderComponent {
             if (place) this.scroll(place);
             if (opened) this.showCurrentInIndex();
             this.watchPages(remember);
-            if (place) this.holdPlace(place);
+            const recited = this.showRecited && this.player.current()?.ayah;
+            this.showRecited = false;
+            if (recited) this.scrollToRecited(recited);
+            else if (place) this.holdPlace(place);
         });
     }
 
